@@ -5,7 +5,7 @@
 // spread deck's top card folds it again (remembered). Swiped up or down, the folded deck brings another card
 // to the front.
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, precisionErrorTolerance;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -283,7 +283,7 @@ class _DockStackLayout extends MultiChildRenderObjectWidget {
   }
 }
 
-class DockStackParentData extends ContainerBoxParentData<RenderBox> {
+class DockStackParentData extends DockCardParentData {
   /// Uniform scale about the card's top centre.
   double scale = 1;
   double opacity = 1;
@@ -456,7 +456,8 @@ class RenderDockStack extends RenderBox
           ..scale = 1
           ..opacity = 1
           ..clipHeight = null
-          ..depth = null;
+          ..depth = null
+          ..peekHeight = null;
         continue;
       }
       final clip = mix(mix(pa.clip, pb.clip, f), height(i), t);
@@ -466,6 +467,7 @@ class RenderDockStack extends RenderBox
         ..opacity = mix(mix(pa.opacity, pb.opacity, f), 1, t)
         ..clipHeight = clip >= height(i) - 0.01 ? null : clip
         ..depth = mix(pa.depth, pb.depth, f);
+      data.peekHeight = clip * data.scale <= DockStackMetrics.peek + precisionErrorTolerance ? data.clipHeight : null;
     }
     if (accessory != null && side != null) {
       final data = accessory.parentData! as DockStackParentData;
@@ -564,9 +566,51 @@ class RenderDockStack extends RenderBox
     return drawn;
   }
 
+  final _peekClip = LayerHandle<ClipPathLayer>();
+  final _peekFilter = LayerHandle<BackdropFilterLayer>();
+
+  // Sample once in deck coordinates, outside the per-card transforms and
+  // opacity layers. Only the visible slivers may blur the wallpaper.
+  void _paintPeekBackdrop(PaintingContext context, Offset offset, List<RenderBox> cards) {
+    Path? mask;
+    ImageFilterConfig? filter;
+    BackdropKey? key;
+    for (final child in cards) {
+      final data = child.parentData! as DockStackParentData;
+      if (data.opacity <= 0 || data.clipHeight == null) continue;
+      final backdrop = data.peekBackdrop;
+      if (backdrop == null) continue;
+      filter = backdrop.filter;
+      key = backdrop.key;
+      (mask ??= Path()).addPath(backdrop.path, Offset.zero, matrix4: data.transformFor(child.size).storage);
+    }
+    if (mask == null || filter == null) {
+      _peekClip.layer = null;
+      _peekFilter.layer = null;
+      return;
+    }
+    // Keep the sampling kernel the height of a bar, not just the 6 dp clip.
+    final bounds = mask.getBounds();
+    final sample = Rect.fromLTWH(bounds.left, bounds.top, bounds.width, DockMetrics.height + bounds.height);
+    final layer = _peekFilter.layer ??= BackdropFilterLayer();
+    layer
+      ..filter = filter.resolve(ImageFilterContext(bounds: sample.shift(offset)))
+      ..backdropKey = key;
+    _peekClip.layer = context.pushClipPath(
+      true,
+      offset,
+      bounds,
+      mask,
+      (context, _) => context.addLayer(layer),
+      oldLayer: _peekClip.layer,
+    );
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    for (final child in _paintOrder) {
+    final cards = _paintOrder;
+    _paintPeekBackdrop(context, offset, cards);
+    for (final child in cards) {
       final data = child.parentData! as DockStackParentData;
       void draw(PaintingContext context, Offset offset) {
         if (data.opacity >= 1) {
@@ -633,6 +677,8 @@ class RenderDockStack extends RenderBox
 
   @override
   void detach() {
+    _peekClip.layer = null;
+    _peekFilter.layer = null;
     for (final child in _children) {
       final data = child.parentData! as DockStackParentData;
       data.clipHandle.layer = null;

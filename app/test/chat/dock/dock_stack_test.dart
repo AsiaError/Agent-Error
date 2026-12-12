@@ -5,15 +5,28 @@
 // accessory beside the front card answers on the folded deck too; a card
 // growing in moves the deck smoothly.
 
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/ui/chat/dock/dock_pill.dart';
 import 'package:dsh_app/ui/chat/dock/dock_stack.dart';
+import 'package:dsh_app/ui/pets/pet_perch.dart';
+import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/harness.dart';
 
 const _bar = DockMetrics.height + DockMetrics.gap;
+
+const _glassCard = DockSlot(
+  child: GlassSurface(
+    tier: GlassTier.chrome,
+    grouped: true,
+    borderRadius: DockMetrics.shape,
+    child: SizedBox(height: DockMetrics.height),
+  ),
+);
 
 /// A bar's slot: a bar of glass, the dock gap under it.
 class _Card extends StatelessWidget {
@@ -136,6 +149,124 @@ void main() {
     await pumpFrames(tester);
     expect(_deckHeight(tester), 2 * DockStackMetrics.peek + _bar);
     expect((await SharedPreferences.getInstance()).getBool(DockFoldController.key), isTrue);
+  });
+
+  testWidgets('Android paints both rear edges as continuous tints without dropping the pet anchors', (tester) async {
+    usePhoneView(tester);
+    final perches = PerchRegistry()..leading.value = true;
+    addTearDown(perches.dispose);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: Center(
+            child: PetPerchScope(
+              registry: perches,
+              child: BackdropGroup(child: const DockStack(cards: [_glassCard, _glassCard, _glassCard])),
+            ),
+          ),
+        ),
+        overrides: [operatingSystemProvider.overrideWithValue('android')],
+      ),
+    );
+    await pumpFrames(tester);
+
+    final faces = find.byType(DockCardFace);
+    final theme = DshSurfaces.of(tester.element(faces.first)).chrome;
+    Iterable<BackdropFilterLayer> filters(int index) =>
+        tester.layerListOf(faces.at(index)).whereType<BackdropFilterLayer>();
+
+    void expectPeek(int index) {
+      expect(filters(index), isEmpty);
+      final face = faces.at(index);
+      final width = tester.getSize(face).width;
+      expect(
+        face,
+        paints
+          ..path(color: theme.shadows.first.color)
+          ..path(color: theme.shadows.last.color)
+          ..path(
+            includes: [const Offset(22, 4), Offset(width / 2, 4), Offset(width - 22, 4)],
+            excludes: [Offset.zero, Offset(width / 2, 12)],
+            color: theme.fill,
+            style: PaintingStyle.fill,
+          )
+          ..path(color: theme.hairline, style: PaintingStyle.stroke)
+          ..path(style: PaintingStyle.stroke),
+      );
+    }
+
+    // Only one backdrop sits outside the individual cards. Its clip follows
+    // both curved rims, leaving their corners and the front card untouched.
+    final group = tester.widget<BackdropGroup>(find.byType(BackdropGroup));
+    Iterable<BackdropFilterLayer> deckFilters() =>
+        tester.layers.whereType<BackdropFilterLayer>().where((layer) => layer.backdropKey == group.backdropKey);
+    expect(deckFilters(), hasLength(2));
+    final shared = deckFilters().singleWhere((layer) => layer.parent is ClipPathLayer);
+    final mask = (shared.parent! as ClipPathLayer).clipPath!;
+    final bounds = mask.getBounds();
+    expect(bounds.height, closeTo(2 * DockStackMetrics.peek, 0.01));
+    for (final dy in [3.0, 9.0]) {
+      expect(mask.contains(bounds.topCenter + Offset(0, dy)), isTrue);
+      expect(mask.contains(bounds.topLeft + Offset(0.5, dy)), isFalse);
+    }
+
+    expectPeek(0);
+    expectPeek(1);
+    expect(filters(2), hasLength(1));
+    expect(find.byType(PetPerch), findsNWidgets(3));
+    for (final perch in tester.stateList<PetPerchState>(find.byType(PetPerch))) {
+      expect(perch.link.leader, isNotNull);
+    }
+
+    await tester.dragFrom(tester.getCenter(faces.last), const Offset(0, 60));
+    await pumpFrames(tester);
+    expectPeek(2);
+    expect(filters(1), hasLength(1));
+    expect(deckFilters(), hasLength(2));
+
+    await tester.tapAt(tester.getCenter(faces.at(1)));
+    await pumpFrames(tester);
+    expect(deckFilters().where((layer) => layer.parent is ClipPathLayer), isEmpty);
+    for (var i = 0; i < 3; i++) {
+      expect(filters(i), hasLength(1));
+    }
+  });
+
+  testWidgets('a dark folded deck drops the shared blur when transparency is reduced', (tester) async {
+    usePhoneView(tester);
+    final blur = ValueNotifier(true);
+    addTearDown(blur.dispose);
+    await tester.pumpWidget(
+      testApp(
+        ValueListenableBuilder<bool>(
+          valueListenable: blur,
+          builder: (context, enabled, child) => Theme(data: buildDarkTheme(glassBlur: enabled), child: child!),
+          child: Center(child: BackdropGroup(child: const DockStack(cards: [_glassCard, _glassCard]))),
+        ),
+        overrides: [operatingSystemProvider.overrideWithValue('android')],
+      ),
+    );
+    await pumpFrames(tester);
+
+    final face = find.byType(DockCardFace).first;
+    final group = tester.widget<BackdropGroup>(find.byType(BackdropGroup));
+    Iterable<BackdropFilterLayer> filters() =>
+        tester.layers.whereType<BackdropFilterLayer>().where((layer) => layer.backdropKey == group.backdropKey);
+    expect(filters(), hasLength(2));
+    blur.value = false;
+    await tester.pump();
+    expect(filters(), isEmpty);
+    final chrome = DshSurfaces.of(tester.element(face)).chrome;
+    expect(
+      face,
+      paints
+        ..path(color: chrome.shadows.first.color)
+        ..path(color: chrome.shadows.last.color)
+        ..path(color: chrome.fallbackFill),
+    );
+    blur.value = true;
+    await tester.pump();
+    expect(filters(), hasLength(2));
   });
 
   testWidgets('the fold moves, it does not jump', (tester) async {

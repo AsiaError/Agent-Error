@@ -2,7 +2,10 @@
 // sized to stack with the activity strip.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../state/android_features.dart';
 import '../../common/expand_reveal.dart';
 import '../../pets/pet_perch.dart';
 import '../../theme/theme.dart';
@@ -160,6 +163,139 @@ class DockProgressLine extends StatelessWidget {
   }
 }
 
+/// The deck clips to a different height as cards rise or change places.
+class DockCardParentData extends ContainerBoxParentData<RenderBox> {
+  _RenderPeekPaint? _face;
+  double? _peekHeight;
+
+  set peekHeight(double? value) {
+    if (_peekHeight == value) return;
+    _peekHeight = value;
+    // ExpandReveal's fade caches the card even at full opacity.
+    _face?.markNeedsPaint();
+  }
+
+  ({Path path, ImageFilterConfig filter, BackdropKey? key})? get peekBackdrop {
+    final face = _face;
+    final height = _peekHeight;
+    if (face == null || height == null || height <= 0) return null;
+    final filter = face.material.finish.filter;
+    if (filter == null) return null;
+    return (path: face.outline(height), filter: filter, key: face.material.key);
+  }
+}
+
+/// Keep this below the pet's leader so the pet still follows the clipped card.
+class DockCardFace extends ConsumerWidget {
+  const DockCardFace({super.key, this.stadium = false, required this.child});
+
+  final bool stadium;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(operatingSystemProvider) != 'android') return child;
+    final finish = GlassSurface(
+      tier: GlassTier.chrome,
+      borderRadius: DockMetrics.shape,
+      stadium: stadium,
+      grouped: true,
+    ).resolveFinish(context);
+    return _PeekPaint(material: (finish: finish, key: BackdropGroup.of(context)?.backdropKey), child: child);
+  }
+}
+
+typedef _PeekMaterial = ({GlassFinish finish, BackdropKey? key});
+
+class _PeekPaint extends SingleChildRenderObjectWidget {
+  const _PeekPaint({required this.material, required super.child});
+
+  final _PeekMaterial material;
+
+  @override
+  _RenderPeekPaint createRenderObject(BuildContext context) => _RenderPeekPaint(material);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPeekPaint renderObject) => renderObject.material = material;
+}
+
+class _RenderPeekPaint extends RenderProxyBox {
+  _RenderPeekPaint(this._material);
+
+  _PeekMaterial _material;
+  _PeekMaterial get material => _material;
+  set material(_PeekMaterial value) {
+    if (value == _material) return;
+    final old = _material.finish;
+    final finish = value.finish;
+    _material = value;
+    if (old.shape != finish.shape || old.direction != finish.direction) _outline = null;
+    if (_slot?._peekHeight == null) return;
+    if (old != finish) markNeedsPaint();
+    _deck?.markNeedsPaint();
+  }
+
+  DockCardParentData? _slot;
+  RenderObject? _deck;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    // Look through the perch and reveal wrappers; a standalone bar has no deck.
+    for (var node = parent; node != null; node = node.parent) {
+      final data = node.parentData;
+      if (data is! DockCardParentData) continue;
+      _slot = data;
+      _deck = node.parent;
+      data._face = this;
+      break;
+    }
+  }
+
+  @override
+  void detach() {
+    _slot?._face = null;
+    _slot = null;
+    _deck = null;
+    super.detach();
+  }
+
+  Path? _outline;
+  Size? _paintSize;
+  double _height = 0;
+
+  // The tint and the backdrop use the very same cropped contour. Only rebuild
+  // it when its geometry changes, not on each clock tick or wallpaper repaint.
+  Path outline(double height) {
+    if (_outline != null && _paintSize == size && _height == height) return _outline!;
+    _paintSize = size;
+    _height = height;
+    final finish = material.finish;
+    return _outline = Path.combine(
+      PathOperation.intersect,
+      finish.shape.getOuterPath(Offset.zero & size, textDirection: finish.direction),
+      Path()..addRect(Rect.fromLTWH(0, 0, size.width, height)),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final height = _slot?._peekHeight;
+    if (height == null) {
+      super.paint(context, offset);
+      return;
+    }
+    final finish = material.finish;
+    final canvas = context.canvas;
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    finish.shadow?.paint(canvas, size);
+    canvas.drawPath(outline(height), Paint()..color = finish.fill);
+    finish.edge.paint(canvas, size);
+    canvas.restore();
+  }
+}
+
 /// 停靠条的位置:有内容时长出来(内容先让出空间再淡入,从下面那根条的背后
 /// 升起),没有时收回去;收回的过程里仍画着最后的内容。节奏和思考胶囊同步
 /// ([AppMotion.standard] / [AppMotion.std])。
@@ -189,7 +325,7 @@ class _DockSlotState extends State<DockSlot> {
       child: Padding(
         padding: const EdgeInsets.only(bottom: DockMetrics.gap),
         // The chat page's pet may stand on the bar (not while it folds away).
-        child: PetPerch(kind: PerchKind.dock, active: child != null, child: last),
+        child: PetPerch(kind: PerchKind.dock, active: child != null, child: DockCardFace(child: last)),
       ),
     );
   }
