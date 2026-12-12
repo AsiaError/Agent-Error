@@ -232,6 +232,55 @@ void main() {
     }
   });
 
+  testWidgets('the rear glass fills the opening beside the risk chip, but not either foreground', (tester) async {
+    usePhoneView(tester);
+    final width = ValueNotifier(100.0);
+    addTearDown(width.dispose);
+    await tester.pumpWidget(
+      testApp(
+        Center(
+          child: RepaintBoundary(
+            child: BackdropGroup(
+              child: DockStack(
+                cards: const [_glassCard, _glassCard, _glassCard],
+                accessory: ValueListenableBuilder<double>(
+                  valueListenable: width,
+                  builder: (_, w, _) => SizedBox(width: w, height: DockMetrics.height),
+                ),
+              ),
+            ),
+          ),
+        ),
+        overrides: [operatingSystemProvider.overrideWithValue('android')],
+      ),
+    );
+    await pumpFrames(tester);
+
+    void checkGap() {
+      final layers = tester.layers.whereType<BackdropFilterLayer>();
+      final shared = layers.singleWhere((layer) => layer.parent is ClipPathLayer);
+      final mask = (shared.parent! as ClipPathLayer).clipPath!;
+      final top = Offset(tester.getSize(find.byType(DockStack)).width / 2, 0);
+      final mid = top + const Offset(0, DockStackMetrics.peeks * DockStackMetrics.peek + DockMetrics.radius);
+      final chipLeft = top.dx * 2 - width.value;
+      final gap = Offset(chipLeft - DockStackMetrics.accessoryGap / 2, mid.dy);
+      expect(mask.contains(gap), isTrue);
+      expect(mask.contains(gap + const Offset(0, 7)), isTrue);
+      expect(mask.contains(gap + const Offset(0, 14)), isFalse);
+      expect(mask.contains(mid), isFalse);
+      expect(mask.contains(Offset(chipLeft + 6, mid.dy)), isFalse);
+      expect(mask.contains(Offset(chipLeft - DockStackMetrics.accessoryGap - 6, mid.dy)), isFalse);
+    }
+
+    checkGap();
+    width.value = DockMetrics.height;
+    await tester.pump();
+    checkGap();
+    await tester.dragFrom(tester.getCenter(find.byType(DockCardFace).last), const Offset(0, 60));
+    await pumpFrames(tester);
+    checkGap();
+  });
+
   testWidgets('a dark folded deck drops the shared blur when transparency is reduced', (tester) async {
     usePhoneView(tester);
     final blur = ValueNotifier(true);

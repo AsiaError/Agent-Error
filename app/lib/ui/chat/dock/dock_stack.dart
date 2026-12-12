@@ -457,7 +457,8 @@ class RenderDockStack extends RenderBox
           ..opacity = 1
           ..clipHeight = null
           ..depth = null
-          ..peekHeight = null;
+          ..peekHeight = null
+          ..cover = null;
         continue;
       }
       final clip = mix(mix(pa.clip, pb.clip, f), height(i), t);
@@ -496,12 +497,47 @@ class RenderDockStack extends RenderBox
         ..depth = folding > 0 ? -2 : null;
     }
 
+    _cutOutFront(cards, from, accessory);
     size = constraints.constrain(Size(width, deckHeight));
     if (!listEquals(_reported, shown)) {
       _reported = shown;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (attached) onShown(shown);
       });
+    }
+  }
+
+  // The risk chip changes from a labelled stadium to a circle. Between it
+  // and the front card, the rear shells are visible below the usual peek.
+  void _cutOutFront(List<RenderBox> cards, List<int> order, RenderBox? accessory) {
+    final chip = accessory?.parentData as DockStackParentData?;
+    final folded = spread == 0 && turn == turn.roundToDouble();
+    Path? covered;
+    for (final (index, i) in order.indexed) {
+      final card = cards[i];
+      final data = card.parentData! as DockStackParentData;
+      if (!folded ||
+          accessory == null ||
+          chip == null ||
+          chip.opacity < 1 ||
+          accessory.size.isEmpty ||
+          !data.isPeek ||
+          index == 0 ||
+          card.size.height < DockMetrics.height + DockMetrics.gap) {
+        data.cover = null;
+        continue;
+      }
+      // Convert the union of nearer faces to the local coordinates used by
+      // this card's paint and by the shared backdrop mask.
+      final nearer = cards[order[index - 1]];
+      final front = nearer.parentData! as DockStackParentData;
+      final outline = front.cardOutline(nearer.size).transform(front.transformFor(nearer.size).storage);
+      covered = Path.combine(
+        PathOperation.union,
+        covered ?? const StadiumBorder().getOuterPath(chip.offset & accessory.size),
+        outline,
+      );
+      data.cover = covered.transform(Matrix4.inverted(data.transformFor(card.size)).storage);
     }
   }
 
@@ -591,7 +627,7 @@ class RenderDockStack extends RenderBox
     }
     // Keep the sampling kernel the height of a bar, not just the 6 dp clip.
     final bounds = mask.getBounds();
-    final sample = Rect.fromLTWH(bounds.left, bounds.top, bounds.width, DockMetrics.height + bounds.height);
+    final sample = Rect.fromLTRB(bounds.left, bounds.top, bounds.right, size.height - DockMetrics.gap);
     final layer = _peekFilter.layer ??= BackdropFilterLayer();
     layer
       ..filter = filter.resolve(ImageFilterContext(bounds: sample.shift(offset)))
@@ -636,7 +672,7 @@ class RenderDockStack extends RenderBox
         );
       }
 
-      final clip = data.clipHeight;
+      final clip = data.cover == null ? data.clipHeight : null;
       if (clip == null) {
         data.clipHandle.layer = null;
         place(context, offset);

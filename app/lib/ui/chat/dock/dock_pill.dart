@@ -168,6 +168,26 @@ class DockCardParentData extends ContainerBoxParentData<RenderBox> {
   _RenderPeekPaint? _face;
   double? _peekHeight;
 
+  // Screen-space contours are transformed back into the rear card so the
+  // same cutout can be used for its tint, edge, shadow and shared backdrop.
+  Path? _cover;
+  Path? get cover => _cover;
+  set cover(Path? value) {
+    if (identical(_cover, value)) return;
+    _cover = value;
+    _face?._outline = null;
+    _face?.markNeedsPaint();
+  }
+
+  bool get isPeek => _face != null && (_peekHeight ?? 0) > 0;
+
+  Path cardOutline(Size slot) {
+    final finish = _face?.material.finish;
+    final height = isPeek ? DockMetrics.height : slot.height - DockMetrics.gap;
+    final bounds = Rect.fromLTWH(0, 0, slot.width, height);
+    return (finish?.shape ?? const StadiumBorder()).getOuterPath(bounds, textDirection: finish?.direction);
+  }
+
   set peekHeight(double? value) {
     if (_peekHeight == value) return;
     _peekHeight = value;
@@ -229,7 +249,10 @@ class _RenderPeekPaint extends RenderProxyBox {
     final old = _material.finish;
     final finish = value.finish;
     _material = value;
-    if (old.shape != finish.shape || old.direction != finish.direction) _outline = null;
+    if (old.shape != finish.shape || old.direction != finish.direction) {
+      _outline = null;
+      _deck?.markNeedsLayout();
+    }
     if (_slot?._peekHeight == null) return;
     if (old != finish) markNeedsPaint();
     _deck?.markNeedsPaint();
@@ -264,6 +287,8 @@ class _RenderPeekPaint extends RenderProxyBox {
   Size? _paintSize;
   double _height = 0;
 
+  Size get _shellSize => _slot?.cover == null ? size : Size(size.width, DockMetrics.height);
+
   // The tint and the backdrop use the very same cropped contour. Only rebuild
   // it when its geometry changes, not on each clock tick or wallpaper repaint.
   Path outline(double height) {
@@ -271,11 +296,11 @@ class _RenderPeekPaint extends RenderProxyBox {
     _paintSize = size;
     _height = height;
     final finish = material.finish;
-    return _outline = Path.combine(
-      PathOperation.intersect,
-      finish.shape.getOuterPath(Offset.zero & size, textDirection: finish.direction),
-      Path()..addRect(Rect.fromLTWH(0, 0, size.width, height)),
-    );
+    final cover = _slot?.cover;
+    final face = finish.shape.getOuterPath(Offset.zero & _shellSize, textDirection: finish.direction);
+    return _outline = cover == null
+        ? Path.combine(PathOperation.intersect, face, Path()..addRect(Rect.fromLTWH(0, 0, size.width, height)))
+        : Path.combine(PathOperation.difference, face, cover);
   }
 
   @override
@@ -289,9 +314,17 @@ class _RenderPeekPaint extends RenderProxyBox {
     final canvas = context.canvas;
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
-    finish.shadow?.paint(canvas, size);
+    if (_slot?.cover case final cover?) {
+      canvas.clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(canvas.getLocalClipBounds())
+          ..addPath(cover, Offset.zero),
+      );
+    }
+    finish.shadow?.paint(canvas, _shellSize);
     canvas.drawPath(outline(height), Paint()..color = finish.fill);
-    finish.edge.paint(canvas, size);
+    finish.edge.paint(canvas, _shellSize);
     canvas.restore();
   }
 }
