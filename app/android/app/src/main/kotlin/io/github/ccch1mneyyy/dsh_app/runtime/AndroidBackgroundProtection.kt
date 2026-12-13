@@ -7,13 +7,15 @@ internal class AndroidBackgroundProtection private constructor(private val app: 
     private val prefs by lazy { app.getSharedPreferences("dsh_background_protection", Context.MODE_PRIVATE) }
     private var appVisible = false
     private var turnRunning = false
+    private var localWorkRunning = false
     private var service: DshService? = null
     private val audio = SilentBackgroundAudio()
     private val location = ApproximateBackgroundLocation(app, { service?.setLocationForeground(it) == true }, ::refresh)
     private var audioFailed = false
     private var locationFailed = false
 
-    val isTurnRunning: Boolean get() = turnRunning
+    val isTurnRunning: Boolean get() = turnRunning || localWorkRunning
+    val isProtectionEnabled: Boolean get() = audioEnabled || locationEnabled
     private val audioEnabled get() = prefs.getBoolean("audio", false)
     private val locationEnabled get() = prefs.getBoolean("location", false)
     val locationEnabledInSystem get() = location.enabledInSystem
@@ -57,6 +59,12 @@ internal class AndroidBackgroundProtection private constructor(private val app: 
         refresh()
     }
 
+    /** Tracks any live local turn regardless of selected shell host so WakeLock stays held. */
+    fun setLocalWorkRunning(running: Boolean) {
+        localWorkRunning = running
+        service?.syncWakeLock()
+    }
+
     fun attach(owner: DshService) {
         service = owner
         refresh()
@@ -68,6 +76,7 @@ internal class AndroidBackgroundProtection private constructor(private val app: 
         location.stop()
         service = null
         turnRunning = false
+        localWorkRunning = false
     }
 
     fun refresh() {

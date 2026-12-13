@@ -344,8 +344,10 @@ class CompanionScreenObserver {
       _muteEnd = Timer(Duration(milliseconds: quietMs.ceil()), () {
         if (_disposed) return;
         state.value = Map<String, Object?>.unmodifiable({...state.value});
-        // Early after the wall clock went back: wait for the deadline again.
+        // Early after the wall clock went back: wait for the deadline again;
+        // once expired, re-arm the sampling timer that was paused during mute.
         _scheduleMuteEnd();
+        _schedule();
       });
     }
   }

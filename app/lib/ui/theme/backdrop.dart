@@ -963,24 +963,26 @@ class BackdropVeil extends StatelessWidget {
   const BackdropVeil({
     super.key,
     required this.solidHeight,
-    this.feather = 14,
+    double? feather,
     this.featherListenable,
     this.glow = true,
     this.progressiveBlur = false,
     this.blurSigma = 8,
-  }) : fromTop = false;
+  }) : _feather = feather ?? 14,
+       fromTop = false;
 
   /// 顶部版:从顶边往下 [height] 实心,再往下 [feather] 缓缓淡出(页面顶栏
   /// 后面)。同样要铺满整页、和页面左上角对齐。
   BackdropVeil.top({
     super.key,
     required double height,
-    this.feather = 14,
+    double? feather,
     this.featherListenable,
     this.glow = true,
     this.progressiveBlur = false,
     this.blurSigma = 8,
   }) : solidHeight = _FixedHeight(height),
+       _feather = feather ?? 14,
        fromTop = true;
 
   /// Maps a 0..1 progress [ValueListenable] into a feather height listenable so
@@ -992,8 +994,10 @@ class BackdropVeil extends StatelessWidget {
   /// 之后,不经过重建,这一帧就按新高度画,和控件严丝合缝。
   final ValueListenable<double> solidHeight;
 
+  final double _feather;
+
   /// 实心区之外(底部版在上、顶部版在下)的淡出高度。
-  final double feather;
+  double get feather => featherListenable?.value ?? _feather;
 
   /// 可选动态羽化高度监听源；传入时覆盖 [feather]，仅触发重绘而不重建组件树。
   final ValueListenable<double>? featherListenable;
@@ -1016,7 +1020,7 @@ class BackdropVeil extends StatelessWidget {
     final area = frame?.area ?? MediaQuery.sizeOf(context);
     final origin = frame?.origin ?? Offset.zero;
     final pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
-    final featherSignal = featherListenable ?? _FixedHeight(feather);
+    final featherSignal = featherListenable ?? _FixedHeight(_feather);
     final band = CustomPaint(
       size: Size.infinite,
       painter: _VeilPainter(

@@ -34,8 +34,8 @@ class ProgressiveBlur extends StatelessWidget {
     this.child,
   });
 
-  /// Skia/OHOS 回退路径最多叠加的阶梯 [BackdropFilter] 层数，避免每帧 7–14 次离屏回读。
-  static const maxFallbackLayers = 4;
+  /// Skia/OHOS 回退路径最多叠加的阶梯 [BackdropFilter] 层数（保持与既有 7 层渐进曲线一致）。
+  static const maxFallbackLayers = 7;
 
   /// 模糊增强的方向：
   /// - [AxisDirection.up]：靠近顶边最模糊、向下渐清（用于顶栏）；
@@ -49,7 +49,7 @@ class ProgressiveBlur extends StatelessWidget {
   /// 最贴边处叠加后的目标等效模糊半径 σ（逻辑像素）。
   final double maxSigma;
 
-  /// Skia 回退路径的阶梯模糊层数（默认 4 层，受 [maxFallbackLayers] 封顶，与着色器共用 `t^2.2` 缓入曲线）。
+  /// Skia 回退路径的阶梯模糊层数（默认 7 层，受 [maxFallbackLayers] 封顶，与着色器共用 `t^2.2` 缓入曲线）。
   final int layers;
 
   /// 模糊强度（0..1），供滚动状态平滑驱动，避免外包 `Opacity` 切断背景采样。
@@ -178,16 +178,15 @@ class ProgressiveBlur extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         for (var i = 0; i < count; i++)
-          if (height * layerFraction(i, count) > trim)
-            _positionLayer(
-              extent: height * layerFraction(i, count),
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: _filterFor(layerSigma(i, count, effectiveSigma)),
-                  child: const SizedBox.expand(),
-                ),
+          _positionLayer(
+            extent: height * layerFraction(i, count),
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: _filterFor(layerSigma(i, count, effectiveSigma)),
+                child: const SizedBox.expand(),
               ),
             ),
+          ),
       ],
     );
     return ClipRect(

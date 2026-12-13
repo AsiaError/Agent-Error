@@ -1779,6 +1779,23 @@ void main() {
       app = 'test.next';
       await tester.pump(const Duration(seconds: 2));
       expect(captures, greaterThan(capturesWhileMuted));
+
+      // When a timed mute expires on its own (without calling unmute()), _scheduleMuteEnd()
+      // must re-arm the sampling timer automatically.
+      muteUntil = DateTime.now().millisecondsSinceEpoch + 40;
+      generation++;
+      await observer.refresh();
+      await tester.pump();
+      final capturesBeforeExpiry = captures;
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await tester.pump(const Duration(milliseconds: 60));
+      app = 'test.after_mute';
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        captures,
+        greaterThan(capturesBeforeExpiry),
+        reason: 'sampling must resume automatically when a timed mute expires',
+      );
     } finally {
       observer.dispose();
       await tester.pump();

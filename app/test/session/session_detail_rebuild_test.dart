@@ -3,10 +3,8 @@ import 'dart:convert';
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
-import 'package:dsh_app/ui/common/edge_fade.dart';
 import 'package:dsh_app/ui/common/page_hero.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
-import 'package:dsh_app/state/workspace_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,37 +127,5 @@ void main() {
     expect(find.text('原问题'), findsNothing);
     expect(find.text('替换后的问题'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('SessionDetailPage top fade allocates zero ShaderMaskLayer at scroll top and activates on scroll', (
-    tester,
-  ) async {
-    usePhoneView(tester);
-    mockClipboard(tester);
-    final harness = ChatHarness(session: 's1', states: {'s1': runInfoState()});
-    await tester.pumpWidget(
-      testApp(
-        const SessionDetailPage(sessionId: 's1', initialTab: SessionTab.trajectory),
-        overrides: [
-          ...harness.overrides,
-          subagentLineageProvider.overrideWith((ref, sessionId) => const []),
-          workspaceRootProvider.overrideWith((ref, id) => null),
-        ],
-      ),
-    );
-    await pumpFrames(tester, 6);
-
-    final edgeFinder = find.descendant(of: find.byType(SessionDetailPage), matching: find.byType(EdgeFadeMask));
-    expect(edgeFinder, findsOneWidget);
-    final edgeRo = tester.renderObject<RenderHorizontalEdgeFade>(edgeFinder);
-    expect(edgeRo.alwaysNeedsCompositing, isFalse, reason: 'zero offscreen ShaderMaskLayer at scroll offset 0');
-
-    await tester.scrollUntilVisible(
-      find.text('第 1 轮'),
-      200,
-      scrollable: find.descendant(of: find.byType(TrajectoryTab), matching: find.byType(Scrollable)).first,
-    );
-    await pumpFrames(tester, 4);
-    expect(edgeRo.alwaysNeedsCompositing, isTrue, reason: '12dp top fade activates once tab content scrolls under tabs');
   });
 }

@@ -85,7 +85,10 @@ class RuntimePlugin :
             sink?.let { ctrl.removeSink(it) }
         }
         managedSkillOwner = null
-        AndroidBackgroundProtection.peek()?.setTurnRunning(false)
+        AndroidBackgroundProtection.peek()?.apply {
+            setTurnRunning(false)
+            setLocalWorkRunning(false)
+        }
         methods.setMethodCallHandler(null)
         events.setStreamHandler(null)
         sink = null
@@ -295,6 +298,10 @@ class RuntimePlugin :
                 protection.setTurnRunning(call.argument<Boolean>("running") == true)
                 result.success(null)
             }
+            "localWorkRunning" -> {
+                protection.setLocalWorkRunning(call.argument<Boolean>("running") == true)
+                result.success(null)
+            }
             "backgroundSettings" -> result.success(
                 mapOf(
                     "vendor" to VendorSettings.vendorOf(Build.MANUFACTURER, Build.BRAND),
@@ -471,26 +478,25 @@ class RuntimePlugin :
         val gen = ++listenGen
         val ready = boundController?.takeIf { it.isInitialProbeReady }
         if (ready != null) {
-            attachSink(ready, events, ready.status())
+            attachSink(ready, events)
         } else {
             RuntimeController.withReady(appContext) { ctrl ->
-                val snapshot = ctrl.status()
                 main.post {
                     if (engineAttached && gen == listenGen) {
                         bindController(ctrl)
-                        attachSink(ctrl, events, snapshot)
+                        attachSink(ctrl, events)
                     }
                 }
             }
         }
     }
 
-    private fun attachSink(ctrl: RuntimeController, events: EventChannel.EventSink, snapshot: Map<String, Any?>) {
+    private fun attachSink(ctrl: RuntimeController, events: EventChannel.EventSink) {
         sink?.let { ctrl.removeSink(it) }
         val s = RuntimeController.EventSink { events.success(it) }
         sink = s
         ctrl.addSink(s)
-        events.success(mapOf("type" to "status", "status" to snapshot))
+        events.success(mapOf("type" to "status", "status" to ctrl.statusSnapshot()))
     }
 
     override fun onCancel(arguments: Any?) {

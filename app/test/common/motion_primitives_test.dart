@@ -222,7 +222,7 @@ void main() {
         ),
       );
       expect(find.byType(ProgressiveBlur), findsNWidgets(2));
-      expect(find.byType(BackdropFilter), findsNWidgets(8));
+      expect(find.byType(BackdropFilter), findsNWidgets(ProgressiveBlur.maxFallbackLayers * 2));
 
       // Default progressiveBlur: false keeps zero BackdropFilter.
       await tester.pumpWidget(
@@ -277,7 +277,10 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(BackdropFilter), findsNWidgets(ProgressiveBlur.maxFallbackLayers - 1));
+      expect(find.byType(BackdropFilter), findsNWidgets(ProgressiveBlur.maxFallbackLayers));
+      final clipped = tester.widgetList<ClipRect>(find.byType(ClipRect)).where((w) => w.clipper != null).toList();
+      expect(clipped, hasLength(1));
+      expect(clipped.single.clipper!.getClip(const Size(240, 120)), const Rect.fromLTRB(0, 0, 240, 80));
       expect(tester.takeException(), isNull);
     });
 

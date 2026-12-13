@@ -185,5 +185,15 @@ class DemandWakeLockTest {
                 voiceDownloadActive = true,
             ),
         )
+        assertTrue(
+            dshServiceNeedsWakeLock(
+                installing = false,
+                phase = RuntimeController.Phase.RUNNING,
+                turnRunning = false,
+                phoneTaskActive = false,
+                voiceDownloadActive = false,
+                protectionEnabled = true,
+            ),
+        )
     }
 }

@@ -592,13 +592,15 @@ void main() {
       );
       final dir = Directory.systemTemp.createTempSync('dsh-calm-stream-');
       addTearDown(() => dir.deleteSync(recursive: true));
+      final canvasFile = File('${dir.path}/canvas.html')..writeAsStringSync(page);
       final scriptFile = File('${dir.path}/test.mjs')
         ..writeAsStringSync(r'''
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import vm from 'node:vm';
 
 const calmJs = process.env.CALM_JS;
-const canvasHtml = process.env.CANVAS_HTML;
+const canvasHtml = fs.readFileSync(process.env.CANVAS_HTML_PATH, 'utf8');
 assert.ok(canvasHtml.includes('_dshCalmSkip'), 'dsh.stream must coordinate _dshCalmSkip');
 const match = /var plain=!(\/[^\n]+\/i)\.test\(html\);/.exec(canvasHtml);
 assert.ok(match, 'dsh.stream plain token regex must be emitted intact');
@@ -679,7 +681,7 @@ assert.ok(canvasHtml.includes(".catch(function(e){\n      answer({status:'failed
       final result = await Process.run(
         'node',
         [scriptFile.path],
-        environment: {'CALM_JS': tavernCalmJs, 'CANVAS_HTML': page},
+        environment: {'CALM_JS': tavernCalmJs, 'CANVAS_HTML_PATH': canvasFile.path},
       );
       expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
     });

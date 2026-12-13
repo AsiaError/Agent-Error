@@ -593,6 +593,10 @@ class CompanionMemoryWorker {
       consider(claimAt);
       if (earliest == at) return at;
     }
+    for (final claimAt in store.activeOrganizeClaimCreatedAtMs(cutoff)) {
+      consider(claimAt);
+      if (earliest == at) return at;
+    }
     for (final row in store.requests()) {
       if (row['category'] != 'organize') continue;
       int? minTs;
