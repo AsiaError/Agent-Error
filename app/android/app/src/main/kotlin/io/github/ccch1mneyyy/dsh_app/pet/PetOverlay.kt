@@ -105,6 +105,8 @@ internal object PetOverlay {
     private const val TUCK_AFTER_MS = 30_000L
     /** How far the tucked pixel pet leans on the edge, degrees. */
     private const val LEAN_DEG = 8f
+    /** A result's notification rang this recently: her bubble for it, a moment later, doesn't. */
+    private const val NOTICE_RANG_MS = 5_000L
     /** Her menu's 「隐藏一小时」. */
     private const val HIDE_MS = 60 * 60_000L
     private const val POLL_MS = 2_000L
@@ -582,6 +584,7 @@ internal object PetOverlay {
                 removeWindows()
             }
             Visibility.PAUSED -> {
+                alert.cancel()
                 petView?.cancelInteraction()
                 stopLoop()
                 stopCompanion()
@@ -612,7 +615,8 @@ internal object PetOverlay {
                     // Her bubble stands in for the quieted notification: it rings as that would have. Hidden by
                     // the system (another app's setHideOverlayWindows), the notification is not quiet and rings itself.
                     val push = machine.last
-                    if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true) {
+                    val rungByNotice = SystemClock.uptimeMillis() - ResultSilence.audibleResultAt < NOTICE_RANG_MS
+                    if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true && !rungByNotice) {
                         alert.ring(ring, push.alertSound, push.alertHaptics)
                     }
                     if (returnAsk) {
@@ -837,7 +841,8 @@ internal object PetOverlay {
         }
         leanAnim?.cancel()
         leanAnim = null
-        if (!animationsOn() || v.lean == to) {
+        // Out of the edge she stands up at once: wholly on screen, a lean would reach past her window.
+        if (!animationsOn() || v.lean == to || side == null) {
             v.lean = to
             return
         }
@@ -857,6 +862,11 @@ internal object PetOverlay {
         val v = petView ?: return
         val p = petParams ?: return
         if (!alive(petTicket) || !tucking.tucked) return
+        // Asleep mid-peek: back against the edge now; the next peek waits for her to wake.
+        if (machine.last?.state == PetPush.SLEEPING) {
+            peeking.stop()
+            edgePose()
+        }
         placeRest(v, p, edgeRest(v))
         update(v, p)
     }
@@ -1239,6 +1249,7 @@ internal object PetOverlay {
         peeking.stop()
         leanAnim?.cancel()
         leanAnim = null
+        if (initialized) alert.cancel()
         player.endReaction()
         speaksForResults = false
         host = OverlayHost.NONE

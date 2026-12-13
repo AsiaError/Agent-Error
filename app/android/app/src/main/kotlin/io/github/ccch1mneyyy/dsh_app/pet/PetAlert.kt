@@ -73,6 +73,11 @@ internal class PetAlert(
         }
     }
 
+    /** Gone from the screen: a sound still loading doesn't start after her. */
+    fun cancel() {
+        wanted = null
+    }
+
     fun ring(kind: String, sound: Boolean, haptics: Boolean) {
         val ringer = app.getSystemService(AudioManager::class.java)?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
         val nm = app.getSystemService(NotificationManager::class.java) ?: return
