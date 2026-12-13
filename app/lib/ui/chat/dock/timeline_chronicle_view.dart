@@ -92,6 +92,15 @@ String _moveLabel(L10n l10n, ChronicleTaskEvent e) => e.moved
     ? _pct(e.to)
     : timelineStatusLabel(l10n, e.status);
 
+/// Reports are blue: the short ones sky, roll-ups the theme's own blue.
+Color _levelColor(BuildContext context, TimelineReport report) {
+  final short = report.periodMs == null ? report.level == 0 : report.periodMs! <= 15 * 60 * 1000;
+  return short ? DshColors.of(context).info : Theme.of(context).colorScheme.primary;
+}
+
+/// Discussions take the theme's third colour (dusk violet by default).
+Color _talkColor(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+
 Color _statusColor(BuildContext context, String status) {
   final dsh = DshColors.of(context);
   return switch (status) {
@@ -272,14 +281,13 @@ class _ChronicleViewState extends State<_ChronicleView> {
     required bool live,
   }) {
     final l10n = context.l10n;
-    final colors = Theme.of(context).colorScheme;
     final dsh = DshColors.of(context);
     final sessionId = widget.sessionId;
     return switch (entry) {
       ChronicleReport(:final report) => _AxisRow(
         time: _clock(l10n, entry.at),
         sub: report.workedMs > 0 ? l10n.chatTimelineWorkedFor(_compactSpan(report.workedMs)) : null,
-        mark: _Mark.dot(report.userActions.isNotEmpty ? dsh.warning : colors.primary, live: live),
+        mark: _Mark.dot(report.userActions.isNotEmpty ? dsh.warning : _levelColor(context, report), live: live),
         above: above,
         below: below,
         child: _ReportCard(
@@ -295,14 +303,7 @@ class _ChronicleViewState extends State<_ChronicleView> {
       ),
       ChronicleMilestone(:final events) => _AxisRow(
         time: _clock(l10n, entry.at),
-        mark: _Mark.square(
-          events.any((e) => e.status == 'blocked')
-              ? dsh.warning
-              : events.every((e) => e.status == 'done')
-              ? dsh.success
-              : colors.primary,
-          live: live,
-        ),
+        mark: _Mark.square(events.any((e) => e.status == 'blocked') ? dsh.warning : dsh.success, live: live),
         above: above,
         below: below,
         child: _MilestoneCard(
@@ -314,7 +315,7 @@ class _ChronicleViewState extends State<_ChronicleView> {
       ),
       ChronicleDiscussion(:final note) => _AxisRow(
         time: _clock(l10n, entry.at),
-        mark: _Mark.ring(note.reply == null ? colors.primary : dsh.textTertiary),
+        mark: _Mark.ring(_talkColor(context).withValues(alpha: note.reply == null ? 1 : 0.5)),
         above: above,
         below: below,
         child: _DiscussionCard(
@@ -353,13 +354,17 @@ class _DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final today = label == context.l10n.shellToday;
     return Padding(
       padding: EdgeInsets.fromLTRB(0, top, 0, 8),
       child: Row(
         children: [
           Text(
             label,
-            style: theme.textTheme.labelMedium!.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600),
+            style: theme.textTheme.labelMedium!.copyWith(
+              color: today ? colors.primary : colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(child: Divider(height: 1, thickness: 0.6, color: colors.outlineVariant.withValues(alpha: 0.6))),
@@ -582,22 +587,34 @@ class _Axis extends CustomPainter {
 /// optional strip of colour down the left edge. A tap reads it in full; a
 /// press sinks it a hair.
 class _Card extends StatelessWidget {
-  const _Card({required this.child, this.raised = false, this.accent, this.onTap});
+  const _Card({required this.child, this.raised = false, this.accent, this.tint, this.onTap});
 
   final Widget child;
   final bool raised;
   final Color? accent;
+
+  /// A breath of colour in the fill and edge, for the cards that aren't
+  /// reports.
+  final Color? tint;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final accent = this.accent;
+    final tint = this.tint;
     final card = Material(
-      color: raised ? colors.surfaceContainerLow : colors.onSurface.withValues(alpha: 0.025),
+      color: raised
+          ? colors.surfaceContainerLow
+          : tint?.withValues(alpha: dark ? 0.09 : 0.055) ?? colors.onSurface.withValues(alpha: 0.025),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5), width: 0.6),
+        side: BorderSide(
+          color: tint?.withValues(alpha: dark ? 0.22 : 0.16) ?? colors.outlineVariant.withValues(alpha: 0.5),
+          width: 0.6,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -674,7 +691,7 @@ class _LevelBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
+    final primary = _levelColor(context, report);
     final text = report.periodMs == null ? 'L${report.level + 1}' : _periodBadge(report.periodMs!);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: small ? 5 : 6, vertical: small ? 0 : 1),
@@ -902,7 +919,9 @@ class _EventRow extends StatelessWidget {
                 _moveLabel(l10n, event),
                 style: AppType.tabular(
                   theme.textTheme.labelMedium!.copyWith(
-                    color: event.moved ? dsh.textTertiary : _statusColor(context, event.status),
+                    color: event.moved && event.status == 'active'
+                        ? dsh.textTertiary
+                        : _statusColor(context, event.status),
                   ),
                 ),
               ),
@@ -1181,6 +1200,7 @@ class _MilestoneCard extends StatelessWidget {
     final events = entry.events;
     final hidden = events.length - _shown;
     return _Card(
+      tint: dsh.success,
       onTap: hidden > 0 || events.any((e) => e.note.isNotEmpty) ? onRead : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1248,7 +1268,7 @@ class _NoteState extends StatelessWidget {
     final l10n = context.l10n;
     if (note.control case final control?) return _Receipt(control: control);
     return note.reply == null
-        ? _Badge(l10n.chatTimelineAwaitingReply, color: Theme.of(context).colorScheme.primary)
+        ? _Badge(l10n.chatTimelineAwaitingReply, color: _talkColor(context))
         : _Badge(l10n.chatTimelineOutcomeAnswered, color: DshColors.of(context).success);
   }
 }
@@ -1282,7 +1302,8 @@ class _DiscussionCard extends StatelessWidget {
     final body = theme.textTheme.bodyMedium!.copyWith(height: 1.45);
     final answer = theme.textTheme.bodySmall!.copyWith(color: dsh.textTertiary, height: 1.5);
     return _Card(
-      accent: reply == null ? colors.primary.withValues(alpha: 0.7) : colors.outlineVariant,
+      tint: _talkColor(context),
+      accent: _talkColor(context).withValues(alpha: reply == null ? 0.75 : 0.3),
       onTap: onRead,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1291,7 +1312,7 @@ class _DiscussionCard extends StatelessWidget {
             height: 22,
             child: Row(
               children: [
-                Icon(AppIcons.chat, size: 13, color: dsh.textTertiary),
+                Icon(AppIcons.chat, size: 13, color: _talkColor(context)),
                 const SizedBox(width: 5),
                 Text(
                   l10n.chatTimelineChronicleDiscussions,
