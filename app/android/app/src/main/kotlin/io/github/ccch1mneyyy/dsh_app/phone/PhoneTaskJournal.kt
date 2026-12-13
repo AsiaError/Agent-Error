@@ -171,7 +171,7 @@ class PhoneTaskJournal(
         private val PROGRAM = Regex("[A-Za-z0-9_./+-]+")
         // Escapes and quoted spans, an unterminated quote running to the end. Each becomes a quote
         // mark that stays inside its word, so that word never passes PROGRAM.
-        private val QUOTED = Regex("""\\.|'[^']*'?|"(?:\\.|[^"\\])*"?""")
+        private val QUOTED = Regex("""(?s)\\.|'[^']*'?|"(?:\\.|[^"\\])*"?""")
 
         /** What the call was about to do, for the hint after a crash. Never credentials: a shell
          * command keeps only its program names and a URL only its scheme and host. */

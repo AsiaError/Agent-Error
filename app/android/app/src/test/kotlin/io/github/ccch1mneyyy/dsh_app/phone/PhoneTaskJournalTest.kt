@@ -133,6 +133,7 @@ class PhoneTaskJournalTest {
         assertEquals("echo curl", PhoneTaskJournal.detail(mapOf("command" to
             "echo \"a; secret1\" && TOKEN='x secret2 y' curl -H \"Authorization: Bearer abc\" x")))
         assertEquals("curl", PhoneTaskJournal.detail(mapOf("command" to "X='a'secret3 curl")))
+        assertEquals("echo", PhoneTaskJournal.detail(mapOf("command" to "echo \"a\\\n; secret4; b\"")))
         assertEquals("https://example.com", PhoneTaskJournal.detail(mapOf("url" to "https://user:pw@example.com/cb?token=abc")))
         assertEquals("com.example", PhoneTaskJournal.detail(mapOf("steps" to listOf(
             mapOf("do" to "read"), mapOf("do" to "type", "text" to "my secret"), mapOf("do" to "open", "app" to "com.example")))))
