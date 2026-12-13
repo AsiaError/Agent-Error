@@ -4,7 +4,7 @@ import android.content.Context
 
 /** Optional resources owned by a live local turn, never by the persisted preferences alone. Main thread only. */
 internal class AndroidBackgroundProtection private constructor(private val app: Context) {
-    private val prefs = app.getSharedPreferences("dsh_background_protection", Context.MODE_PRIVATE)
+    private val prefs by lazy { app.getSharedPreferences("dsh_background_protection", Context.MODE_PRIVATE) }
     private var appVisible = false
     private var turnRunning = false
     private var service: DshService? = null
@@ -13,6 +13,7 @@ internal class AndroidBackgroundProtection private constructor(private val app: 
     private var audioFailed = false
     private var locationFailed = false
 
+    val isTurnRunning: Boolean get() = turnRunning
     private val audioEnabled get() = prefs.getBoolean("audio", false)
     private val locationEnabled get() = prefs.getBoolean("location", false)
     val locationEnabledInSystem get() = location.enabledInSystem
@@ -70,17 +71,19 @@ internal class AndroidBackgroundProtection private constructor(private val app: 
     }
 
     fun refresh() {
-        if (service == null) return
+        val owner = service ?: return
         val active = turnRunning && !appVisible && RuntimeController.get(app).phase == RuntimeController.Phase.RUNNING
         if (active && audioEnabled) audioFailed = !audio.start() else audio.stop()
         if (active && locationEnabled && locationEnabledInSystem && hasBackgroundLocation()) {
             if (!location.isRegistered) locationFailed = !location.start()
         } else location.stop()
+        owner.syncWakeLock()
     }
 
     companion object {
         const val LOCATION_DISABLED = "android_background_location_services_disabled"
-        private var instance: AndroidBackgroundProtection? = null
+        @Volatile private var instance: AndroidBackgroundProtection? = null
+        fun peek(): AndroidBackgroundProtection? = instance
         fun get(context: Context): AndroidBackgroundProtection = instance
             ?: AndroidBackgroundProtection(context.applicationContext).also { instance = it }
     }
