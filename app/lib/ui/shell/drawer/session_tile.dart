@@ -87,14 +87,15 @@ class SessionTile extends StatelessWidget {
       if (pending == null && !running && unread) l10n.shellUnread,
       if (pinned) l10n.shellPinned,
     ].join(l10n.shellSemanticsSeparator);
-    // Touch and screen reader alike.
+    // Touch and screen reader alike. Felt here: InkWell's own feedback is off for the long press.
+    final tap = feelTap(onTap);
     final press = feelPress(onLongPress);
     return Semantics(
       selected: highlighted,
       checked: selecting ? selected : null,
       label: label,
       button: true,
-      onTap: onTap,
+      onTap: tap,
       onLongPress: press,
       excludeSemantics: true,
       child: Pressable(
@@ -103,7 +104,7 @@ class SessionTile extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            onTap: onTap,
+            onTap: tap,
             onLongPress: press,
             // The long press is felt above; InkWell's own would buzz a second time.
             enableFeedback: press == null,

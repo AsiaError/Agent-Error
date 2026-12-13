@@ -279,7 +279,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
       label: l10n.chatArtifactSemantics(artifact.name, artifact.description ?? artifact.typeLabel),
       hint: artifactPreviewable(artifact, officeToPdf: office) ? l10n.chatPreview : l10n.chatOpenInPhoneApp,
       child: InkWell(
-        onTap: busy ? null : _tap,
+        onTap: busy ? null : feelTap(_tap),
         onLongPress: busy ? null : feelPress(_menu),
         // The long press is felt above; InkWell's own would buzz a second time.
         enableFeedback: busy,

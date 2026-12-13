@@ -224,8 +224,10 @@ class _HeldSheetDragState extends State<_HeldSheetDrag> with SingleTickerProvide
   }
 
   void _onRoute() {
-    if (!_following) return;
-    _cross(_route!.value < 1 - _closeFraction);
+    final route = _route!;
+    // A finger that came down while it rose follows from the moment it is up (not a crossing).
+    if (!_following && _fingers > 0 && route.isCompleted) _following = true;
+    if (_following) _cross(route.value < 1 - _closeFraction);
   }
 
   void _cross(bool closes) {

@@ -226,7 +226,8 @@ class _AvatarRow extends StatelessWidget {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     return InkWell(
-      onTap: onTap,
+      // Felt here: InkWell's own feedback is off when the long press feels its own way.
+      onTap: feelTap(onTap),
       onLongPress: onLongPress,
       // The long press feels its own way; InkWell's would buzz a second time.
       enableFeedback: onLongPress == null,
