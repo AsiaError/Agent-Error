@@ -481,6 +481,13 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
     change(find, '{matches:t.mtime>n,pruned:!1,printed:!1}',
            '{matches:(t.mtimeMs??t.mtime)>n,pruned:!1,printed:!1}')
 
+    # File timestamp predicates keep the filesystem's fractional precision;
+    # Date remains the existing fallback when no numeric timestamp is supplied.
+    change(index, 'return o!==null&&(a===null||o.mtime>a.mtime)',
+           'return o!==null&&(a===null||(o.mtimeMs??o.mtime)>(a.mtimeMs??a.mtime))')
+    change(index, 'return a!==null&&(o===null||o.mtime<a.mtime)',
+           'return a!==null&&(o===null||(o.mtimeMs??o.mtime)<(a.mtimeMs??a.mtime))')
+
     notice = ('/* Modified for dsh-go OHOS: permission diagnostics, typed output and statement delivery.\n'
               ' * Derived from just-bash 3.6.0; Apache-2.0. See LICENSE and PROVENANCE.json. */\n')
     return {name: (notice + text).encode('utf-8') for name, text in texts.items()}
