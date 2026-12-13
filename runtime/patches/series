@@ -132,6 +132,7 @@ ohos/dsh-experimental-liveshare.diff
 ohos/dsh-tool-bash.diff
 ohos/dsh-util-ripgrep.diff
 ohos/dsh-tool-fs-search.diff
+ohos/dsh-api-workspace-files.diff
 ohos/dsh-attachment-local.diff
 ohos/dsh-http-proxy.diff
 ohos/dsh-session-persistence-jsonl.diff

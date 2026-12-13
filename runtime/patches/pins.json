@@ -1292,6 +1292,14 @@
         }
       }
     },
+    "ohos/dsh-api-workspace-files.diff": {
+      "0.3.0-rc.1": {
+        "node_modules/@deepseek-ai/dsh-api-workspace-files/lib/index.js": {
+          "after": "1bccd56b4351d21cafb7511910c56a8f9a59da7be696994e89cfcc3d2f284e75",
+          "before": "ca0f87742c8e1165949d7d163896a43c0f7cde1e047c4422d52c709371506b0c"
+        }
+      }
+    },
     "ohos/dsh-app-boot.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-app-boot/lib/index.js": {
@@ -1870,6 +1878,7 @@
       "ohos/dsh-tool-bash.diff",
       "ohos/dsh-util-ripgrep.diff",
       "ohos/dsh-tool-fs-search.diff",
+      "ohos/dsh-api-workspace-files.diff",
       "ohos/dsh-attachment-local.diff",
       "ohos/dsh-http-proxy.diff",
       "ohos/dsh-session-persistence-jsonl.diff",
