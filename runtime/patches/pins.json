@@ -1063,7 +1063,7 @@
     "dsh-tool-fs-search.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-tool-fs-search/lib/index.js": {
-          "after": "32c6794e226404730c280a4a4baca375c597889dd137e931add17629b8d7ac6b",
+          "after": "cc9b21e9ebb89109972f35409f2f5061f1b62572065a884e7cdc27228bd52f3a",
           "before": "9d7967b0c2ac5ff37ce0348d70ca881b1ab1195f6364ce45bf6a47faa6cc4574"
         }
       }
