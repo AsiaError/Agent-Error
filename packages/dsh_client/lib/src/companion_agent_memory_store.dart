@@ -615,6 +615,15 @@ extension CompanionAgentMemoryStore on CompanionMemoryStore {
     required MemoryRow input,
     List<String>? rankedRecallIds,
   }) {
+    // OpenAI-compatible channels that call tools in strict mode fill every optional
+    // field; an empty string there means the field was left out (#3661). Dropped
+    // before the receipt digest, so a retry that leaves it out is the same call.
+    if (const ['remember', 'person', 'diary', 'impression'].contains(toolName)) {
+      input = {
+        for (final MapEntry(:key, :value) in input.entries)
+          if (key == 'text' || value is! String || value.trim().isNotEmpty) key: value,
+      };
+    }
     _PendingRawErase? candidate;
     String? runtimeState;
     final organizeWrite = toolName != 'recall' && toolName != 'related' && _pendingOrganizeWrite(turnId, callId);
@@ -1079,13 +1088,7 @@ extension CompanionAgentMemoryStore on CompanionMemoryStore {
     }
   }
 
-  ({Set<String> changed, String? target}) _agentRemember(Row turn, Row call, MemoryRow raw) {
-    // OpenAI-compatible channels that call tools in strict mode fill every optional
-    // field; an empty string there means the field was left out (#3661).
-    final input = {
-      for (final MapEntry(:key, :value) in raw.entries)
-        if (key == 'text' || value is! String || value.trim().isNotEmpty) key: value,
-    };
+  ({Set<String> changed, String? target}) _agentRemember(Row turn, Row call, MemoryRow input) {
     final collection = input['collection'] ?? 'about_you';
     if (collection is! String ||
         !const ['about_you', 'person', 'our_story', 'diary', 'impression'].contains(collection)) {
