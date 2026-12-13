@@ -392,9 +392,15 @@ export async function executeGit(input, context) {
     if (command === 'ls-tree') {
       const { flags, paths } = splitPaths(args); const refs = flags.filter(arg => !arg.startsWith('-'));
       if (refs.length !== 1 || flags.some(arg => arg.startsWith('-') && !['-z', '-l', '-r'].includes(arg))) unsupported('git ls-tree 参数未实现');
-      const entries = await treeEntries(git, options, refs[0]); let text = '';
+      const recursive = flags.includes('-r') || paths.length > 0;
+      const entries = await treeEntries(git, options, refs[0], recursive); let text = '';
       const nul = flags.includes('-z'), highBytes = nul ? true : await quoteHighBytes(options);
-      for (const entry of entries.values()) {
+      let rows = entries.values();
+      // Git compares directory names with a trailing slash.
+      if (!recursive) rows = [...rows].sort((a, b) => sort(
+        a.path + (a.type === 'tree' ? '/' : ''),
+        b.path + (b.type === 'tree' ? '/' : '')));
+      for (const entry of rows) {
         if (paths.length && !paths.includes(entry.path)) continue;
         const bytes = entry.type === 'blob' ? await objectBytes(git, options, entry) : undefined;
         const display = nul ? entry.path : quoteGitPath(entry.path, highBytes);
