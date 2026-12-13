@@ -609,8 +609,12 @@ internal object PetOverlay {
                         companionBubble ?: companionWords(d.bubble)
                     tuck(bubble, t)
                     showBubble(bubble, pop = ring != null)
-                    // Her bubble stands in for the quieted notification: it rings as that would have.
-                    ring?.let { kind -> machine.last?.let { alert.ring(kind, it.alertSound, it.alertHaptics) } }
+                    // Her bubble stands in for the quieted notification: it rings as that would have. Hidden by
+                    // the system (another app's setHideOverlayWindows), the notification is not quiet and rings itself.
+                    val push = machine.last
+                    if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true) {
+                        alert.ring(ring, push.alertSound, push.alertHaptics)
+                    }
                     if (returnAsk) {
                         returnAsk = false
                         main.post { if (!machine.appForeground && alive(petTicket)) showAsk(askFresh, askCompanion) }
@@ -792,7 +796,11 @@ internal object PetOverlay {
         // A bubble while she is tucked or still sliding (out after a tap, in on her own): at rest at
         // once, so it is placed against her and shows in this same turn, not after the slide's poll.
         if (bubble != null && !dragging && (tucking.tucked || slideAnim != null)) return untuckNow(v, p)
-        if (want == tucking.tucked) return
+        if (want == tucking.tucked) {
+            // The slide in can be cut short (her crop changed under it) before it asked for a peek.
+            if (want && slideAnim == null) peeking.keepUp()
+            return
+        }
         tucking.tucked = want
         peeking.stop()
         edgePose()

@@ -26,21 +26,31 @@ internal class EdgePeek(
     private var anim: ValueAnimator? = null
     private val next = Runnable { peek() }
 
+    private var waiting = false
+
     /** The next peek, a while from now. */
     fun schedule() {
         main.removeCallbacks(next)
+        waiting = true
         main.postDelayed(next, random.nextLong(WAIT_MIN_MS, WAIT_MAX_MS))
+    }
+
+    /** Tucked and settled: a peek is waiting or under way, or one is scheduled now. */
+    fun keepUp() {
+        if (!waiting && anim == null) schedule()
     }
 
     /** Out of the edge, put down or gone: no peek waits, one in flight ends where it is. */
     fun stop() {
         main.removeCallbacks(next)
+        waiting = false
         anim?.cancel()
         anim = null
         out = 0f
     }
 
     private fun peek() {
+        waiting = false
         if (!canPeek()) return schedule()
         val hold = random.nextLong(HOLD_MIN_MS, HOLD_MAX_MS).toFloat()
         val total = OUT_MS + hold + BACK_MS

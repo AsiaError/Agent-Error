@@ -217,6 +217,10 @@ class OverlayMachineTest {
         // A request rings as its notification does: not here.
         m.onPush(push("notification", bubble = bubble("q1", t0 + 8_000, kind = "question")), t0 + 10)
         assertNull(m.takeAlert(t0 + 11))
+        // The request answered, Dart brings the result back: it rang already.
+        m.onPush(push("idle", bubble = bubble("r1", t0 + 4_000)), t0 + 12)
+        assertEquals("r1", m.decide(t0 + 13).bubble?.id)
+        assertNull(m.takeAlert(t0 + 13))
         m.onPush(push("error", active = true, bubble = bubble("e1", t0 + 6_000, kind = "failed")), t0 + 20)
         // Not taken while it was up (hidden meanwhile): the notification rang instead.
         m.bubbles.dismiss()

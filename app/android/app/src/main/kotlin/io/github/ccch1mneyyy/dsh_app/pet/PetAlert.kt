@@ -1,6 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app.pet
 
 import android.app.NotificationManager
+import io.github.ccch1mneyyy.dsh_app.notify.ChatNotifier
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -20,8 +21,9 @@ import java.util.concurrent.Executor
 /**
  * 「做完了」「出错了」 out of the app, while the floating pet says them: the chat notification is
  * quiet then ([ResultSilence]), so her bubble brings what it would have — the app's own done or
- * error sound and a firm buzz, both of the notification's kind. The ringer on silent or vibrate
- * and Do Not Disturb hold them as they hold a notification; the app's 声音 / 触感 switches too.
+ * error sound and a firm buzz, both of the notification's kind. The ringer on silent or vibrate,
+ * Do Not Disturb and the results channel's own settings hold them as they hold that notification;
+ * the app's 声音 / 触感 switches too.
  *
  * The sounds are the app's (assets/sounds/), copied out of the APK once: SoundPool reads a file.
  */
@@ -73,11 +75,14 @@ internal class PetAlert(
 
     fun ring(kind: String, sound: Boolean, haptics: Boolean) {
         val ringer = app.getSystemService(AudioManager::class.java)?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
+        val nm = app.getSystemService(NotificationManager::class.java) ?: return
         // Do Not Disturb in any form (priority, alarms, none): the filters after ALL.
-        val zen = app.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: 0
-        if (zen > NotificationManager.INTERRUPTION_FILTER_ALL) return
+        if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) return
+        // What the person set for the results' channel (off, or silent) holds for what stands in for it.
+        val channel = nm.getNotificationChannel(ChatNotifier.CHANNEL_DONE)
+        if (!nm.areNotificationsEnabled() || (channel != null && channel.importance < NotificationManager.IMPORTANCE_DEFAULT)) return
         val failed = kind == "failed"
-        if (sound && ringer == AudioManager.RINGER_MODE_NORMAL) play(if (failed) "error" else "done")
+        if (sound && channel?.sound != null && ringer == AudioManager.RINGER_MODE_NORMAL) play(if (failed) "error" else "done")
         if (haptics && ringer != AudioManager.RINGER_MODE_SILENT) buzz(failed)
     }
 

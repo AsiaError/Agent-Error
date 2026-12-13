@@ -406,6 +406,11 @@ class OverlayMachine {
     /** A new result bubble out of the app, not yet rung for ([takeAlert]). */
     private var alertDue: PetBubble? = null
 
+    /** Results already rung for (or left to their notification): one brought back after a request doesn't ring again. */
+    private val rung = object : LinkedHashMap<String, Unit>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Unit>?) = size > 64
+    }
+
     fun onPush(p: PetPush, now: Long) {
         val prev = last
         last = p
@@ -415,7 +420,7 @@ class OverlayMachine {
         if (bubbles.set(p.bubble, inApp = appForeground, now = now)) {
             lastCallAt = now
             lastActiveAt = now
-            alertDue = p.bubble?.takeIf { it.kind in BubbleSlot.RESULTS }
+            alertDue = p.bubble?.takeIf { it.kind in BubbleSlot.RESULTS && rung.put(it.id, Unit) == null }
         }
         if (p.calling && prev?.state != p.state) lastCallAt = now
         if (!appForeground && p.active) lastActiveAt = now
