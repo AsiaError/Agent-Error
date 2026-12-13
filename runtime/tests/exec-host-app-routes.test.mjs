@@ -156,7 +156,7 @@ test('execution host channel refuses missing credentials, guests and disabled lo
   const snapshot = await (await f.request()).json();
   assert.equal(snapshot.enabled, false);
   assert.equal(snapshot.available, false);
-  for (const [token, status] of [['', 401], ['route-guest', 403], ['route-owner', 403]]) {
+  for (const [token, status] of [['', 401], ['route-guest', 403], ['route-owner', 404]]) {
     const result = await f.connect({token}).opened;
     assert.equal(result.opened, false);
     assert.match(result.message, new RegExp(`\\b${status}\\b`));

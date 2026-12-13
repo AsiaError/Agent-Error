@@ -41,8 +41,10 @@ export function createExecHostRoutes(ctx, { enabled, send }) {
     },
     upgrade(req, socket, head, peer) {
       // WebServer can retain this callback while authentication awaits a service.
+      // Off, the channel is not there; on, only this device's App may hold it.
       if (disposed || !enabled || !loopback(req) || peer?.signal?.aborted) {
-        socket.end(`HTTP/1.1 ${disposed ? '503 Service Unavailable' : '403 Forbidden'}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+        const status = disposed ? '503 Service Unavailable' : enabled ? '403 Forbidden' : '404 Not Found';
+        socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
         return;
       }
       const connection = acceptUpgrade(req, socket, head, { maxMessage: EXEC_HOST_MESSAGE_BYTES });
