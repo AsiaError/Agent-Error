@@ -20,6 +20,8 @@ internal class TreeTransactions<C : Any>(private val close: (C) -> Boolean) {
         return true
     }
 
+    // Preview polling must not issue unregister RPCs on every frame.
+    fun isIdle(): Boolean = lock.withLock { pending == null }
     fun ready(): Boolean = lock.withLock { drain() }
     fun closeOwned(scope: Any): Boolean = lock.withLock {
         pending?.first !== scope || drain()

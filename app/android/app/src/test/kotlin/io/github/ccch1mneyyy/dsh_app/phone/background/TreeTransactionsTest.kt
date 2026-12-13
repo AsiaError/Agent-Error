@@ -34,7 +34,10 @@ class TreeTransactionsTest {
         var actions = 0
         val error = runCatching { gate.read(Any(), { old }) { actions++ } }.exceptionOrNull()
         assertTrue(error is TreeTransactions.CleanupPending)
+        repeat(5) { assertFalse(gate.isIdle()) }
+        assertEquals(listOf(old), closed)
         assertTrue(gate.ready())
+        assertTrue(gate.isIdle())
         assertTrue(gate.ready())
         assertEquals(listOf(old, old), closed)
         assertEquals(1, actions)
