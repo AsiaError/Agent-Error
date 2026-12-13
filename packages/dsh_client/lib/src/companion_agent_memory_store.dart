@@ -1079,7 +1079,13 @@ extension CompanionAgentMemoryStore on CompanionMemoryStore {
     }
   }
 
-  ({Set<String> changed, String? target}) _agentRemember(Row turn, Row call, MemoryRow input) {
+  ({Set<String> changed, String? target}) _agentRemember(Row turn, Row call, MemoryRow raw) {
+    // OpenAI-compatible channels that call tools in strict mode fill every optional
+    // field; an empty string there means the field was left out (#3661).
+    final input = {
+      for (final MapEntry(:key, :value) in raw.entries)
+        if (key == 'text' || value is! String || value.trim().isNotEmpty) key: value,
+    };
     final collection = input['collection'] ?? 'about_you';
     if (collection is! String ||
         !const ['about_you', 'person', 'our_story', 'diary', 'impression'].contains(collection)) {
