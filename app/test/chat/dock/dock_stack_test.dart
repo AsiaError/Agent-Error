@@ -281,6 +281,37 @@ void main() {
     checkGap();
   });
 
+  testWidgets('a fully faded slot stops blurring before it finishes shrinking', (tester) async {
+    usePhoneView(tester);
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      testApp(
+        Center(
+          child: BackdropGroup(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: shown,
+              builder: (_, open, _) => DockStack(cards: [open ? _glassCard : const DockSlot(), _glassCard]),
+            ),
+          ),
+        ),
+        overrides: [operatingSystemProvider.overrideWithValue('android')],
+      ),
+    );
+    await pumpFrames(tester);
+    final group = tester.widget<BackdropGroup>(find.byType(BackdropGroup));
+    Iterable<BackdropFilterLayer> filters() =>
+        tester.layers.whereType<BackdropFilterLayer>().where((layer) => layer.backdropKey == group.backdropKey);
+    expect(filters(), hasLength(2));
+    shown.value = false;
+    await tester.pump();
+    await tester.pump(AppMotion.standard * 0.72);
+    expect(_deckHeight(tester), greaterThan(_bar));
+    expect(filters(), hasLength(1));
+    await pumpFrames(tester);
+    expect(_deckHeight(tester), _bar);
+  });
+
   testWidgets('a dark folded deck drops the shared blur when transparency is reduced', (tester) async {
     usePhoneView(tester);
     final blur = ValueNotifier(true);

@@ -201,6 +201,14 @@ class DockCardParentData extends ContainerBoxParentData<RenderBox> {
     if (face == null || height == null || height <= 0) return null;
     final filter = face.material.finish.filter;
     if (filter == null) return null;
+    // ExpandReveal fades out before its height reaches zero. The shared
+    // filter lives above that fade, so follow the same paint decision here.
+    RenderObject child = face;
+    while (child.parentData != this) {
+      final parent = child.parent;
+      if (parent == null || !parent.paintsChild(child)) return null;
+      child = parent;
+    }
     return (path: face.outline(height), filter: filter, key: face.material.key);
   }
 }
