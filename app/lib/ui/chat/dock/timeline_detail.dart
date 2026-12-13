@@ -13,8 +13,10 @@ String _stamp(L10n l10n, int ms) {
 /// The page frame: the title bar (back goes to the sheet's last page, close
 /// shuts the sheet), the sections rising in, and a bar of actions under them.
 class _DetailPage extends StatelessWidget {
-  const _DetailPage({required this.title, required this.sections, this.actions = const []});
+  const _DetailPage({required this.page, required this.title, required this.sections, this.actions = const []});
 
+  /// Which page this is, so its scroll offset survives a visit deeper.
+  final String page;
   final String title;
   final List<Widget> sections;
   final List<Widget> actions;
@@ -34,6 +36,7 @@ class _DetailPage extends StatelessWidget {
           Expanded(
             child: ScrollEdgeFade(
               child: ListView(
+                key: PageStorageKey('timeline-detail-$page'),
                 padding: const EdgeInsets.fromLTRB(_inset, 0, _inset, 32),
                 children: [for (final (i, section) in sections.indexed) FadeSlideIn(index: i, child: section)],
               ),
@@ -66,6 +69,7 @@ class _Gone extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return _DetailPage(
+      page: 'gone',
       title: l10n.chatTimeline,
       sections: [
         Padding(
@@ -289,6 +293,7 @@ class _TaskDetailState extends ConsumerState<_TaskDetail> {
     void act([_Choice? choice]) => _act(context, ref, widget.sessionId, tree, task, status, choice);
 
     return _DetailPage(
+      page: 'task-${tree.id}-${task.id}',
       title: task.title,
       sections: [
         _Crumbs(
@@ -463,7 +468,7 @@ class _TaskDetailState extends ConsumerState<_TaskDetail> {
         ],
         if (editable && status != 'retired') ...[
           _ActionChip(icon: AppIcons.chat, label: l10n.chatTimelineDiscuss, onTap: () => act(const _Note())),
-          if (!finished) _ActionChip(icon: AppIcons.more, label: l10n.chatTimelinePriority, onTap: act),
+          _ActionChip(icon: AppIcons.more, label: l10n.chatTimelinePriority, onTap: act),
         ],
       ],
     );
@@ -676,6 +681,7 @@ class _ReportDetail extends ConsumerWidget {
     final children = [for (final id in report.children) ?view.report(id)]..sort((a, b) => b.end.compareTo(a.end));
     final notes = view.notesOnReport(report.id);
     return _DetailPage(
+      page: 'report-${report.id}',
       title: _reportName(l10n, report),
       sections: [
         _Panel(

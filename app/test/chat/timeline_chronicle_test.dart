@@ -123,4 +123,114 @@ void main() {
     expect(reportsForTask(c, view.reports).map((r) => r.id), ['r15', 'r1h', 'r4h']);
     expect(reportsForTask(view.shown!.task('w1')!, view.reports), isEmpty);
   });
+
+  group('read against the review', () {
+    final nine = at(12, 5, 9, 0);
+
+    test('a report with turns but no tool calls is work, not an idle period', () {
+      final view = viewOf(
+        reports: [
+          reportJson(
+            'idle',
+            0,
+            start: nine,
+            end: nine + 15 * _minute,
+            source: 'no-activity',
+            toolCount: 0,
+            progress: ['-'],
+          ),
+          reportJson(
+            'talk',
+            0,
+            start: nine + 15 * _minute,
+            end: nine + 30 * _minute,
+            source: 'no-activity',
+            toolCount: 0,
+            workMs: 40000,
+            ranges: [
+              [nine + 20 * _minute, nine + 21 * _minute],
+            ],
+            progress: ['answered a question'],
+          ),
+        ],
+      );
+      expect(view.report('idle')!.quiet, isTrue);
+      expect(view.report('talk')!.quiet, isFalse);
+      expect(buildChronicle(view, ChronicleFilter.reports).entries.map((e) => e.id), ['report:talk']);
+    });
+
+    test('an update a report finds across its whole period is not shown again on its own', () {
+      final view = viewOf(
+        tasks: [
+          taskJson('t', 'early edit', status: 'active', history: [revisionJson(nine + 15 * _minute, 'active', 0.5, 0)]),
+        ],
+        reports: [
+          reportJson(
+            'r',
+            1,
+            start: nine,
+            end: nine + 60 * _minute,
+            ranges: [
+              [nine + 50 * _minute, nine + 55 * _minute],
+            ],
+            progress: ['read files'],
+          ),
+        ],
+      );
+      expect(tasksInReport(view.trees, view.report('r')!).map((e) => e.taskId), ['t']);
+      final all = buildChronicle(view, ChronicleFilter.all);
+      expect(all.entries.map((e) => e.id), ['report:r']);
+    });
+
+    test('discussions inside a report\'s working stretch have no pause between them', () {
+      Map<String, Object?> note(String id, int when) => {
+        'id': id,
+        'target': {'kind': 'task', 'tree': 'tree-1', 'task': 't'},
+        'text': id,
+        'createdAt': when,
+      };
+      final view = viewOf(
+        tasks: [taskJson('t', 'task')],
+        reports: [
+          reportJson(
+            'r',
+            1,
+            start: nine,
+            end: nine + 60 * _minute,
+            ranges: [
+              [nine, nine + 60 * _minute],
+            ],
+            progress: ['work'],
+          ),
+        ],
+        annotations: [note('n1', nine + 50 * _minute), note('n2', nine + 10 * _minute)],
+      );
+      final all = buildChronicle(view, ChronicleFilter.all);
+      expect(all.entries.map((e) => e.id), ['report:r', 'discussion:n1', 'discussion:n2']);
+      expect(all.gaps, everyElement(0));
+    });
+
+    test('an older report shows the note its update had, not one written later', () {
+      final view = viewOf(
+        tasks: [
+          taskJson(
+            't',
+            'task',
+            status: 'blocked',
+            note: 'waiting on review',
+            history: [
+              revisionJson(nine + 10 * _minute, 'active', 0.5, 0),
+              revisionJson(nine + 90 * _minute, 'blocked', 0.5, 0.5, note: 'waiting on review'),
+            ],
+          ),
+        ],
+        reports: [
+          reportJson('early', 0, start: nine, end: nine + 15 * _minute, progress: ['-']),
+          reportJson('late', 0, start: nine + 75 * _minute, end: nine + 90 * _minute, progress: ['-']),
+        ],
+      );
+      expect(tasksInReport(view.trees, view.report('early')!).single.note, isEmpty);
+      expect(tasksInReport(view.trees, view.report('late')!).single.note, 'waiting on review');
+    });
+  });
 }

@@ -99,13 +99,20 @@ void main() {
     expect(find.text('这段时间推进的任务'), findsOneWidget);
     expect(find.text('下级汇总'), findsOneWidget);
 
-    // Down a level, and back up twice.
+    // Scrolled down, down a level, and back up twice; the page is where it
+    // was left.
+    double scrolled() => Scrollable.of(tester.element(find.text('下级汇总'))).position.pixels;
+    await tester.drag(find.text('下级汇总'), const Offset(0, -160));
+    await pumpFrames(tester, 6);
+    final offset = scrolled();
+    expect(offset, greaterThan(0));
     await tester.tap(find.text('这一小时只做了核对。'));
     await pumpFrames(tester, 6);
     expect(find.text('周期报告 · 1 小时'), findsOneWidget);
     await tester.tap(find.byTooltip('返回'));
     await pumpFrames(tester, 6);
     expect(find.text('周期报告 · 4 小时'), findsOneWidget);
+    expect(scrolled(), offset);
     await tester.tap(find.byTooltip('返回'));
     await pumpFrames(tester, 6);
     expect(find.text('全部 4'), findsOneWidget, reason: 'still on the chronicle');

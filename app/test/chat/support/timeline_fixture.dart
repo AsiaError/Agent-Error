@@ -22,7 +22,8 @@ final delegated = at(11, 25, 10, 40);
 /// 12-02 20:40: the latest report's turns end.
 final reported = at(12, 2, 20, 40);
 
-Map<String, Object?> _rev(int when, String status, double progress, double? previous, {String note = ''}) => {
+/// One saved revision of a task.
+Map<String, Object?> revisionJson(int when, String status, double progress, double? previous, {String note = ''}) => {
   'at': when,
   'status': status,
   'progress': progress,
@@ -37,7 +38,8 @@ Map<String, Object?> _rev(int when, String status, double progress, double? prev
   'parent': null,
 };
 
-Map<String, Object?> _task(
+/// A task as the projection sends it.
+Map<String, Object?> taskJson(
   String id,
   String title, {
   String? parent,
@@ -66,7 +68,8 @@ Map<String, Object?> _task(
   'history': history,
 };
 
-Map<String, Object?> _report(
+/// A saved report as the projection sends it.
+Map<String, Object?> reportJson(
   String id,
   int level, {
   required int start,
@@ -98,18 +101,18 @@ Map<String, Object?> _report(
 
 /// The burst at [planned]: six leaves moved, more than a card shows folded.
 final _plannedLeaves = [
-  _task('w1', '高权重待办', status: 'done', history: [_rev(planned, 'done', 1, 0)]),
-  _task('w2', '低权重待办', status: 'active', done: [2, 5], history: [_rev(planned + 20000, 'active', 0.4, 0)]),
-  _task('w3', '父子层级可任意加深', status: 'done', history: [_rev(planned + 40000, 'done', 1, null)]),
-  _task(
+  taskJson('w1', '高权重待办', status: 'done', history: [revisionJson(planned, 'done', 1, 0)]),
+  taskJson('w2', '低权重待办', status: 'active', done: [2, 5], history: [revisionJson(planned + 20000, 'active', 0.4, 0)]),
+  taskJson('w3', '父子层级可任意加深', status: 'done', history: [revisionJson(planned + 40000, 'done', 1, null)]),
+  taskJson(
     'w4',
     '串行只能用 blocked 表达',
     status: 'blocked',
     note: '等字段清单',
-    history: [_rev(planned + 50000, 'blocked', 0, null, note: '等字段清单')],
+    history: [revisionJson(planned + 50000, 'blocked', 0, null, note: '等字段清单')],
   ),
-  _task('w5', '六种状态', status: 'done', history: [_rev(planned + 60000, 'done', 1, null)]),
-  _task('w6', '优先级标记', status: 'done', history: [_rev(planned + 70000, 'done', 1, null)]),
+  taskJson('w5', '六种状态', status: 'done', history: [revisionJson(planned + 60000, 'done', 1, null)]),
+  taskJson('w6', '优先级标记', status: 'done', history: [revisionJson(planned + 70000, 'done', 1, null)]),
 ];
 
 Map<String, Object?> timelineJson({bool withError = false}) => {
@@ -120,26 +123,32 @@ Map<String, Object?> timelineJson({bool withError = false}) => {
       'description': '把 Timeline 的每一种能力都摆出来看一遍',
       'createdAt': planned,
       'tasks': [
-        _task('g1', '字段清单', status: 'active', mode: 'parallel'),
-        _task(
+        taskJson('g1', '字段清单', status: 'active', mode: 'parallel'),
+        taskJson(
           'a',
           '子代理 A：整理读视图字段清单',
           parent: 'g1',
           status: 'done',
           details: '14 个字段的归属表',
-          history: [_rev(delegated - 3 * _minute, 'active', 0, 0), _rev(delegated, 'done', 1, 0)],
+          history: [revisionJson(delegated - 3 * _minute, 'active', 0, 0), revisionJson(delegated, 'done', 1, 0)],
         ),
-        _task('b', '子代理 B：整理使用 FAQ', parent: 'g1', status: 'done', history: [_rev(delegated - _minute, 'done', 1, 0)]),
-        _task('g2', '演示叶子', status: 'active', history: [_rev(reported - 3 * _minute, 'active', 0.65, 0.67)]),
+        taskJson(
+          'b',
+          '子代理 B：整理使用 FAQ',
+          parent: 'g1',
+          status: 'done',
+          history: [revisionJson(delegated - _minute, 'done', 1, 0)],
+        ),
+        taskJson('g2', '演示叶子', status: 'active', history: [revisionJson(reported - 3 * _minute, 'active', 0.65, 0.67)]),
         for (final leaf in _plannedLeaves) {...leaf, 'parent': 'g2'},
-        _task(
+        taskJson(
           'c',
           '合并成一份说明',
           parent: 'g2',
           status: 'active',
           done: [1, 4],
           note: '先核对字段表',
-          history: [_rev(reported - 3 * _minute, 'active', 0.25, 0)],
+          history: [revisionJson(reported - 3 * _minute, 'active', 0.25, 0)],
         ),
       ],
     },
@@ -155,7 +164,7 @@ Map<String, Object?> timelineJson({bool withError = false}) => {
   ],
   'activeTreeId': 'tree-1',
   'reports': [
-    _report(
+    reportJson(
       'r15',
       0,
       start: reported - 15 * _minute,
@@ -167,7 +176,7 @@ Map<String, Object?> timelineJson({bool withError = false}) => {
       progress: ['本轮没有新的改动；任务树共 17 个叶子，完成度 0.6675。', '已核实：两个并行子代理的产物已归档。'],
       userActions: ['现在可以让我把已核对过的字段表和问答清单合并成一份说明。'],
     ),
-    _report(
+    reportJson(
       'r1h',
       1,
       start: reported - 60 * _minute,
@@ -179,7 +188,7 @@ Map<String, Object?> timelineJson({bool withError = false}) => {
       children: ['r15'],
       progress: ['这一小时只做了核对。'],
     ),
-    _report(
+    reportJson(
       'r4h',
       2,
       start: reported - 240 * _minute,
@@ -195,7 +204,7 @@ Map<String, Object?> timelineJson({bool withError = false}) => {
       ],
       userActions: ['现在可以让我把已核对过的字段表和问答清单合并成一份说明，方便以后查阅。'],
     ),
-    _report(
+    reportJson(
       'quiet',
       0,
       start: reported + 15 * _minute,
@@ -209,3 +218,17 @@ Map<String, Object?> timelineJson({bool withError = false}) => {
 };
 
 TimelineView timelineView({bool withError = false}) => TimelineView.fromJson(timelineJson(withError: withError))!;
+
+/// A one-plan projection of a test's own making.
+TimelineView viewOf({
+  List<Map<String, Object?>> tasks = const [],
+  List<Map<String, Object?>> reports = const [],
+  List<Map<String, Object?>> annotations = const [],
+}) => TimelineView.fromJson({
+  'trees': [
+    {'id': 'tree-1', 'title': 'plan', 'description': '', 'createdAt': planned, 'tasks': tasks},
+  ],
+  'annotations': annotations,
+  'activeTreeId': 'tree-1',
+  'reports': reports,
+})!;

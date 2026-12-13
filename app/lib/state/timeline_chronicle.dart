@@ -4,6 +4,8 @@
 // edits cluster into bursts and stay out of a report that already lists them,
 // and long idle stretches show as gaps instead of squeezing the work apart.
 
+import 'dart:math' show min;
+
 import 'package:dsh_client/dsh_client.dart' show TimelineAnnotation;
 
 import 'timeline_state.dart';
@@ -166,7 +168,11 @@ List<ReportBranch> reportBranches(List<TimelineReport> reports) {
 
 /// The tasks a report's work moved: edits in its latest stretch of turns,
 /// else anywhere in its period. Groups count once through their leaves.
-List<ChronicleTaskEvent> tasksInReport(List<TimelineTree> trees, TimelineReport report) {
+List<ChronicleTaskEvent> tasksInReport(List<TimelineTree> trees, TimelineReport report) =>
+    _covered(trees, report).tasks;
+
+/// [tasksInReport], with the span it found them in.
+({int from, int to, List<ChronicleTaskEvent> tasks}) _covered(List<TimelineTree> trees, TimelineReport report) {
   List<ChronicleTaskEvent> within(int from, int to) {
     final events = <ChronicleTaskEvent>[];
     for (final tree in trees) {
@@ -186,7 +192,10 @@ List<ChronicleTaskEvent> tasksInReport(List<TimelineTree> trees, TimelineReport 
               from: edits.first.previousProgress,
               to: edits.last.progress,
               at: edits.last.at,
-              note: edits.last.note.isNotEmpty ? edits.last.note : task.note,
+              // The task's note now speaks only for its latest revision.
+              note: edits.last.note.isNotEmpty || !identical(edits.last, task.history.last)
+                  ? edits.last.note
+                  : task.note,
             ),
           );
         } else if (task.history.isEmpty && task.updatedAt >= from && task.updatedAt <= to) {
@@ -199,10 +208,11 @@ List<ChronicleTaskEvent> tasksInReport(List<TimelineTree> trees, TimelineReport 
 
   final window = report.window;
   if (window.burst) {
-    final found = within(window.start - _slack, window.end + _slack);
-    if (found.isNotEmpty) return found;
+    final (from, to) = (window.start - _slack, window.end + _slack);
+    final found = within(from, to);
+    if (found.isNotEmpty) return (from: from, to: to, tasks: found);
   }
-  return within(report.start, report.end);
+  return (from: report.start, to: report.end, tasks: within(report.start, report.end));
 }
 
 /// The reports whose period holds an edit of [task], newest and shortest first.
@@ -304,25 +314,22 @@ Chronicle buildChronicle(TimelineView view, ChronicleFilter filter) {
   for (final note in view.annotations) {
     if (note.target.reportId case final id?) notesPerReport[id] = (notesPerReport[id] ?? 0) + 1;
   }
-  ChronicleReport entry(ReportBranch branch) => ChronicleReport(
-    branch: branch,
-    tasks: branch.report.quiet ? const [] : tasksInReport(view.trees, branch.report),
-    notes: notesPerReport[branch.report.id] ?? 0,
-  );
-
-  final worked = [
-    for (final branch in reportBranches([
-      for (final r in view.reports)
-        if (!r.quiet) r,
-    ]))
-      entry(branch),
-  ];
+  final worked = <ChronicleReport>[];
+  final spans = <(int, int)>[];
+  for (final branch in reportBranches([
+    for (final r in view.reports)
+      if (!r.quiet) r,
+  ])) {
+    final covered = _covered(view.trees, branch.report);
+    spans.add((covered.from, covered.to));
+    worked.add(ChronicleReport(branch: branch, tasks: covered.tasks, notes: notesPerReport[branch.report.id] ?? 0));
+  }
   final edits = _leafEdits(view.trees);
   final allBursts = _bursts(edits);
-  // A report already lists the tasks its turns moved.
+  // A report already lists the tasks it moved, from the same span.
   final looseBursts = _bursts([
     for (final e in edits)
-      if (!worked.any((r) => e.at >= r.start - _slack && e.at <= r.at + _slack)) e,
+      if (!spans.any((s) => e.at >= s.$1 && e.at <= s.$2)) e,
   ]);
   final discussions = [for (final note in view.annotations) ChronicleDiscussion(note)];
 
@@ -334,10 +341,15 @@ Chronicle buildChronicle(TimelineView view, ChronicleFilter filter) {
       ChronicleFilter.discussions => discussions,
     },
   ]..sort((a, b) => b.at.compareTo(a.at));
-  final gaps = [
-    for (final (i, e) in entries.indexed)
-      if (i + 1 < entries.length && e.start - entries[i + 1].at >= chronicleHiatus) e.start - entries[i + 1].at else 0,
-  ];
+  // Idle from where the next row ends to the earliest start of anything
+  // newer: a discussion inside a report's working stretch is no pause.
+  final gaps = <int>[];
+  var since = entries.firstOrNull?.start ?? 0;
+  for (final (i, e) in entries.indexed) {
+    since = min(since, e.start);
+    final gap = i + 1 < entries.length ? since - entries[i + 1].at : 0;
+    gaps.add(gap >= chronicleHiatus ? gap : 0);
+  }
   return Chronicle(
     entries: entries,
     gaps: gaps,

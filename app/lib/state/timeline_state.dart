@@ -233,6 +233,11 @@ class TimelineReport {
     final summary = _map(json?['summary']);
     if (json == null || id == null || level == null || start == null || end == null || summary == null) return null;
     List<String> lines(String key) => [...?_list(summary[key])?.map(_str).nonNulls.where((s) => s.trim().isNotEmpty)];
+    final workMs = _int(json['workMs']);
+    final ranges = [
+      for (final pair in _list(json['ranges']) ?? const <Object?>[])
+        if (_list(pair) case [final num from, final num to] when to > from) (from.round(), to.round()),
+    ];
     return TimelineReport(
       id: id,
       level: level,
@@ -242,13 +247,12 @@ class TimelineReport {
       uncertainties: lines('uncertainties'),
       userActions: lines('userActions'),
       children: [...?_list(json['children'])?.map(_str).nonNulls],
-      quiet: json['source'] == 'no-activity',
+      // The host says no-activity when no tool ran; turns without tools
+      // are still work.
+      quiet: json['source'] == 'no-activity' && (workMs ?? 0) <= 0 && ranges.isEmpty,
       toolCount: _int(json['toolCount']) ?? 0,
-      workMs: _int(json['workMs']),
-      ranges: [
-        for (final pair in _list(json['ranges']) ?? const <Object?>[])
-          if (_list(pair) case [final num from, final num to] when to > from) (from.round(), to.round()),
-      ],
+      workMs: workMs,
+      ranges: ranges,
       policy: _str(json['policy']) ?? '',
     );
   }
