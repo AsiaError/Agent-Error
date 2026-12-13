@@ -694,6 +694,9 @@ export class RuntimeController {
     this.pending = 'restore'; this.startPolling();
     try {
       await this.initialize(); this.assertLkgStopped(); await this.lkgPin;
+      if (this.lkgRecovering || this.lastGood.blocked()) {
+        throw new RuntimeChannelError('ohos_lkg_pending', '配置恢复尚未完成，请先完成恢复。');
+      }
       await this.lkgStorage.assertUnlocked();
       const manifestPath = this.paths.dshHome + '/profiles/web/package.json';
       if (!await this.storage.exists(manifestPath)) return [];

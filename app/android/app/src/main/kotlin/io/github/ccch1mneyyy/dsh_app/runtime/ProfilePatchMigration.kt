@@ -298,6 +298,7 @@ object ProfilePatchMigration {
             var removeEnd = startLine + 1
             val parsed = parseMappingLine(lines[startLine].substring(childIndent))
             val inlineValue = parsed?.let { stripComment(it.second).trim() } ?: ""
+            if (inlineValue.startsWith("&")) continue
             val isBlockScalar = parsed != null && BLOCK_SCALAR.matches(parsed.second.trim())
             for (j in startLine + 1 until limit) {
                 val line = lines[j]

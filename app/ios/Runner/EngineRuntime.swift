@@ -619,6 +619,7 @@ enum ProfilePatchMigration {
       var removeEnd = startLine + 1
       let parsed = parseMappingLine(sliceFrom(lines[startLine], offset: childIndent))
       let inlineValue = parsed.map { stripComment($0.1).trimmingCharacters(in: .whitespaces) } ?? ""
+      if inlineValue.hasPrefix("&") { continue }
       let isScalar = parsed.map { isBlockScalarHeader($0.1) } ?? false
       for j in (startLine + 1)..<limit {
         let line = lines[j]
@@ -867,10 +868,16 @@ enum ProfilePlugins {
     return (attrs[.type] as? FileAttributeType) == .typeRegular
   }
 
+  private static let coreBundles: Set<String> = [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "@deepseek-ai/dsh-client-ui-exec-host",
+  ]
+
   private static func thirdParty(bundles: [String], deps: Set<String>) -> [String] {
     var seen = Set<String>()
     var out: [String] = []
-    for name in bundles where deps.contains(name) || !name.hasPrefix("@deepseek-ai/") {
+    for name in bundles where !coreBundles.contains(name) && (deps.contains(name) || !name.hasPrefix("@deepseek-ai/")) {
       if seen.insert(name).inserted { out.append(name) }
     }
     return out

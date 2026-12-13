@@ -51,8 +51,14 @@ async function migratePatchFile(patchPath) {
     }
   }
   if (!changed) return;
+  let after;
+  try {
+    after = String(document);
+  } catch {
+    return;
+  }
   const mode = (await stat(patchPath)).mode & 0o777;
-  await writeFileAtomic(patchPath, String(document), { mode });
+  await writeFileAtomic(patchPath, after, { mode });
 }
 
 // The shim also admits Android's exact rescue invocation. Consume its official

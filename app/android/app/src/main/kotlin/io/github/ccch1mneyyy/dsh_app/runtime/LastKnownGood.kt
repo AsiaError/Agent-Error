@@ -207,9 +207,17 @@ object LastKnownGood {
         }
     }
 
+    private val CORE_BUNDLES = setOf(
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@deepseek-ai/dsh-client-ui-exec-host",
+    )
+
     /** Bundles in `dsh.profile.bundles` that are installed dependencies or outside `@deepseek-ai/`. */
     fun thirdPartyBundles(bundles: List<String>, deps: Set<String>): List<String> =
-        bundles.filter { name -> name in deps || !name.startsWith("@deepseek-ai/") }.distinct()
+        bundles.filter { name ->
+            name !in CORE_BUNDLES && (name in deps || !name.startsWith("@deepseek-ai/"))
+        }.distinct()
 
     /** Currently enabled third-party bundles in profile `web`; empty when the profile is absent. */
     fun readThirdPartyBundles(rootfs: File): List<String> {

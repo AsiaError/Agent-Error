@@ -2473,6 +2473,11 @@ test('migrateLegacyProfilePatch strips DSH 0.2.x z.never config keys losslessly'
 
 test('normal engine start migrates legacy agent-loop.agents before capturing LKG', async () => {
   const c = await controllerCase('migrate-legacy-patch-on-start');
+  c.context.bundleCodeDir = path.join(c.dir, 'hap');
+  const nativeDir = path.join(c.context.bundleCodeDir, 'libs/arm64');
+  await fs.mkdir(nativeDir, { recursive: true });
+  await fs.writeFile(path.join(nativeDir, 'libnode.so'), 'fixture-node');
+  await fs.writeFile(path.join(nativeDir, 'libdsh_host.so'), 'fixture-host');
   await c.controller.install();
   const webDir = path.join(c.dir, 'runtime/rootfs/root/.dsh/profiles/web');
   await fs.mkdir(webDir, { recursive: true });
@@ -2497,7 +2502,12 @@ test('normal engine start migrates legacy agent-loop.agents before capturing LKG
     '    maxParallelToolCalls: 18',
     '',
   ].join('\n'));
-  assert.equal(c.controller.bootProfile.pair.patchText, migrated);
+  assert.equal(c.controller.bootProfile.profile.pair.patchText, migrated);
+  await c.controller.stop();
+  native.state.phase = 'exited';
+  native.state.exitCode = 0;
+  c.controller.collect();
+  await c.controller.recovery.pending;
 });
 
 test('thirdPartyPlugins and disableThirdPartyPlugins remove only non-core bundles while keeping dependencies', async () => {

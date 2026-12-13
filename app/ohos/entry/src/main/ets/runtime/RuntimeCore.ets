@@ -795,6 +795,7 @@ export function migrateLegacyProfilePatch(text: string): ProfilePatchMigrationRe
         let removeEnd = entry.line + 1;
         const parsed = parseYamlMappingLine(lines[entry.line].substring(childIndent));
         const inlineValue = parsed !== null ? stripYamlComment(parsed.rest).trim() : '';
+        if (inlineValue.startsWith('&')) continue;
         const isScalar = parsed !== null && BLOCK_SCALAR_HEADER.test(parsed.rest.trim());
         for (let j = entry.line + 1; j < limit; j++) {
           const line = lines[j];
@@ -889,7 +890,14 @@ export class ThirdPartyDisableResult {
   }
 }
 
+const CORE_BUNDLES: Set<string> = new Set<string>([
+  '@deepseek-ai/dsh-base',
+  '@deepseek-ai/dsh-web-app',
+  '@deepseek-ai/dsh-client-ui-exec-host',
+]);
+
 function isThirdPartyBundle(name: string, deps: Set<string>): boolean {
+  if (CORE_BUNDLES.has(name)) return false;
   return deps.has(name) || !name.startsWith('@deepseek-ai/');
 }
 
