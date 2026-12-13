@@ -1310,7 +1310,8 @@ def main():
     for filename in ['test.sh', 'test-roots.sh']:
         g.run('process-' + filename[:-3], lambda f=filename: ['bash', s / 'runtime/ohos/process' / f], needs=('build-bash', 'build-regex'), env=g.common, timeout=360)
     for mode in ['marker', 'strict']:
-        g.node_tests('process-extra-' + mode, [rt + 'process-limit-effects.test.mjs', rt + 'process-rg-large.test.mjs'], mode=mode, needs=('build-bash', 'build-regex'))
+        g.node_tests('process-extra-' + mode, [rt + 'process-limit-effects.test.mjs', rt + 'process-rg-large.test.mjs',
+                     rt + 'process-rg-order.test.mjs'], mode=mode, needs=('build-bash', 'build-regex'))
         for suite in ['client', 'oracle', 'semantics', 'worker']:
             g.run('git-' + suite + '-' + mode, lambda su=suite, m=mode: g.py(rt + 'run-git-tests.py', '--node', node(), '--linked', native() / 'libpublication-test-linked.so', '--prefix', prefix(), '--suite', su, '--mode', 'jit' if m == 'marker' else m, '--output', o / ('git-' + su + '-' + m)), needs=('native-publication-build', 'build-bash'), timeout=300)
         for suite in ['core', 'rpc', 'share']:
