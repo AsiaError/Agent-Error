@@ -281,6 +281,8 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
       child: InkWell(
         onTap: busy ? null : _tap,
         onLongPress: busy ? null : feelPress(_menu),
+        // The long press is felt above; InkWell's own would buzz a second time.
+        enableFeedback: busy,
         child: Padding(
           // 右 6:⋯ 的 40 点按格里图标居中,字形右缘正好落在 16。
           padding: EdgeInsets.fromLTRB(widget.dense ? 12 : 16, 8, 6, 8),

@@ -128,17 +128,19 @@ class SheetIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    // Touch and screen reader alike.
+    final tap = feelTap(onPressed);
     return Tooltip(
       message: tooltip,
       child: Semantics(
         button: true,
         enabled: onPressed != null,
         label: tooltip,
-        onTap: onPressed,
+        onTap: tap,
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: feelTap(onPressed),
+          onTap: tap,
           child: SizedBox.square(
             dimension: 44,
             child: Center(

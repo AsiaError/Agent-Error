@@ -228,6 +228,8 @@ class _AvatarRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
+      // The long press feels its own way; InkWell's would buzz a second time.
+      enableFeedback: onLongPress == null,
       splashFactory: rowSplash(context),
       highlightColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
       child: ConstrainedBox(

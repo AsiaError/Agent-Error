@@ -171,6 +171,12 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
     widget.haptic ? Feel.unlessFelt(onTap) : onTap();
   }
 
+  void _longPress() {
+    final onLongPress = widget.onLongPress;
+    if (onLongPress == null) return;
+    widget.haptic ? Feel.unlessFelt(onLongPress, Haptic.press) : onLongPress();
+  }
+
   @override
   Widget build(BuildContext context) {
     // The same tree whether enabled or not, so the child keeps its state.
@@ -196,7 +202,7 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
       // The label stands in for the visible text instead of repeating it.
       excludeSemantics: widget.semanticLabel != null,
       onTap: enabled && widget.onTap != null ? _tap : null,
-      onLongPress: enabled ? widget.onLongPress : null,
+      onLongPress: enabled && widget.onLongPress != null ? _longPress : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
@@ -207,7 +213,7 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
         onLongPress: enabled && widget.onLongPress != null
             ? () {
                 _up();
-                widget.haptic ? Feel.unlessFelt(widget.onLongPress!, Haptic.press) : widget.onLongPress!();
+                _longPress();
               }
             : null,
         child: child,

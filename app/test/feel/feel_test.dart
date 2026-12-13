@@ -419,7 +419,7 @@ void main() {
         return call.method == 'probe' ? {'haptics': true, 'sounds': false, 'motor': motor} : null;
       });
       await Feel.load();
-      expect(Feel.fineMotor, fine);
+      expect(Feel.fineMotor.value, fine);
       Feel.stream();
       Feel.detent();
       Feel.tap();

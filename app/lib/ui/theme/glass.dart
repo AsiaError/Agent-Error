@@ -178,6 +178,8 @@ class GlassSurface extends StatelessWidget {
           // A tap felt light, a long press firmer, unless the handler feels its own way.
           onTap: feelTap(onTap),
           onLongPress: feelPress(onLongPress),
+          // InkWell's own long-press buzz would come on top of it.
+          enableFeedback: onLongPress == null,
           child: useBlur ? Pressable(behavior: HitTestBehavior.translucent, child: content) : content,
         ),
       );

@@ -15,6 +15,7 @@ import 'dart:io';
 import 'dart:math' show max;
 
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
@@ -198,7 +199,7 @@ abstract final class Feel {
 
   static bool _nativeHaptics = false;
   static bool _nativeSounds = false;
-  static bool _fineMotor = true;
+  static final _fineMotor = ValueNotifier(true);
   static DateTime? _lastDetent;
 
   /// Haptics asked for so far: [unlessFelt] tells whether a handler asked for one.
@@ -287,7 +288,7 @@ abstract final class Feel {
         final probe = await _channel.invokeMapMethod<String, Object?>('probe');
         _nativeHaptics = probe?['haptics'] == true;
         _nativeSounds = probe?['sounds'] == true;
-        _fineMotor = _nativeHaptics && (probe?['motor'] == 'composed' || probe?['motor'] == 'tuned');
+        _fineMotor.value = _nativeHaptics && (probe?['motor'] == 'composed' || probe?['motor'] == 'tuned');
         _probeDone = true;
         if (_nativeSounds) _watchPending();
         if (_nativeHaptics) {
@@ -362,8 +363,9 @@ abstract final class Feel {
 
   /// The motor plays faint, quick beats crisply: a linear one (Android's composition primitives or
   /// the maker's tuned clicks, the iPhone's Taptic Engine). HarmonyOS's (Flutter's own feedback)
-  /// counts as one. On a rotor the [Haptic.isFine] ones are left out.
-  static bool get fineMotor => _fineMotor;
+  /// counts as one. On a rotor the [Haptic.isFine] ones are left out. Listenable: the probe may
+  /// answer after the settings rows are built.
+  static ValueListenable<bool> get fineMotor => _fineMotor;
 
   /// A long press opening a menu, or picking something up.
   static void press() => moment(Haptic.press, Cue.press);
@@ -424,7 +426,7 @@ abstract final class Feel {
   static void haptic(Haptic kind) {
     _asked++;
     if (!prefs.value.haptics || !_inFront) return;
-    if (kind.isFine && !_fineMotor) return;
+    if (kind.isFine && !_fineMotor.value) return;
     if (_nativeHaptics) {
       unawaited(_channel.invokeMethod<void>('haptic', kind.name).catchError((Object _) {}));
       return;
@@ -658,7 +660,7 @@ abstract final class Feel {
   @visibleForTesting
   static void debugReset({bool native = false, bool fineMotor = true}) {
     prefs.value = const FeelPrefs();
-    _fineMotor = fineMotor;
+    _fineMotor.value = fineMotor;
     _lastDetent = null;
     _nativeHaptics = native;
     _nativeSounds = native;
