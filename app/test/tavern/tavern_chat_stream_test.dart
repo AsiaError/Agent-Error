@@ -397,8 +397,17 @@ void main() {
     await tester.pump();
     tavern.events.add(const TavernTextDelta('', '我推开门。'));
     await tester.pump();
-    await tavern.events.close();
-    await tester.pumpAndSettle();
+    tavern.events.add(
+      TavernTurnDone(
+        TavernMessage(nodeId: '', role: TavernRole.user, speaker: 'You', text: '我推开门。', at: DateTime(0)),
+      ),
+    );
+    // The composer takes focus on completion. Inspect the settled tray without
+    // waiting for every animation on the focused page to stop.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('tavern-send-as')), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '我推开门。');
     expect(list.controller!.offset, 0);
   });
