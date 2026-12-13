@@ -105,7 +105,7 @@ internal object PetOverlay {
     private const val TUCK_AFTER_MS = 30_000L
     /** How far the tucked pixel pet leans on the edge, degrees. */
     private const val LEAN_DEG = 8f
-    /** A result's notification rang this recently: her bubble for it, a moment later, doesn't. */
+    /** A conversation's result notification rang this recently: her bubble for it, a moment later, doesn't. */
     private const val NOTICE_RANG_MS = 5_000L
     /** Her menu's 「隐藏一小时」. */
     private const val HIDE_MS = 60 * 60_000L
@@ -615,7 +615,7 @@ internal object PetOverlay {
                     // Her bubble stands in for the quieted notification: it rings as that would have. Hidden by
                     // the system (another app's setHideOverlayWindows), the notification is not quiet and rings itself.
                     val push = machine.last
-                    val rungByNotice = SystemClock.uptimeMillis() - ResultSilence.audibleResultAt < NOTICE_RANG_MS
+                    val rungByNotice = ResultSilence.rangFor(d.bubble?.sessionId, SystemClock.uptimeMillis(), NOTICE_RANG_MS)
                     if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true && !rungByNotice) {
                         alert.ring(ring, push.alertSound, push.alertHaptics)
                     }

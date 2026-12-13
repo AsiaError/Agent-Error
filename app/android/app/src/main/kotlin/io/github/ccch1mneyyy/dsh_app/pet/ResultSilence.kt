@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.pet
 
 import android.app.Notification
 import android.os.SystemClock
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 「做完了」「出错了」 notifications while the floating pet says it:
@@ -16,11 +17,14 @@ object ResultSilence {
     fun silenced(attention: Boolean, petSpeaks: Boolean): Boolean = !attention && petSpeaks
 
     /**
-     * When a result's notification last went out ringing (uptime ms): the screen came on in the
-     * second her bubble waits for a next round, and the bubble that follows has been rung for.
+     * Conversations whose result notification went out ringing, and when (uptime ms): the screen
+     * came on in the second her bubble waits for a next round, and the bubble that follows for
+     * that conversation has been rung for.
      */
-    @Volatile var audibleResultAt = Long.MIN_VALUE / 2
-        private set
+    private val audible = ConcurrentHashMap<String, Long>()
+
+    fun rangFor(sessionId: String?, now: Long, withinMs: Long): Boolean =
+        sessionId != null && audible[sessionId]?.let { now - it < withinMs } == true
 
     /**
      * Silences [builder] when [silenced]: how NotificationCompat's setSilent does it on every API
@@ -28,9 +32,13 @@ object ResultSilence {
      * from API 26, the minimum here, so the group rule is the whole switch.) [group] is the group
      * the notification already has; it is set again so the rule can't apply to an ungrouped one.
      */
-    fun apply(builder: Notification.Builder, group: String, attention: Boolean) {
+    fun apply(builder: Notification.Builder, group: String, attention: Boolean, sessionId: String) {
         if (!silenced(attention, PetOverlay.speaksForResults)) {
-            if (!attention) audibleResultAt = SystemClock.uptimeMillis()
+            if (!attention) {
+                val now = SystemClock.uptimeMillis()
+                audible.entries.removeIf { now - it.value > 60_000 }
+                audible[sessionId] = now
+            }
             return
         }
         builder.setGroup(group).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)

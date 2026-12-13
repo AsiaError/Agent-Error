@@ -85,7 +85,10 @@ internal class PetAlert(
         if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) return
         // What the person set for the results' channel (off, or silent) holds for what stands in for it.
         val channel = nm.getNotificationChannel(ChatNotifier.CHANNEL_DONE)
-        if (!nm.areNotificationsEnabled() || (channel != null && channel.importance < NotificationManager.IMPORTANCE_DEFAULT)) return
+        val groupBlocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            channel?.group?.let(nm::getNotificationChannelGroup)?.isBlocked == true
+        if (!nm.areNotificationsEnabled() || groupBlocked ||
+            (channel != null && channel.importance < NotificationManager.IMPORTANCE_DEFAULT)) return
         val failed = kind == "failed"
         if (sound && channel?.sound != null && ringer == AudioManager.RINGER_MODE_NORMAL) play(if (failed) "error" else "done")
         if (haptics && ringer != AudioManager.RINGER_MODE_SILENT) buzz(failed)
