@@ -495,6 +495,14 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
     change('chunks/chunk-MHZF23KB.js',
            'return{stdout:h,stderr:l,exitCode:d}}if(n.test)',
            'return{stdout:b(h),stderr:l,exitCode:d}}if(n.test)')
+    # X tests the mode at the start of each clause, or the actual directory
+    # kind. Both direct operands and recursive entries already have that stat.
+    chmod = 'chunks/chunk-T4INBNHX.js'
+    change(chmod, 'function p(e,a=420){', 'function p(e,a=420,ohosDirectory=false){')
+    change(chmod, '(s.includes("x")||s.includes("X"))&&(u|=1)',
+           '(s.includes("x")||s.includes("X")&&(ohosDirectory||(i&73)!==0))&&(u|=1)')
+    change(chmod, 'p(r,g.mode)', 'p(r,g.mode,g.isDirectory)')
+    change(chmod, 'p(f,o.stat.mode)', 'p(f,o.stat.mode,o.stat.isDirectory)')
 
     # Avoid one cons-string node per output byte: large valid UTF-8 output
     # otherwise exhausts the fixed Worker heap before reaching its 64 MiB cap.
