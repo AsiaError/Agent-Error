@@ -88,7 +88,10 @@ export async function runTaskModel({store, claim, owner, signal, guard: current,
         errorCode(error) === 'COMPANION_LOOKUP_INPUT_LIMIT' ? 'model_input_limit' : 'model_preflight_unavailable');
       if (caught.notesState === 'waiting') caught.notesPreflightProof = {preflightDispatched: false, streamEntered};
     }
-    receipt.terminal = callSignal.aborted ? 'cancelled' : receipt.dispatched === false ? 'preflight_error' : 'unconfirmed';
+    receipt.terminal = callSignal.aborted ? 'cancelled'
+      : receipt.complete && receipt.stopReason === 'refusal' && errorCode(caught) === 'CONTENT_REFUSED' ? 'refusal'
+      : receipt.complete && errorCode(caught) === 'EMPTY_RESPONSE' ? 'provider_error'
+      : receipt.dispatched === false ? 'preflight_error' : 'unconfirmed';
   }
   finally {
     // Await every observation and the original iterator's close before releasing the owner.
