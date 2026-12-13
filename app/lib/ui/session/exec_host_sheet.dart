@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../remote/ssh/ssh_host_config.dart' show SshHostConfig;
 import '../../state/connection_state.dart' show activeConnectionProvider;
 import '../../state/exec_host_state.dart';
 import '../../state/session_search.dart' show folderLabel;
@@ -122,6 +123,22 @@ class _ExecHostSheetState extends ConsumerState<ExecHostSheet> {
     }
   }
 
+  /// A computer saved here reaches the Host a moment later: read the list
+  /// again until it shows up.
+  Future<void> _add() async {
+    Feel.tick();
+    final provider = execHostStateProvider(widget.sessionId);
+    final before = ref.read(provider).value?.hosts.length ?? 0;
+    final saved = await Navigator.of(context)
+        .push<SshHostConfig>(MaterialPageRoute(builder: (_) => const SshHostFormPage()));
+    for (var i = 0; saved != null && mounted && i < 10; i++) {
+      ref.invalidate(provider);
+      final state = await ref.read(provider.future).catchError((Object _) => null);
+      if (!mounted || (state?.hosts.length ?? 0) > before) return;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -155,6 +172,7 @@ class _ExecHostSheetState extends ConsumerState<ExecHostSheet> {
                     busy: _busy,
                     onLocal: () => _commit((c) => c.clearExecHostSelection(widget.sessionId)),
                     onHost: (host) => setState(() => _browsing = host),
+                    onAdd: () => unawaited(_add()),
                   )
                 : _Folders(
                     key: ValueKey(browsing.handle),
@@ -180,6 +198,7 @@ class _Hosts extends StatelessWidget {
     required this.busy,
     required this.onLocal,
     required this.onHost,
+    required this.onAdd,
   });
 
   final ExecHostState? state;
@@ -190,11 +209,7 @@ class _Hosts extends StatelessWidget {
   final bool busy;
   final VoidCallback onLocal;
   final void Function(ExecHostInfo host) onHost;
-
-  void _add(BuildContext context) {
-    Feel.tick();
-    unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const SshHostFormPage())));
-  }
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -251,14 +266,14 @@ class _Hosts extends StatelessWidget {
                 title: l10n.execHostAdd,
                 titleStyle: TextStyle(color: theme.colorScheme.primary),
                 chevron: false,
-                onTap: () => _add(context),
+                onTap: onAdd,
               ),
           ]),
         ),
         if (hosts.isEmpty)
           FadeSlideIn(
             index: 2,
-            child: _NoHosts(phone: phone, onAdd: () => _add(context)),
+            child: _NoHosts(phone: phone, onAdd: onAdd),
           ),
       ],
     );
@@ -480,7 +495,9 @@ class _FoldersState extends ConsumerState<_Folders> {
     bool isHidden(DirectoryEntry dir) => dir.hidden || dir.name.startsWith('.');
     final hidden = [...?listing?.directories.where(isHidden)];
     final shown = [...?listing?.directories.where((d) => _showHidden || !isHidden(d))];
-    final atHome = listing != null && listing.path == listing.home;
+    // Home has nothing to offer while the first read is on its way, at home,
+    // or when it was home that failed to open.
+    final atHome = error == null ? listing == null || listing.path == listing.home : _asked == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -549,7 +566,7 @@ class _FoldersState extends ConsumerState<_Folders> {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: l10n.execHostHome,
-                onPressed: listing == null || atHome ? null : () => unawaited(_open(null)),
+                onPressed: atHome ? null : () => unawaited(_open(null)),
                 icon: const Icon(AppIcons.home, size: 18),
               ),
               IconButton(
@@ -581,7 +598,7 @@ class _FoldersState extends ConsumerState<_Folders> {
                 problem: execHostProblem(error),
                 detail: _detailOf(error),
                 onRetry: () => unawaited(_open(_asked)),
-                onHome: listing == null || atHome ? null : () => unawaited(_open(null)),
+                onHome: atHome ? null : () => unawaited(_open(null)),
               ),
               (null, _) => _Connecting(key: const ValueKey('connecting'), host: widget.host.displayName, slow: _slow),
               (final listing?, _) => ListView(

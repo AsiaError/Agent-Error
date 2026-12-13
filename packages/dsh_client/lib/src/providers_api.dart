@@ -477,7 +477,7 @@ class ConfigurableProvider {
     required this.provider,
     required this.displayName,
     required this.settingsNs,
-    List<String>? settingsPath = const [],
+    List<String>? settingsPath,
     this.declared,
     this.defaultBaseUrl,
     this.error,

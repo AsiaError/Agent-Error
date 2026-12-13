@@ -211,7 +211,7 @@ void main() {
                   sessionId: 'S',
                   topInset: 0,
                   bottomInset: 0,
-                  onResend: (id, text, List<DraftAttachment> images) async {
+                  onResend: (id, text, List<DraftAttachment> images, {bool send = true}) async {
                     resent.add('$id:$text:${images.length}');
                   },
                 ),

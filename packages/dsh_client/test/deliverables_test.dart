@@ -301,9 +301,8 @@ void main() {
       final rendered = await client.renderOfficePdf('s', 'deck.pptx');
       expect(rendered.pdf, bytes);
       expect(rendered.missingFonts, ['Calibri', '思源宋体']);
-      expect(carrier.calls, [
-        ('officeToPdf/render', {'workspaceFileScopeId': 's', 'path': 'deck.pptx', 'priority': 'foreground'}),
-      ]);
+      expect(carrier.calls.map((call) => call.$1), ['officeToPdf/render']);
+      expect(carrier.calls.single.$2, {'workspaceFileScopeId': 's', 'path': 'deck.pptx', 'priority': 'foreground'});
     });
 
     test('HTTP carrier: multipart readBytes windows and Office PDFs', () async {

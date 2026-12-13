@@ -566,8 +566,9 @@ class _DartExecChannel implements SshExecChannel {
 
   @override
   Future<void> endStdin() async {
-    if (_inputEnded) return;
-    if (_closed || _ended) throw const SshExecClosed();
+    // A command that has ended took its input with it.
+    if (_inputEnded || _ended) return;
+    if (_closed) throw const SshExecClosed();
     _inputEnded = true;
     await _session.stdin.close();
   }

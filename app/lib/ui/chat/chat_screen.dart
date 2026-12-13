@@ -1015,13 +1015,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     await versions.bindChildPrompt(host, sessionId, seq);
   }
 
-  /// Send the original prompt in the new version. A failed send keeps its draft.
-  Future<void> _resend(String sessionId, String text, List<DraftAttachment> images) async {
-    final client = ref.read(activeConnectionProvider).value?.client;
-    if (client == null) return;
-    final chat = ref.read(chatProvider(sessionId).notifier);
-    final ok = await _sendVersionPrompt(chat, sessionId, text, client, attachments: images);
-    if (ok || !_sameHost(client)) return;
+  /// Send the original prompt in the new version. A failed send keeps its
+  /// draft; [send] false only puts it there.
+  Future<void> _resend(String sessionId, String text, List<DraftAttachment> images, {bool send = true}) async {
+    if (send) {
+      final client = ref.read(activeConnectionProvider).value?.client;
+      if (client == null) return;
+      final chat = ref.read(chatProvider(sessionId).notifier);
+      final ok = await _sendVersionPrompt(chat, sessionId, text, client, attachments: images);
+      if (ok || !_sameHost(client)) return;
+    }
     final (:quote, :body) = splitQuote(text);
     _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
   }

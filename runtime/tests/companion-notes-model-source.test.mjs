@@ -141,7 +141,7 @@ for (const [name, wire, code, rejection] of [
   ['unnamed initial overload', frame(undefined, {error: {type: 'overloaded_error', message: 'Synthetic provider rejected request'}}), 'SERVER', 'overloaded_error'],
   ['overload after message start', frame('message_start', {message: {usage: {input_tokens: 17}}}) + frame('error', {error: {type: 'overloaded_error', message: 'Synthetic provider stopped request'}}), 'SERVER', undefined],
 ]) test(`SOURCE_HTTP_IO fixed notes preserve provider rejection facts for ${name}`, async t => {
-  const f = await source(t, 64000, wire); await f.run();
+  const f = await source(t, 64000, wire); const runner = await f.run();
   const snapshot = f.store.snapshot(f.body.taskId);
   assert.equal(snapshot.state, 'unknown'); assert.equal(snapshot.waitReason, 'model_unconfirmed');
   const step = snapshot.steps.find(value => value.stepKey === 'model');
@@ -157,7 +157,7 @@ for (const [name, wire, code, rejection] of [
   assert.equal(finish.usage.output_tokens, null);
   assert.equal(f.requests.length, 1); assert.equal(f.counters.links, 0);
   assert.deepEqual(snapshot.artifacts, []);
-  await f.store.wake(f.body.taskId);
+  await runner.wake(f.body.taskId);
   assert.equal(f.requests.length, 1, 'recording a rejection does not authorize another model attempt');
   assert.equal(f.counters.links, 0);
 });

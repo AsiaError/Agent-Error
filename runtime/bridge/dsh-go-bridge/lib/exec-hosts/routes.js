@@ -13,18 +13,15 @@ export function createExecHostRoutes(ctx, { enabled, send }) {
       let stopped = false;
       let manager;
       const loading = import('./provider.js').then(({ createAppExecHostProviders }) => {
-        if (stopped) return;
-        manager = createAppExecHostProviders(hostCtx, broker);
-        return manager.syncHosts(broker.hosts);
+        if (!stopped) manager = createAppExecHostProviders(hostCtx, broker);
       });
+      // A failed sync is retried by the next roster.
       const sync = hosts => {
         void loading.then(() => stopped ? undefined : manager?.syncHosts(hosts)).catch(() => {
           if (!stopped) for (const host of hosts) broker.status(host.id, 'error', { code: 'EXEC_HOST_APP_UNAVAILABLE' });
         });
       };
-      loading.catch(() => {
-        if (!stopped) for (const host of broker.hosts) broker.status(host.id, 'error', { code: 'EXEC_HOST_APP_UNAVAILABLE' });
-      });
+      sync(broker.hosts);
       broker.on('hosts', sync);
       hostCtx.effect(() => async () => {
         stopped = true;
