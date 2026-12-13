@@ -281,7 +281,7 @@ void main() {
     checkGap();
   });
 
-  testWidgets('a fully faded slot stops blurring before it finishes shrinking', (tester) async {
+  testWidgets('the shared blur follows visibility while two retained slots close and reopen', (tester) async {
     usePhoneView(tester);
     final shown = ValueNotifier(true);
     addTearDown(shown.dispose);
@@ -291,7 +291,7 @@ void main() {
           child: BackdropGroup(
             child: ValueListenableBuilder<bool>(
               valueListenable: shown,
-              builder: (_, open, _) => DockStack(cards: [open ? _glassCard : const DockSlot(), _glassCard]),
+              builder: (_, open, _) => DockStack(cards: List.filled(2, open ? _glassCard : const DockSlot())),
             ),
           ),
         ),
@@ -306,10 +306,18 @@ void main() {
     shown.value = false;
     await tester.pump();
     await tester.pump(AppMotion.standard * 0.72);
-    expect(_deckHeight(tester), greaterThan(_bar));
-    expect(filters(), hasLength(1));
+    expect(_deckHeight(tester), greaterThan(0));
+    expect(filters(), isEmpty);
     await pumpFrames(tester);
-    expect(_deckHeight(tester), _bar);
+    expect(_deckHeight(tester), 0);
+
+    shown.value = true;
+    await tester.pump();
+    await tester.pump(AppMotion.standard * 0.08);
+    expect(_deckHeight(tester), inExclusiveRange(0, DockMetrics.gap));
+    expect(filters(), isEmpty);
+    await pumpFrames(tester);
+    expect(filters(), hasLength(2));
   });
 
   testWidgets('a dark folded deck drops the shared blur when transparency is reduced', (tester) async {

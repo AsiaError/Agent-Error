@@ -5,6 +5,8 @@
 // spread deck's top card folds it again (remembered). Swiped up or down, the folded deck brings another card
 // to the front.
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show listEquals, precisionErrorTolerance;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -625,9 +627,11 @@ class RenderDockStack extends RenderBox
       _peekFilter.layer = null;
       return;
     }
-    // Keep the sampling kernel the height of a bar, not just the 6 dp clip.
+    // The whole deck can be shorter than its bottom gap during re-entry.
+    // Keep a full bar of samples even then; the mask still clips the output.
     final bounds = mask.getBounds();
-    final sample = Rect.fromLTRB(bounds.left, bounds.top, bounds.right, size.height - DockMetrics.gap);
+    final bottom = math.max(bounds.top + DockMetrics.height, size.height - DockMetrics.gap);
+    final sample = Rect.fromLTRB(bounds.left, bounds.top, bounds.right, bottom);
     final layer = _peekFilter.layer ??= BackdropFilterLayer();
     layer
       ..filter = filter.resolve(ImageFilterContext(bounds: sample.shift(offset)))
