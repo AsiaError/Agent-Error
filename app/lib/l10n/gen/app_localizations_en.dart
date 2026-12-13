@@ -4170,6 +4170,10 @@ class L10nEn extends L10n {
   String get chatRegeneratedInNewChat => 'Regenerating reply';
 
   @override
+  String get chatRegenerateQueueUnknown =>
+      'Couldn’t check the new chat for carried-over queued messages, so your prompt is back in the box to send when ready';
+
+  @override
   String get chatOpenedInNewChatReattach => 'Sending saves a new version. Add attachments again.';
 
   @override

@@ -3968,6 +3968,9 @@ class L10nZh extends L10n {
   String get chatRegeneratedInNewChat => '正在重新回答';
 
   @override
+  String get chatRegenerateQueueUnknown => '没能确认新对话里有没有带过来的排队消息，问题已放回输入框，确认后再发';
+
+  @override
   String get chatOpenedInNewChatReattach => '发送后保留为新版本，附件需重新添加';
 
   @override

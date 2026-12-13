@@ -7388,6 +7388,12 @@ abstract class L10n {
   /// **'正在重新回答'**
   String get chatRegeneratedInNewChat;
 
+  /// No description provided for @chatRegenerateQueueUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能确认新对话里有没有带过来的排队消息，问题已放回输入框，确认后再发'**
+  String get chatRegenerateQueueUnknown;
+
   /// No description provided for @chatOpenedInNewChatReattach.
   ///
   /// In zh, this message translates to:

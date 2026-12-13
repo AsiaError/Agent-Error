@@ -1679,6 +1679,12 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       if (outcome == null || !current()) return;
       await _recordVersion(host, prompt, outcome);
       if (!current()) return;
+      // Prompts the fork may have inherited would go out with this one.
+      if (outcome.queueStateUnknown) {
+        _openFork(outcome, messenger, appL10n.chatRegenerateQueueUnknown);
+        widget.onEditPrompt?.call(withoutAppNotes(prompt.text));
+        return;
+      }
       _openFork(outcome, messenger, appL10n.chatRegeneratedInNewChat);
       unawaited(resend(outcome.sessionId, prompt.text, images));
     } finally {
@@ -1730,7 +1736,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     unawaited(ref.read(sessionsProvider.notifier).refresh());
     current.select(outcome.sessionId);
     final left = outcome.leftQueued;
-    final text = left == 0 ? message : appL10n.chatForkQueuedLeft(message, left);
+    final text = outcome.queueStateUnknown || left == 0 ? message : appL10n.chatForkQueuedLeft(message, left);
     void back() => current.select(source);
     if (widget.onToast case final toast?) {
       toast(text, actionLabel: appL10n.chatReturnToOriginal, onAction: back);
