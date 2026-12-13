@@ -40,6 +40,11 @@ def rewrite(inputs):
     # A failed recursive symlink target keeps its original refusal result.
     change(index, '}catch{}return $e.join(s,$e.basename(e))',
            '}catch(ohosError){if(ohosError?.code==="ENOTDIR")return null}return $e.join(s,$e.basename(e))')
+    # Removing a leaf may succeed before its parent fails. Preserve that
+    # failure and the completed output; the outer loop still visits operands.
+    rmdir = 'chunks/chunk-YZH7FUSY.js'
+    change(rmdir, 'if(o+=p.stdout,p.exitCode!==0)break;',
+           'if(o+=p.stdout,s+=p.stderr,p.exitCode!==0)return{stdout:o,stderr:s,exitCode:p.exitCode};')
     change(index, 'r.appendResult(i,ii(i))', 'r.appendResult(i)')
     change(index, 'n.appendResult(f,ii(f))', 'n.appendResult(f)')
     change(index, 't.stdout=jf(t.stdout),t.stderr=jf(t.stderr),t', 'Kf(t)!=="bytes"&&t.stdoutKind!=="text"&&(t.stdout=jf(t.stdout)),t.stderrKind!=="bytes"&&t.stderrKind!=="text"&&(t.stderr=jf(t.stderr)),t')
