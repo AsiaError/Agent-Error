@@ -526,8 +526,21 @@ class PhoneTaskSessions(
             // Replay already froze an existing ready driver before acquiring its leases.
             // The ordinary path may bootstrap; replay must never restore/connect/open here.
             if (PhoneScreen.BACKGROUND in call.screens && replay == null && userOwner == null) {
-                if (synchronized(lock) { needsBackgroundSlot(task, call.screens) && hasParkedScreen(task) })
-                    return refusalOutput(PARKED_MESSAGE, admission)
+                // Retire only this session's sealed screens. Never transfer an old driver or grant.
+                val previous = synchronized(lock) {
+                    if (!live(admission) || blocked(task) || !task.tasks.isCurrent(owner)) return stopped(admission)
+                    if (task in backgroundHolders) emptyList()
+                    else parked.values.filter { it.belongsTo(task) && !it.releasing }
+                }
+                for (screen in previous) {
+                    releaseParked(screen) // May wait on the original peer; never hold the registry lock.
+                    if (remainingMs(admission) <= 0) return deadlineOutput(admission)
+                }
+                synchronized(lock) {
+                    if (!live(admission) || blocked(task) || !task.tasks.isCurrent(owner)) return stopped(admission)
+                    if (needsBackgroundSlot(task, call.screens) && hasParkedScreen(task))
+                        return refusalOutput(PARKED_MESSAGE, admission)
+                }
                 prepareBackground(task, owner)?.let { return refusalOutput(it, admission) }
                 if (remainingMs(admission) <= 0) return deadlineOutput(admission)
             }
@@ -623,9 +636,10 @@ class PhoneTaskSessions(
         (listOfNotNull(mainHolder?.takeIf { PhoneScreen.MAIN in needed && it !== task }) +
             appBlockers(task, known, unknown)).toSet()
 
-    private fun hasParkedScreen(task: Task): Boolean = parked.values.any {
-        it.launch == callerLaunch && it.domain === task.companionDomain && it.session == task.sessionId
-    }
+    private fun Parked.belongsTo(task: Task): Boolean =
+        launch == callerLaunch && domain === task.companionDomain && session == task.sessionId
+
+    private fun hasParkedScreen(task: Task): Boolean = parked.values.any { it.belongsTo(task) }
 
     private fun needsBackgroundSlot(task: Task, needed: List<PhoneScreen>): Boolean =
         PhoneScreen.BACKGROUND in needed && task !in backgroundHolders
@@ -1310,7 +1324,7 @@ class PhoneTaskSessions(
     companion object {
         // l10n:keep agent resource admission
         private const val BACKGROUND_UNAVAILABLE = "后台屏当前无法接纳新任务，本次没有操作。请检查后台通道状态后重试。"
-        private const val PARKED_MESSAGE = "本会话的后台屏已保留，旧操作授权已结束。" // l10n:keep agent resource result
+        private const val PARKED_MESSAGE = "旧后台屏尚未确认释放，本次没有操作。下次后台请求会自动重试清理，不会重放旧动作。" // l10n:keep agent resource result
         internal const val PARK_IDLE_MS = 10 * 60 * 1000L
         private const val MAX_APPS_PER_SCOPE = 16
         // An implementation memory bound, not a measured throughput limit. Never evict a fence.
