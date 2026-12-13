@@ -310,6 +310,7 @@ class ChatTranscript {
   }
 
   void _logChanged({SessionLogEvent? appended}) {
+    final affectsItems = appended == null || _DurableFold.folds(appended, showSyntheticUserMessages);
     if (appended == null) {
       _logEpoch++;
       _completedTracePrefix = null;
@@ -318,7 +319,7 @@ class ChatTranscript {
       _durableTail.clear();
       _derivedRunning = null;
     } else {
-      if (_durableFold != null) _durableTail.add(appended);
+      if (_durableFold != null && affectsItems) _durableTail.add(appended);
       if (_derivedRunning != null) {
         if (appended is TurnStartedEvent || appended is StepStartedEvent) _derivedRunning = true;
         if (appended is TurnEndedEvent) _derivedRunning = false;
@@ -326,7 +327,7 @@ class ChatTranscript {
     }
     // An appended event the fold ignores (turn start, usage, model, title…)
     // keeps the built items, and the list: nothing shown changed.
-    if (appended == null || _DurableFold.folds(appended, showSyntheticUserMessages)) {
+    if (affectsItems) {
       _durable = null;
       _items = null;
     }
