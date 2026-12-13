@@ -12,7 +12,6 @@ void main() {
 
   setUp(() {
     felt.clear();
-    debugResetSetupReadyFelt();
     Feel.debugReset(native: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(feelChannel, (
       call,
