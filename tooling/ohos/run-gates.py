@@ -1331,6 +1331,9 @@ def main():
         g.node_tests('process-ls-time-' + mode, [rt + 'process-ls-time.test.mjs'], mode=mode, needs=('android-targets', 'build-bash', 'build-regex'))
         g.node_tests('process-find-newer-' + mode, [rt + 'process-find-newer.test.mjs'], mode=mode, needs=('android-targets', 'build-bash', 'build-regex'))
         g.node_tests('process-test-time-' + mode, [rt + 'process-test-time.test.mjs'], mode=mode, needs=('android-targets', 'build-bash', 'build-regex'))
+        g.node_tests('git-stat-precision-' + mode, [rt + 'git-stat-precision.test.mjs'], mode=mode,
+                     needs=('native-publication-build', 'build-bash'),
+                     extra=lambda m=mode: {**linked_env(), 'DSH_O4B_EXPECT_STRICT': '1' if m == 'strict' else '0'}, host_links=True)
         for suite in ['client', 'oracle', 'semantics', 'worker']:
             g.run('git-' + suite + '-' + mode, lambda su=suite, m=mode: g.py(rt + 'run-git-tests.py', '--node', node(), '--linked', native() / 'libpublication-test-linked.so', '--prefix', prefix(), '--suite', su, '--mode', 'jit' if m == 'marker' else m, '--output', o / ('git-' + su + '-' + m)), needs=('native-publication-build', 'build-bash'), timeout=300)
         for suite in ['core', 'rpc', 'share']:
