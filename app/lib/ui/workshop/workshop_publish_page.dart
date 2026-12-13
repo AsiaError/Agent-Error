@@ -24,6 +24,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/attachments.dart' show formatBytes;
 import '../../state/workshop_auth_state.dart';
@@ -150,6 +151,14 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
   }
 
   void _onPublishChanged(WorkshopPublishState? before, WorkshopPublishState now) {
+    // The upload you watched went through and was taken in.
+    if (before != null &&
+        before.phase != WorkshopPublishPhase.complete &&
+        now.phase == WorkshopPublishPhase.complete &&
+        (now.result?.status == WorkshopSubmissionStatus.pending ||
+            now.result?.status == WorkshopSubmissionStatus.approved)) {
+      Feel.finished();
+    }
     if (before != null && !identical(before.session, now.session)) {
       // Another account or workshop: nothing chosen for the old one carries over.
       setState(() {

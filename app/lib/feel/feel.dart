@@ -310,6 +310,10 @@ abstract final class Feel {
   /// A switch turned [on] or off.
   static void toggle(bool on) => on ? moment(Haptic.on, Cue.on) : moment(Haptic.off, Cue.off);
 
+  /// Something you watched to the end landed: a download, an install, an unpack, a sign-in. Weak
+  /// then strong, and the done chime: the same as a long turn finishing.
+  static void finished() => moment(Haptic.success, Cue.done);
+
   /// A haptic and its sound together: [cue] where there is one.
   static void moment(Haptic kind, [Cue? sound]) {
     haptic(kind);
