@@ -253,6 +253,28 @@ class PhoneBackgroundCapacityTest {
         }
     }
 
+    @Test fun occupiedScreenCanDrainOnIdleWithoutAnotherCallOrATightRetryLoop() {
+        Fixture(park = { true }).use { f ->
+            assertFalse(f.open("A").isError)
+            val id = f.task("A").tasks.snapshot().id
+            f.end("A")
+            val attempts = mutableListOf<Long>()
+            f.cleanup = { attempts += it; check(attempts.size == 3) }
+            val next = f.sessions.admit(PhoneCaller("A", "next", "call", 1))
+            assertTrue(f.sessions.run(next, PhoneToolCatalog.SCREEN, mapOf("background" to true)).isError)
+            for (count in 1..2) {
+                f.time.addAndGet(PhoneTaskSessions.PARK_IDLE_MS - 1)
+                f.sessions.expireParkedDisplays()
+                assertEquals(count, attempts.size)
+                assertEquals(1, f.sessions.backgroundHeldSlots())
+                f.time.incrementAndGet()
+                f.sessions.expireParkedDisplays()
+            }
+            assertEquals(listOf(id, id, id), attempts)
+            assertEquals(0, f.sessions.backgroundHeldSlots())
+        }
+    }
+
     @Test fun deadlineDuringParkedCleanupPreventsNewChannelPreparation() {
         Fixture(park = { true }).use { f ->
             assertFalse(f.open("A").isError)

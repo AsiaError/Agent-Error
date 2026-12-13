@@ -168,7 +168,7 @@ class PhoneTaskSessions(
     // Retired/paused/draining holders remain here until their original cleanup succeeds.
     private val backgroundHolders = linkedSetOf<Task>()
 
-    private class Parked(val launch: Long, val domain: CompanionDomain?, val session: String, val taskId: Long, var lastRun: String, var lastTurnAt: Long) {
+    private class Parked(val launch: Long, val domain: CompanionDomain?, val session: String, val taskId: Long, var lastRun: String, var idleSince: Long) {
         var releasing = false
         var closeRequested = false
         var cleanupFailed = false
@@ -295,7 +295,7 @@ class PhoneTaskSessions(
                 if (caller != null) for (screen in parked.values) {
                     if (screen.canRenew(caller.sessionId, companionDomain, startedAt) && screen.lastRun != caller.runId) {
                         screen.lastRun = caller.runId
-                        screen.lastTurnAt = startedAt
+                        screen.idleSince = startedAt
                     }
                 }
             }
@@ -974,7 +974,7 @@ class PhoneTaskSessions(
 
     private fun Parked.canRenew(sessionId: String, source: CompanionDomain?, now: Long) =
         launch == callerLaunch && domain === source && session == sessionId &&
-            !releasing && !cleanupFailed && now - lastTurnAt < PARK_IDLE_MS
+            !releasing && !cleanupFailed && now - idleSince < PARK_IDLE_MS
 
     /** One receipt for the start of a local host turn, including a text-only turn. */
     fun localTurnStarted(launch: Long, session: String): Boolean = synchronized(lock) {
@@ -982,7 +982,7 @@ class PhoneTaskSessions(
         val now = clock()
         var renewed = false
         for (screen in parked.values) if (screen.canRenew(session, null, now)) {
-            screen.lastTurnAt = now
+            screen.idleSince = now
             renewed = true
         }
         renewed
@@ -991,7 +991,7 @@ class PhoneTaskSessions(
     fun expireParkedDisplays(dispatch: (() -> Unit) -> Unit = { it() }) {
         val due = synchronized(lock) {
             val now = clock()
-            parked.values.filter { !it.releasing && !it.cleanupFailed && now - it.lastTurnAt >= PARK_IDLE_MS }
+            parked.values.filter { !it.releasing && now - it.idleSince >= PARK_IDLE_MS }
         }
         due.forEach { releaseParked(it, idleOnly = true, dispatch = dispatch) }
     }
@@ -1011,7 +1011,7 @@ class PhoneTaskSessions(
     private fun releaseParked(screen: Parked, idleOnly: Boolean = false, dispatch: (() -> Unit) -> Unit = dispatchCleanup): Boolean {
         synchronized(lock) {
             if (parked[screen.taskId] !== screen ||
-                idleOnly && (screen.cleanupFailed || clock() - screen.lastTurnAt < PARK_IDLE_MS)) return false
+                idleOnly && clock() - screen.idleSince < PARK_IDLE_MS) return false
             if (screen.releasing) {
                 if (!idleOnly) screen.closeRequested = true
                 return false
@@ -1026,7 +1026,11 @@ class PhoneTaskSessions(
                     val requested = idleAttempt && !confirmed && screen.closeRequested
                     screen.closeRequested = false
                     if (!requested && parked[screen.taskId] === screen) {
-                        if (confirmed) parked.remove(screen.taskId) else screen.cleanupFailed = true
+                        if (confirmed) parked.remove(screen.taskId) else {
+                            screen.cleanupFailed = true
+                            // An occupied display may empty later. Retry on the idle interval, not every tick.
+                            screen.idleSince = clock()
+                        }
                         screen.releasing = false
                         lock.notifyAll()
                     }
