@@ -49,6 +49,7 @@ import '../../state/draft_store.dart';
 import '../../state/drawer_view_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/engine_settings_state.dart' show engineSettingsProvider;
+import '../../state/exec_host_state.dart' show execHostStateProvider;
 import '../../state/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
 import '../../state/fork_prompt_receipt.dart';
 import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel;
@@ -92,6 +93,7 @@ import '../plugins/seats/plugin_overlay_layer.dart';
 import '../remote/host_status.dart';
 import '../safe_mode/engine_failure_card.dart';
 import '../safe_mode/safe_mode_banner.dart';
+import '../session/exec_host_sheet.dart' show execHostLabel;
 import '../session/session_detail_page.dart';
 import '../settings/media_settings_page.dart' show MediaSettingsPage, showMediaInstallSheet, showMediaUnavailableSheet;
 import '../settings/settings_widgets.dart' show SettingsTile;
@@ -2056,10 +2058,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final liveJobs = sessionId == null
         ? 0
         : ref.watch(jobsProvider(sessionId).select((jobs) => jobs.value?.where((job) => job.live).length ?? 0));
+    // Commands running on another computer: that computer and its folder
+    // take the folder's place, since the folder is the one over there.
+    final execHost = sessionId == null ? null : ref.watch(execHostStateProvider(sessionId)).value;
     final headerDetails = [
       if (!local) hostLabel(host.kind, ref.watch(hostNameProvider(host))),
       if (liveJobs > 0) l10n.chatHeaderJobs(liveJobs),
-      if (narrow && !isChild)
+      if (execHost != null && execHost.selection != null)
+        execHostLabel(l10n, execHost, phone: local)
+      else if (narrow && !isChild)
         ?folderLabel(
           ref.watch(
             sessionsProvider.select(
