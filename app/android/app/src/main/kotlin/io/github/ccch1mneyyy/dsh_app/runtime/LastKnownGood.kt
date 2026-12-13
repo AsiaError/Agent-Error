@@ -225,11 +225,12 @@ object LastKnownGood {
         rootfs: File,
         missingConfig: String = "找不到主配置 profiles/web/package.json", // l10n:keep test default
         busyConfig: String = "插件配置正被别的程序修改，稍后再试", // l10n:keep test default
+        pid: () -> Int = { android.os.Process.myPid() },
     ): List<String> {
         val dir = webDir(rootfs)
         val pkg = File(dir, "package.json")
         if (profileSource(rootfs, "package.json") == null) return emptyList()
-        return withLock(pkg, busyConfig) {
+        return withLock(pkg, busyConfig, pid) {
             val source = profileSource(rootfs, "package.json") ?: throw IllegalStateException(missingConfig)
             val json = JSONObject(source.readText())
             val dsh = json.optJSONObject("dsh") ?: return@withLock emptyList()
@@ -250,14 +251,19 @@ object LastKnownGood {
      * DSH's writer lock (`dsh-atomic-write`): a sibling `<file>.lock` created exclusively,
      * holding the writer's pid; a lock whose pid no longer exists is taken over.
      */
-    private fun <T> withLock(file: File, busyConfig: String, block: () -> T): T {
+    private fun <T> withLock(
+        file: File,
+        busyConfig: String,
+        pid: () -> Int = { android.os.Process.myPid() },
+        block: () -> T,
+    ): T {
         val lock = File(file.path + ".lock")
         val deadline = System.currentTimeMillis() + 3000
         val owner = File.createTempFile(".dsh-lkg-lock-", ".pid", file.parentFile)
         var published = false
         try {
             // Readers follow the relative link, which is published only after its PID is complete.
-            owner.writeText("${android.os.Process.myPid()}\n")
+            owner.writeText("${pid()}\n")
             while (true) {
                 try {
                     Files.createSymbolicLink(lock.toPath(), owner.toPath().fileName)

@@ -67,6 +67,31 @@ class ProfilePatchMigrationTest {
         )
     }
 
+    @Test fun stripsIndentlessAgentsSequenceAlignedWithKey() {
+        val before = """
+            - id: agent-loop
+              name: '@deepseek-ai/dsh-agent-loop'
+              config:
+                agents:
+                - id: researcher
+                  model: deepseek-chat
+                - id: helper
+                maxParallelToolCalls: 20
+        """.trimIndent() + "\n"
+
+        val result = ProfilePatchMigration.migrateText(before)
+        assertEquals(listOf("agent-loop.agents"), result.removed)
+        assertEquals(
+            """
+            - id: agent-loop
+              name: '@deepseek-ai/dsh-agent-loop'
+              config:
+                maxParallelToolCalls: 20
+            """.trimIndent() + "\n",
+            result.text,
+        )
+    }
+
     @Test fun removesEmptiedConfigKeySoConfigDoesNotBecomeNull() {
         val before = """
             - id: agent-loop
@@ -203,7 +228,7 @@ class ProfilePatchMigrationTest {
                 listOf("dshmarket", "@deepseek-ai/dsh-subagent-codex", "local-custom-plugin"),
                 LastKnownGood.readThirdPartyBundles(rootfs),
             )
-            val disabled = LastKnownGood.disableThirdPartyBundles(rootfs)
+            val disabled = LastKnownGood.disableThirdPartyBundles(rootfs, pid = { 12345 })
             assertEquals(listOf("dshmarket", "@deepseek-ai/dsh-subagent-codex", "local-custom-plugin"), disabled)
             assertTrue(LastKnownGood.readThirdPartyBundles(rootfs).isEmpty())
             val after = pkg.readText()
@@ -212,7 +237,7 @@ class ProfilePatchMigrationTest {
             assertTrue(after.contains("\"@deepseek-ai/dsh-client-ui-exec-host\""))
             // Dependencies remain installed so the user can re-enable without network.
             assertTrue(after.contains("\"dshmarket\": \"1.80.0\""))
-            assertTrue(LastKnownGood.disableThirdPartyBundles(rootfs).isEmpty())
+            assertTrue(LastKnownGood.disableThirdPartyBundles(rootfs, pid = { 12345 }).isEmpty())
         } finally {
             rootfs.deleteRecursively()
         }

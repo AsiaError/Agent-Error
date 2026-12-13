@@ -778,7 +778,7 @@ export function migrateLegacyProfilePatch(text: string): ProfilePatchMigrationRe
           childScalar = null;
         }
         const content = line.substring(ind);
-        if (ind === childIndent && !content.startsWith('#')) {
+        if (ind === childIndent && !content.startsWith('#') && content !== '-' && !content.startsWith('- ')) {
           const parsed = parseYamlMappingLine(content);
           if (parsed !== null) {
             childStarts.push(new ChildKeyStart(i, unquoteYamlScalar(parsed.key)));
@@ -794,17 +794,21 @@ export function migrateLegacyProfilePatch(text: string): ProfilePatchMigrationRe
         const limit = idx + 1 < childStarts.length ? childStarts[idx + 1].line : configEnd;
         let removeEnd = entry.line + 1;
         const parsed = parseYamlMappingLine(lines[entry.line].substring(childIndent));
+        const inlineValue = parsed !== null ? stripYamlComment(parsed.rest).trim() : '';
         const isScalar = parsed !== null && BLOCK_SCALAR_HEADER.test(parsed.rest.trim());
         for (let j = entry.line + 1; j < limit; j++) {
           const line = lines[j];
           if (line.trim().length === 0) continue;
           const ind = indentOfLine(line);
+          const content = line.substring(ind);
           if (isScalar) {
             if (ind > childIndent) removeEnd = j + 1;
             else break;
           } else if (ind > childIndent) {
             removeEnd = j + 1;
-          } else if (!line.substring(ind).startsWith('#')) {
+          } else if (inlineValue.length === 0 && ind === childIndent && (content === '-' || content.startsWith('- '))) {
+            removeEnd = j + 1;
+          } else if (!content.startsWith('#')) {
             break;
           }
         }

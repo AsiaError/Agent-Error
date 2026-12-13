@@ -445,10 +445,10 @@ enum ProfilePatchMigration {
 
   private static func migrateBlockYaml(_ text: String) -> Result {
     let eol = text.contains("\r\n") ? "\r\n" : "\n"
-    let trailingNewline = text.hasSuffix("\n")
-    var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
-      line.hasSuffix("\r") ? String(line.dropLast()) : String(line)
-    }
+    // Swift treats CRLF as one Character, so normalize before splitting on LF.
+    let normalized = text.replacingOccurrences(of: "\r\n", with: "\n")
+    let trailingNewline = normalized.hasSuffix("\n")
+    var lines = normalized.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
     if trailingNewline, let last = lines.last, last.isEmpty { lines.removeLast() }
 
     guard let firstItem = lines.firstIndex(where: { line in
@@ -604,7 +604,8 @@ enum ProfilePatchMigration {
         blockScalarIndent = nil
       }
       let content = sliceFrom(line, offset: ind)
-      if ind == childIndent && !content.hasPrefix("#"), let (rawKey, rest) = parseMappingLine(content) {
+      if ind == childIndent && !content.hasPrefix("#") && content != "-" && !content.hasPrefix("- "),
+        let (rawKey, rest) = parseMappingLine(content) {
         childStarts.append((i, unquote(rawKey)))
         if isBlockScalarHeader(rest) { blockScalarIndent = ind }
       }
@@ -617,16 +618,20 @@ enum ProfilePatchMigration {
       let limit = idx + 1 < childStarts.count ? childStarts[idx + 1].0 : configEnd
       var removeEnd = startLine + 1
       let parsed = parseMappingLine(sliceFrom(lines[startLine], offset: childIndent))
+      let inlineValue = parsed.map { stripComment($0.1).trimmingCharacters(in: .whitespaces) } ?? ""
       let isScalar = parsed.map { isBlockScalarHeader($0.1) } ?? false
       for j in (startLine + 1)..<limit {
         let line = lines[j]
         if line.trimmingCharacters(in: .whitespaces).isEmpty { continue }
         let ind = indentOf(line)
+        let content = sliceFrom(line, offset: ind)
         if isScalar {
           if ind > childIndent { removeEnd = j + 1 } else { break }
         } else if ind > childIndent {
           removeEnd = j + 1
-        } else if !sliceFrom(line, offset: ind).hasPrefix("#") {
+        } else if inlineValue.isEmpty && ind == childIndent && (content == "-" || content.hasPrefix("- ")) {
+          removeEnd = j + 1
+        } else if !content.hasPrefix("#") {
           break
         }
       }

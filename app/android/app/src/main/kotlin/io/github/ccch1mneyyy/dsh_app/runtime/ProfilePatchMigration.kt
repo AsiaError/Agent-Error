@@ -280,8 +280,9 @@ object ProfilePatchMigration {
                 if (ind > blockScalarIndent) continue
                 blockScalarIndent = null
             }
-            if (ind == childIndent && !line.substring(ind).startsWith("#")) {
-                val parsed = parseMappingLine(line.substring(ind))
+            val content = line.substring(ind)
+            if (ind == childIndent && !content.startsWith("#") && content != "-" && !content.startsWith("- ")) {
+                val parsed = parseMappingLine(content)
                 if (parsed != null) {
                     childStarts += i to unquote(parsed.first)
                     if (BLOCK_SCALAR.matches(parsed.second.trim())) blockScalarIndent = ind
@@ -296,16 +297,20 @@ object ProfilePatchMigration {
             val limit = if (idx + 1 < childStarts.size) childStarts[idx + 1].first else configEnd
             var removeEnd = startLine + 1
             val parsed = parseMappingLine(lines[startLine].substring(childIndent))
+            val inlineValue = parsed?.let { stripComment(it.second).trim() } ?: ""
             val isBlockScalar = parsed != null && BLOCK_SCALAR.matches(parsed.second.trim())
             for (j in startLine + 1 until limit) {
                 val line = lines[j]
                 if (line.isBlank()) continue
                 val ind = indentOf(line)
+                val content = line.substring(ind)
                 if (isBlockScalar) {
                     if (ind > childIndent) removeEnd = j + 1 else break
                 } else if (ind > childIndent) {
                     removeEnd = j + 1
-                } else if (!line.substring(ind).startsWith("#")) {
+                } else if (inlineValue.isEmpty() && ind == childIndent && (content == "-" || content.startsWith("- "))) {
+                    removeEnd = j + 1
+                } else if (!content.startsWith("#")) {
                     break
                 }
             }

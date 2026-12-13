@@ -2436,6 +2436,28 @@ test('migrateLegacyProfilePatch strips DSH 0.2.x z.never config keys losslessly'
   assert.equal(second.changed, false);
   assert.equal(second.text, first.text);
 
+  // Indentless YAML sequence aligned with its key (`agents:\n- id: ...`) is also removed completely.
+  const indentless = [
+    '- id: agent-loop',
+    "  name: '@deepseek-ai/dsh-agent-loop'",
+    '  config:',
+    '    agents:',
+    '    - id: researcher',
+    '      model: deepseek-chat',
+    '    - id: helper',
+    '    maxParallelToolCalls: 20',
+    '',
+  ].join('\n');
+  const indentlessResult = core.migrateLegacyProfilePatch(indentless);
+  assert.equal(indentlessResult.changed, true);
+  assert.equal(indentlessResult.text, [
+    '- id: agent-loop',
+    "  name: '@deepseek-ai/dsh-agent-loop'",
+    '  config:',
+    '    maxParallelToolCalls: 20',
+    '',
+  ].join('\n'));
+
   // JSON format is also handled.
   const jsonInput = JSON.stringify([
     { id: 'agent-loop', config: { agents: [], maxParallelToolCalls: 12 } },
@@ -2452,7 +2474,7 @@ test('migrateLegacyProfilePatch strips DSH 0.2.x z.never config keys losslessly'
 test('normal engine start migrates legacy agent-loop.agents before capturing LKG', async () => {
   const c = await controllerCase('migrate-legacy-patch-on-start');
   await c.controller.install();
-  const webDir = path.join(c.filesDir, 'runtime/rootfs/root/.dsh/profiles/web');
+  const webDir = path.join(c.dir, 'runtime/rootfs/root/.dsh/profiles/web');
   await fs.mkdir(webDir, { recursive: true });
   await fs.writeFile(path.join(webDir, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web',
@@ -2481,7 +2503,7 @@ test('normal engine start migrates legacy agent-loop.agents before capturing LKG
 test('thirdPartyPlugins and disableThirdPartyPlugins remove only non-core bundles while keeping dependencies', async () => {
   const c = await controllerCase('disable-third-party-plugins');
   await c.controller.install();
-  const webDir = path.join(c.filesDir, 'runtime/rootfs/root/.dsh/profiles/web');
+  const webDir = path.join(c.dir, 'runtime/rootfs/root/.dsh/profiles/web');
   await fs.mkdir(webDir, { recursive: true });
   await fs.writeFile(path.join(webDir, 'package.json'), JSON.stringify({
     name: 'dsh-profile-web',
