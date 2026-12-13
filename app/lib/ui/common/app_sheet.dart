@@ -204,6 +204,7 @@ class _HeldSheetDragState extends State<_HeldSheetDrag> with SingleTickerProvide
   /// Unheld, BottomSheet drags the route itself: followed while a finger that came down on the
   /// open sheet is still on it (opening and closing move the route too, untouched).
   Animation<double>? _route;
+  double _was = 0;
   int _fingers = 0;
   bool _following = false;
 
@@ -225,9 +226,16 @@ class _HeldSheetDragState extends State<_HeldSheetDrag> with SingleTickerProvide
 
   void _onRoute() {
     final route = _route!;
-    // A finger that came down while it rose follows from the moment it is up (not a crossing).
-    if (!_following && _fingers > 0 && route.isCompleted) _following = true;
-    if (_following) _cross(route.value < 1 - _closeFraction);
+    final value = route.value;
+    // A finger that came down while it rose follows once it is up (not a crossing), or as soon as
+    // it pulls the sheet down mid-rise (rising only goes up; closing runs in reverse).
+    if (!_following &&
+        _fingers > 0 &&
+        (route.isCompleted || (value < _was && route.status != AnimationStatus.reverse))) {
+      _following = true;
+    }
+    _was = value;
+    if (_following) _cross(value < 1 - _closeFraction);
   }
 
   void _cross(bool closes) {

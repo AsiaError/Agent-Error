@@ -344,8 +344,9 @@ abstract final class Feel {
   /// A slider (or picker) passed one of its steps.
   static void detent() {
     final now = clock.now();
-    final last = _lastDetent;
-    if (last != null && now.difference(last) < detentGap) return;
+    final since = _lastDetent == null ? null : now.difference(_lastDetent!);
+    // A clock set back counts as long enough.
+    if (since != null && !since.isNegative && since < detentGap) return;
     _lastDetent = now;
     haptic(Haptic.detent);
   }
