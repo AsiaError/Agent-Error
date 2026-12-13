@@ -453,6 +453,12 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
     # Endpoint tolerance must not admit a starting value outside the directed range.
     change('chunks/chunk-RIIUVFUS.js', 'let s=[],q=t=>',
            'if(a>0?d>l:d<l)return{stdout:"",stderr:"",exitCode:0};let s=[],q=t=>')
+    # Scientific notation carries decimal places in its exponent.
+    change('chunks/chunk-RIIUVFUS.js', 'q=t=>{let o=String(t),F=o.indexOf(".");return F===-1?0:o.length-F-1}',
+           'q=t=>{let[o,F="0"]=String(t).split("e"),n=o.indexOf(".");return Math.max(0,(n===-1?0:o.length-n-1)-Number(F))}')
+    # toFixed is limited to 100 places; retain smaller nonzero values without expansion.
+    change_many('chunks/chunk-RIIUVFUS.js', 'h>0?t.toFixed(h):String(Math.round(t))',
+                'h>100?String(t):h>0?t.toFixed(h):String(Math.round(t))', 2)
 
     # wc -m and -c are independent columns, including combined options and totals.
     wc = 'chunks/chunk-P5BOIHWV.js'
