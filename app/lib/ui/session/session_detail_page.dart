@@ -3,6 +3,8 @@
 // glass segmented control — and, on bigger windows, the same tabs as a sheet
 // (medium) or a column beside the chat (wide).
 
+import 'dart:math' as math;
+
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
@@ -32,6 +34,7 @@ import '../chat/widgets/activity_strip.dart' show TodoProgress;
 import '../chat/widgets/change_card.dart' show DiffCounts;
 import '../chat/widgets/live_clock.dart';
 import '../common/app_sheet.dart' show SheetIconButton, kSheetGutter;
+import '../common/edge_fade.dart' show EdgeFadeMask;
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
 import '../common/feature_tile.dart';
@@ -456,14 +459,12 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
           ),
         ),
       ],
-      body: _FadeTop(
-        child: Padding(
-          // The tabs were drawn on the page's 16; the sheet's edge is 20.
-          padding: EdgeInsets.symmetric(horizontal: gutter - 16 + column),
-          child: TabBarView(
-            controller: _controller,
-            children: [for (final tab in _tabs) ConversationPane.ofTab(tab).build(id)],
-          ),
+      body: Padding(
+        // The tabs were drawn on the page's 16; the sheet's edge is 20.
+        padding: EdgeInsets.symmetric(horizontal: gutter - 16 + column),
+        child: TabBarView(
+          controller: _controller,
+          children: [for (final tab in _tabs) _FadeTop(child: ConversationPane.ofTab(tab).build(id))],
         ),
       ),
     );
@@ -536,22 +537,35 @@ class _SolidTop extends StatelessWidget {
   );
 }
 
-/// Content fades out over its top 12dp instead of being cut by the tabs.
-class _FadeTop extends StatelessWidget {
+/// Content fades out over its top 12dp once scrolled under the pinned tabs;
+/// at scroll top it allocates no compositing layer.
+class _FadeTop extends StatefulWidget {
   const _FadeTop({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.dstIn,
-    shaderCallback: (rect) => LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: const [Color(0x00000000), Color(0xFF000000)],
-      stops: [0, (12 / rect.height).clamp(0.0, 1.0)],
-    ).createShader(rect),
-    child: child,
+  State<_FadeTop> createState() => _FadeTopState();
+}
+
+class _FadeTopState extends State<_FadeTop> {
+  static const _extent = 12.0;
+  double _start = 0;
+
+  bool _onMetrics(ScrollMetrics metrics) {
+    if (metrics.axis != Axis.vertical) return false;
+    final start = metrics.extentBefore < 1 ? 0.0 : math.min(metrics.extentBefore / _extent, 1.0);
+    if (start != _start) setState(() => _start = start);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollMetricsNotification>(
+    onNotification: (n) => n.depth == 0 && _onMetrics(n.metrics),
+    child: NotificationListener<ScrollNotification>(
+      onNotification: (n) => n.depth == 0 && _onMetrics(n.metrics),
+      child: EdgeFadeMask(start: _start, end: 0, axis: Axis.vertical, extent: _extent, child: widget.child),
+    ),
   );
 }
 

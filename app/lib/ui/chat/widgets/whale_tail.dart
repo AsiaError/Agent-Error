@@ -9,6 +9,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../performance/refresh_rate.dart';
+
 /// DeepSeek 官方蓝。浅色玻璃上约 3.9–4.3:1(图形的 3:1 线以上)。
 const deepSeekBlue = Color(0xFF4D6BFE);
 
@@ -139,8 +141,13 @@ class WhaleTail extends StatefulWidget {
 class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_onTick);
   final _repaint = ValueNotifier<int>(0);
+  final _passive = PassiveMotionHandle();
   WhaleAtlas? _atlas = WhaleSprites.cached;
   bool _reduced = false;
+  bool _tickersEnabled = true;
+
+  /// Slow-swim repaint cadence (<= 20 fps) for waiting / tool-idle levels.
+  static const _slowStep = Duration(milliseconds: 50);
 
   /// 交叉淡变的时长。
   static const _blend = Duration(milliseconds: 320);
@@ -158,6 +165,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
 
   double _rate = 0;
   Duration _last = Duration.zero;
+  Duration _lastPaint = Duration.zero;
 
   static int formOf(int level) => level <= 2 ? 2 : level.clamp(2, 4);
 
@@ -185,6 +193,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
     _sync();
   }
 
@@ -203,6 +212,7 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
 
   @override
   void dispose() {
+    _passive.dispose();
     _ticker.dispose();
     _repaint.dispose();
     super.dispose();
@@ -227,11 +237,17 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
     final moving = _moving && _atlas != null;
     if (moving && !_ticker.isActive) {
       _last = Duration.zero;
+      _lastPaint = Duration.zero;
       _ticker.start();
     } else if (!moving && _ticker.isActive) {
       _ticker.stop();
       _repaint.value++;
     }
+    _syncPassive();
+  }
+
+  void _syncPassive() {
+    _passive.setActive(_ticker.isActive && _tickersEnabled && widget.level <= 1 && _from == null);
   }
 
   void _onTick(Duration elapsed) {
@@ -254,8 +270,13 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
         _mix = 1;
         _phase.remove(_from);
         _from = null;
+        _syncPassive();
       }
     }
+    if (widget.level <= 1 && _from == null && _lastPaint != Duration.zero && elapsed - _lastPaint < _slowStep) {
+      return;
+    }
+    _lastPaint = elapsed;
     _repaint.value++;
   }
 
@@ -306,8 +327,12 @@ class _WhalePainter extends CustomPainter {
       }
       final a = phase.floor() % sheet.frames;
       final t = phase - phase.floor();
-      draws.add((sheet.image, atlas.frameRect(a), weight * (1 - t)));
-      if (t > 0) {
+      if (t <= 0.05) {
+        draws.add((sheet.image, atlas.frameRect(a), weight));
+      } else if (t >= 0.95) {
+        draws.add((sheet.image, atlas.frameRect((a + 1) % sheet.frames), weight));
+      } else {
+        draws.add((sheet.image, atlas.frameRect(a), weight * (1 - t)));
         final b = (a + 1) % sheet.frames;
         draws.add((sheet.image, atlas.frameRect(b), weight * t));
       }
