@@ -1,3 +1,7 @@
+# Watch missing-root ancestors with native events; 0.3.0 always stat-polls them, while explicit polling, dangling links and native failures still need polling (skill-root-idle.test.mjs; skill-root-events.test.mjs).
+# Bind ancestor callbacks to the current handle and inode, and rewatch renames; native replacements and late callbacks can otherwise lose discovery or disturb a new watcher (skill-root-events-fault.test.mjs).
+# Close a newly opened watcher when the second path probe fails; 0.3.0 can throw before the handle acquires an owner (skill-watcher-recheck.test.mjs).
+# Copy sliced frontmatter before YAML parsing so catalog metadata need not retain the Markdown backing string; 0.3.0 passes the slice directly (skill-catalog-frontmatter-retention.test.mjs).
 --- a/node_modules/@deepseek-ai/dsh-skill-filesystem/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-skill-filesystem/lib/index.js
 @@ -1,6 +1,6 @@

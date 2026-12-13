@@ -1,6 +1,6 @@
-# Retain rrule-negative-position-range: existing behavior pending 0.3 validation; regression not rerun.
-# Retain rrule-weekly-first-period: existing behavior pending 0.3 validation; regression not rerun.
-# Retain rrule-mixed-byday: existing behavior pending 0.3 validation; regression not rerun.
+# Ignore BYSETPOS indices outside the candidate period; upstream negative slice clamping selects a nonexistent position (rrule-negative-position.test.mjs).
+# Rank the complete first week before applying DTSTART; upstream shifts BYSETPOS when the week is clipped (rrule-weekly-first-period.test.mjs).
+# Combine ordinal and plain BYDAY entries as alternatives; upstream intersects them and loses valid dates (rrule-mixed-byday.test.mjs).
 --- a/node_modules/rrule/dist/es5/rrule.js
 +++ b/node_modules/rrule/dist/es5/rrule.js
 @@ -2947,6 +2947,7 @@

@@ -1,4 +1,4 @@
-# Retain retainer-decode-copy: existing behavior pending 0.3 validation; regression not rerun.
+# Decode an existing single retained span directly; upstream copies it again through concat (text-retainer-decode-cost.test.mjs).
 --- a/node_modules/@deepseek-ai/dsh-output-retention/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-output-retention/lib/index.js
 @@ -223,7 +223,7 @@

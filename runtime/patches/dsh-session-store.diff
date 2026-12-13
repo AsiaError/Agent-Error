@@ -1,5 +1,6 @@
-# Reject unknown core append types before publication and preserve deletion admission.
-# Resolve repeated developer tool additions by name within one message; keep historical headers and exact errors.
+# Reject unknown core append types before sequence assignment and publication; upstream lacks this admission check (session-event-admission.test.mjs).
+# Index repeated developer tool additions within one message; upstream repeats header filter/find scans (developer-header-cost.test.mjs).
+# Session deletion: Fence store entry; upstream cannot observe pending deletion (session-deletion-inbox).
 --- a/node_modules/@deepseek-ai/dsh-session-store/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-session-store/lib/index.js
 @@ -2,7 +2,7 @@
