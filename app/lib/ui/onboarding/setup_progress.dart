@@ -6,7 +6,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -167,18 +166,7 @@ String? installMetaLine(L10n l10n, RuntimeProgressEvent? progress, Duration? eta
 /// The unpack finished in view: what the hand feels and the ear hears as the
 /// check lands. Once, though more than one place may show it landing (the
 /// capsule and its status sheet a moment apart).
-void feelSetupReady() {
-  final now = clock.now();
-  if (_setupReadyFelt case final last? when now.difference(last) < _setupReadyOnce) return;
-  _setupReadyFelt = now;
-  Feel.finished();
-}
-
-const _setupReadyOnce = Duration(seconds: 5);
-DateTime? _setupReadyFelt;
-
-@visibleForTesting
-void debugResetSetupReadyFelt() => _setupReadyFelt = null;
+void feelSetupReady() => Feel.finished(once: #setupReady);
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
 

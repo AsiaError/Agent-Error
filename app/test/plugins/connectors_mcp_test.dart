@@ -1,15 +1,21 @@
 // 连接器与 MCP: the Connectors bundle is switched on by the first change, the
 // form sends the whole draft with the revision it was made on (and stops when
 // its server changed elsewhere), a stored secret stays a reference, rows
-// switch and delete by id, the import sends each pick's id and digest, and the
-// official connectors install at the Host's own version and switch here.
+// switch and delete by id, the import sends each pick's id and digest, the
+// official connectors install at the Host's own version and switch here, and
+// an account signs in where it belongs (its connector's sheet, its server's
+// page), with the connector's own prompt once it is switched on. Servers in
+// the Host's own settings are written whole through the engine settings,
+// tool loading, timeouts and reconnecting included.
 
 import 'dart:async';
 
-import 'package:dsh_app/state/web_target.dart';
+import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/ui/plugins/connectors_page.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../chat/support/harness.dart';
@@ -26,6 +32,25 @@ class _Host extends FakePluginCarrier {
 
   /// Bundles besides the Connectors bundle itself.
   List<Object?> bundles = [];
+  List<Object?> accounts = [];
+
+  /// `mcp-manager.servers` as the profile holds it; null for a Host without.
+  Map<String, Object?>? hosted;
+  int settingsRevision = 1;
+
+  Map<String, Object?> managerView() => {
+    'ns': 'mcp-manager',
+    'schema': {
+      'type': 'object',
+      'dict': {
+        'servers': {'type': 'dict', 'inner': {'type': 'any'}},
+      },
+    },
+    'value': {'servers': hosted},
+    'base': {'servers': <String, Object?>{}},
+    'user': {'servers': hosted},
+    'revision': settingsRevision,
+  };
 
   @override
   Future<DshMuxLink> openLink(MuxOptions options) async => streams..host = this;
@@ -35,10 +60,13 @@ class _Streams extends FakeMuxLink {
   late _Host host;
   late DshMuxFrameHandler _frame;
   String? _servers;
+  String? _accounts;
 
   /// The list as another client left it.
   void pushServers() =>
       _item(_servers!, {'available': true, 'revision': host.revision, 'servers': host.rows});
+
+  void pushAccounts() => _item(_accounts!, {'accounts': host.accounts});
 
   @override
   void start({required DshMuxFrameHandler onFrame, required DshMuxLossHandler onLost}) {
@@ -67,7 +95,8 @@ class _Streams extends FakeMuxLink {
         case 'mcpManager/watch':
           _item(streamId, host.running);
         case 'connectorAccounts/watch':
-          _item(streamId, {'accounts': []});
+          _accounts = streamId;
+          _item(streamId, {'accounts': host.accounts});
       }
     });
   }
@@ -85,6 +114,39 @@ const _docs = {
     'transport': 'streamable-http',
     'url': 'https://mcp.example.com/v1',
     'headers': {'Authorization': r'Bearer ${credential:MCP_DOCS_TOKEN}'},
+  },
+};
+
+/// An account as a connector registers it: disconnected, with 连接 and the
+/// prompt shown once its plugin is switched on.
+Map<String, Object?> _account(String key, {String? package, String title = '飞书账号'}) => {
+  'key': key,
+  'packageName': ?package,
+  'copy': {
+    'title': {'en': title, 'zh': title},
+    'hint': {'en': 'Shared with the CLI', 'zh': '与终端里的 CLI 共用'},
+    'activation': {
+      'title': {'en': 'Connect', 'zh': '连接你的账号'},
+      'body': {'en': 'Connect to use it', 'zh': '连接后就能在对话里用'},
+      'connect': {'en': 'Connect', 'zh': '去连接'},
+    },
+  },
+  'display': {
+    'phase': 'disconnected',
+    'status': {'en': 'Not connected', 'zh': '未连接'},
+    'buttons': [
+      {
+        'label': {'en': 'Connect', 'zh': '连接账号'},
+        'variant': 'primary',
+        'command': {'kind': 'start', 'operation': 'connect'},
+      },
+      {
+        'label': {'en': 'Open', 'zh': '打开插件页'},
+        'command': {'kind': 'open'},
+      },
+    ],
+    'notes': [],
+    'connect': {'kind': 'start', 'operation': 'connect'},
   },
 };
 
@@ -117,6 +179,22 @@ void main() {
     host.handlers['connectors/saveServer'] = (_) => null;
     host.handlers['connectors/setServerEnabled'] = (_) => null;
     host.handlers['connectors/removeServer'] = (_) => null;
+    host.handlers['connectorAccounts/start'] = (_) => 'op-1';
+    host.handlers['settings/describe'] = (_) => {
+      'namespaces': [if (host.hosted != null) host.managerView()],
+    };
+    host.handlers['settings/mutate'] = (args) {
+      final servers = {...?host.hosted};
+      for (final op in (args['ops']! as List).cast<Map<String, Object?>>()) {
+        final path = (op['path']! as List).cast<String>();
+        if (path.length == 2 && op['op'] == 'set') servers[path[1]] = op['value'];
+        if (path.length == 2 && op['op'] == 'unset') servers.remove(path[1]);
+        if (path.length == 3) servers[path[1]] = {...(servers[path[1]]! as Map), path[2]: op['value']};
+      }
+      host.hosted = servers;
+      host.settingsRevision++;
+      return host.managerView();
+    };
   });
   tearDown(() => client.close());
 
@@ -357,10 +435,208 @@ void main() {
     await close(tester);
   });
 
-  test('the web fallback lands on the Plugins page Connectors tab', () {
-    expect(const DshWebTarget(panel: DshWebPanel.plugins, pluginsTab: 'connectors').toJson(), {
-      'panel': 'plugins',
-      'pluginsTab': 'connectors',
+  testWidgets("a connector's account signs in on its sheet, not under 账号", (tester) async {
+    host.bundles = [bundleJson('@deepseek-ai/dsh-feishu', version: '0.3.0-rc.1', title: {'zh': '飞书'})];
+    host.accounts = [
+      _account('@deepseek-ai/dsh-feishu', package: '@deepseek-ai/dsh-feishu'),
+      _account('mcp:docs', title: 'docs'),
+    ];
+    await show(tester);
+    expect(find.byKey(const ValueKey('account-mcp:docs')), findsOneWidget);
+    expect(find.byKey(const ValueKey('account-@deepseek-ai/dsh-feishu')), findsNothing);
+    // Its row says how the account stands; no way out to the web version.
+    final feishu = find.byKey(const ValueKey('connector-feishu'));
+    await tester.scrollUntilVisible(feishu, 200);
+    expect(find.descendant(of: feishu, matching: find.text('未连接')), findsOneWidget);
+    expect(find.textContaining('网页版'), findsNothing);
+
+    await tapShown(tester, find.descendant(of: feishu, matching: find.text('飞书')));
+    final account = find.byKey(const ValueKey('account-@deepseek-ai/dsh-feishu'));
+    expect(account, findsOneWidget);
+    expect(find.descendant(of: account, matching: find.text('与终端里的 CLI 共用')), findsOneWidget);
+    // Already on its page: no 打开.
+    expect(find.descendant(of: account, matching: find.text('打开插件页')), findsNothing);
+    await tapShown(tester, find.descendant(of: account, matching: find.text('连接账号')));
+    expect(host.argsOf('connectorAccounts/start').single, {'key': '@deepseek-ai/dsh-feishu', 'operation': 'connect'});
+    await close(tester);
+  });
+
+  testWidgets("switched on, a connector offers its account's own prompt", (tester) async {
+    host.handlers['pluginManager/installBundle'] = (_) {
+      host.bundles = [bundleJson('@deepseek-ai/dsh-dingtalk', version: '0.3.0-rc.1', title: {'zh': '钉钉'})];
+      host.accounts = [_account('dingtalk', package: '@deepseek-ai/dsh-dingtalk', title: '钉钉账号')];
+      scheduleMicrotask(host.streams.pushAccounts);
+      return installResult(target: '@deepseek-ai/dsh-dingtalk');
+    };
+    await show(tester);
+    final dingtalk = find.byKey(const ValueKey('connector-dingtalk'));
+    await tester.scrollUntilVisible(dingtalk, 200);
+    await tapShown(tester, find.descendant(of: dingtalk, matching: find.text('安装')));
+    await pumpFrames(tester, 6);
+    expect(find.text('连接你的账号'), findsOneWidget);
+    final launched = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        launched.add((call.arguments as Map)['url']);
+        return true;
+      },
+    );
+    await tester.tap(find.text('去连接'));
+    await pumpFrames(tester);
+    expect(host.argsOf('connectorAccounts/start').single, {'key': 'dingtalk', 'operation': 'connect'});
+    // The sign-in page comes after the prompt is gone, with no account on
+    // screen: it still opens, once.
+    host.accounts = [
+      {
+        ..._account('dingtalk', package: '@deepseek-ai/dsh-dingtalk', title: '钉钉账号'),
+        'operation': {'id': 'op-1', 'authorizationUrl': 'https://auth.example.com/dingtalk'},
+      },
+    ];
+    host.streams.pushAccounts();
+    await pumpFrames(tester);
+    host.streams.pushAccounts();
+    await pumpFrames(tester);
+    expect(launched, ['https://auth.example.com/dingtalk']);
+    await close(tester);
+  });
+
+  testWidgets("an OAuth server's page signs in to its grant", (tester) async {
+    host.rows = [
+      {
+        ..._docs,
+        'raw': {
+          'serverName': 'docs',
+          'transport': 'streamable-http',
+          'url': 'https://mcp.example.com/v1',
+          'headers': <String, Object?>{},
+          'oauth': {'credentialKey': 'mcp-client/docs'},
+        },
+      },
+    ];
+    host.accounts = [_account('mcp:docs', title: 'docs')];
+    await show(tester);
+    await tapShown(tester, find.text('docs').first);
+    await tester.scrollUntilVisible(find.text('连接账号'), 200);
+    await tapShown(tester, find.text('连接账号'));
+    expect(host.argsOf('connectorAccounts/start').single, {'key': 'mcp:docs', 'operation': 'connect'});
+    await close(tester);
+  });
+
+  testWidgets("a server in the Host's settings saves whole, with how its tools load", (tester) async {
+    host.hosted = {
+      'hosted': {'transport': 'streamable-http', 'url': 'https://mcp.example.com/v1', 'headers': <String, Object?>{}},
+    };
+    await show(tester);
+    final row = find.byKey(const ValueKey('mcp-host-hosted'));
+    expect(row, findsOneWidget);
+    await tapShown(tester, find.descendant(of: row, matching: find.text('hosted')));
+    await tapShown(tester, find.text('用到时再加载'));
+    final toolCall = find.widgetWithText(TextField, '60');
+    await tester.ensureVisible(toolCall);
+    await tester.enterText(toolCall, '90');
+    final attempts = find.widgetWithText(TextField, '10');
+    await tester.ensureVisible(attempts);
+    await tester.enterText(attempts, '3');
+    await tester.tap(find.byKey(const ValueKey('mcp-host-save')));
+    await pumpFrames(tester);
+    expect(host.argsOf('settings/mutate').single['ops'], [
+      {
+        'op': 'set',
+        'path': ['servers', 'hosted'],
+        'value': {
+          'transport': 'streamable-http',
+          'url': 'https://mcp.example.com/v1',
+          'headers': <String, Object?>{},
+          'enabled': true,
+          'toolLoading': 'on-demand',
+          'toolCallTimeoutMs': 90000,
+          'reconnect': {'enabled': true, 'maxAttempts': 3},
+        },
+      },
+    ]);
+    await close(tester);
+  });
+
+  testWidgets("one is added to the Host's settings, switched, and the Host's refusal shown", (tester) async {
+    host.hosted = {};
+    await show(tester);
+    await tapShown(tester, find.text('添加到主机设置'));
+    await tester.enterText(find.byKey(const ValueKey('mcp-host-name')), 'local-tools');
+    await tester.tap(find.text('本地命令'));
+    await pumpFrames(tester);
+    await tester.enterText(find.byKey(const ValueKey('mcp-host-command')), 'npx');
+    await tester.tap(find.byKey(const ValueKey('mcp-host-save')));
+    await pumpFrames(tester);
+    final added = host.argsOf('settings/mutate').single['ops']! as List;
+    expect((added.single as Map)['path'], ['servers', 'local-tools']);
+    expect((added.single as Map)['value'], {
+      'transport': 'stdio',
+      'enabled': true,
+      'command': 'npx',
+      'args': <Object?>[],
+      'env': <String, Object?>{},
+      'toolLoading': 'eager',
+      'reconnect': {'enabled': true},
     });
+
+    final row = find.byKey(const ValueKey('mcp-host-local-tools'));
+    await tapShown(tester, find.descendant(of: row, matching: find.byType(Switch)));
+    expect(host.argsOf('settings/mutate').last['ops'], [
+      {
+        'op': 'set',
+        'path': ['servers', 'local-tools', 'enabled'],
+        'value': false,
+      },
+    ]);
+
+    host.handlers['settings/mutate'] = (_) =>
+        throw const DshRemoteException('settings/rejected', r'$.servers.local-tools.command expected a string');
+    await tapShown(tester, find.descendant(of: row, matching: find.text('local-tools')));
+    await tester.tap(find.byKey(const ValueKey('mcp-host-save')));
+    await pumpFrames(tester);
+    expect(find.text('值不合法'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mcp-host-save')), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('an edit keeps untouched arguments exactly and stops on a server changed elsewhere', (tester) async {
+    final original = {
+      'transport': 'stdio',
+      'command': 'tool',
+      'args': ['--sep', ' ', ''],
+      'env': {'PAD': '  padded  '},
+      'expandTemplates': true,
+    };
+    host.hosted = {'tool': original};
+    await show(tester);
+    final row = find.byKey(const ValueKey('mcp-host-tool'));
+    await tapShown(tester, find.descendant(of: row, matching: find.text('tool')));
+    final toolCall = find.widgetWithText(TextField, '60');
+    await tester.ensureVisible(toolCall);
+    await tester.enterText(toolCall, '45');
+    await tester.tap(find.byKey(const ValueKey('mcp-host-save')));
+    await pumpFrames(tester);
+    final value = (host.argsOf('settings/mutate').single['ops']! as List).single['value'] as Map;
+    expect(value['args'], ['--sep', ' ', '']);
+    expect(value['env'], {'PAD': '  padded  '});
+    expect(value['expandTemplates'], isTrue);
+    expect(value['toolCallTimeoutMs'], 45000);
+
+    // Another client changes it while the page is open: no write over it.
+    await tapShown(tester, find.descendant(of: row, matching: find.text('tool')));
+    host.hosted = {
+      'tool': {...original, 'command': 'other'},
+    };
+    host.settingsRevision++;
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).last));
+    await container.read(engineSettingsProvider.notifier).refresh();
+    await pumpFrames(tester);
+    await tester.tap(find.byKey(const ValueKey('mcp-host-save')));
+    await pumpFrames(tester);
+    expect(find.text('这个服务器刚在别处改过，关掉重新打开再改'), findsOneWidget);
+    expect(host.argsOf('settings/mutate'), hasLength(1));
+    await close(tester);
   });
 }
+
