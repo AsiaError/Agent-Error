@@ -8,21 +8,21 @@ class TavernTranscript extends ListView {
     required super.controller,
     required super.padding,
     required super.children,
-    required this.liveReply,
+    required this.tail,
   }) : super(reverse: true);
 
-  /// Null for stored history, empty while waiting for the reply ID.
-  final String? liveReply;
+  /// The live row has no ID until its turn starts. A composer draft is not a reply.
+  final ({String? id, bool live}) tail;
 
   @override
   Widget buildChildLayout(BuildContext context) =>
-      _TranscriptRows(delegate: childrenDelegate, liveReply: liveReply, insets: padding!.vertical);
+      _TranscriptRows(delegate: childrenDelegate, tail: tail, insets: padding!.vertical);
 }
 
 class _TranscriptRows extends SliverList {
-  const _TranscriptRows({required super.delegate, required this.liveReply, required this.insets});
+  const _TranscriptRows({required super.delegate, required this.tail, required this.insets});
 
-  final String? liveReply;
+  final ({String? id, bool live}) tail;
   final double insets;
 
   @override
@@ -33,7 +33,7 @@ class _RenderRows extends RenderSliverList {
   _RenderRows(this.rows) : super(childManager: rows);
 
   final SliverMultiBoxAdaptorElement rows;
-  ({String id, double height})? _reply;
+  ({String? id, double height})? _reply;
 
   @override
   void performLayout() {
@@ -51,13 +51,14 @@ class _RenderRows extends RenderSliverList {
     // that replaces it with the stored reply and its action bar.
     final list = rows.widget as _TranscriptRows;
     final before = _reply;
-    final id = list.liveReply;
-    if (before == null && id == null) return;
+    final (:id, :live) = list.tail;
+    if (before == null && !live) return;
     final height = paintExtentOf(newest);
-    _reply = id == null ? null : (id: id, height: height);
+    _reply = live ? (id: id, height: height) : null;
     if (before == null || height == before.height) return;
-    // A new group speaker starts another row below the previous reply.
-    if (id != null && before.id.isNotEmpty && id != before.id) return;
+    // Never compare a vanished placeholder with an unrelated stored row,
+    // or a new group speaker with the previous reply.
+    if (before.id == null ? !live : id != before.id) return;
 
     // Let a short story fill the screen before holding its first line.
     final overflow = geometry!.scrollExtent + list.insets - constraints.viewportMainAxisExtent;

@@ -69,6 +69,9 @@ class _StreamingHistory extends PreviewTavern {
 
   @override
   Stream<TavernEvent> send(String chatId, String text) => events.stream;
+
+  @override
+  Stream<TavernEvent> impersonate(String chatId) => events.stream;
 }
 
 class _MvuSetting implements TavernScriptBridge, TavernHelperGenerationControl {
@@ -375,6 +378,29 @@ void main() {
     await tester.drag(find.byKey(const ValueKey('tavern-transcript')), const Offset(0, 3000));
     await tester.pumpAndSettle();
     expect(shade(), 1);
+  });
+
+  testWidgets('finishing a composer draft leaves a long stored reply at the bottom', (tester) async {
+    final tavern = _StreamingHistory();
+    addTearDown(tavern.events.close);
+    tavern.history._messages.last = TavernMessage(
+      nodeId: 'history59',
+      role: TavernRole.character,
+      speaker: 'Reader',
+      text: '窗外下着雨。' * 400,
+      at: DateTime(0),
+    );
+    await _open(tester, tavern);
+    final list = tester.widget<ListView>(find.byKey(const ValueKey('tavern-transcript')));
+    expect(list.controller!.offset, 0);
+    await tester.tap(find.byKey(const ValueKey('tavern-write-for-me')));
+    await tester.pump();
+    tavern.events.add(const TavernTextDelta('', '我推开门。'));
+    await tester.pump();
+    await tavern.events.close();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '我推开门。');
+    expect(list.controller!.offset, 0);
   });
 
   for (final layout in ['bubble', 'novel']) {
