@@ -52,7 +52,7 @@ import '../../state/engine_settings_state.dart' show engineSettingsProvider;
 import '../../state/exec_host_state.dart' show execHostStateProvider;
 import '../../state/features_state.dart' show agentPresetsProvider, jobsProvider, permissionStateProvider;
 import '../../state/fork_prompt_receipt.dart';
-import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel;
+import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider, hostLabel, hostsProvider;
 import '../../state/media_generation.dart';
 import '../../state/mention_state.dart';
 import '../../state/models_state.dart';
@@ -2059,8 +2059,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ? 0
         : ref.watch(jobsProvider(sessionId).select((jobs) => jobs.value?.where((job) => job.live).length ?? 0));
     // Commands running on another computer: that computer and its folder
-    // take the folder's place, since the folder is the one over there.
-    final execHost = sessionId == null ? null : ref.watch(execHostStateProvider(sessionId)).value;
+    // take the folder's place, since the folder is the one over there. Only
+    // the phone's engine runs on the phone's saved computers, so the header
+    // asks only then; elsewhere the side panel row shows it.
+    final canRunElsewhere = local && ref.watch(hostsProvider.select((hosts) => hosts.ssh.isNotEmpty));
+    final execHost = sessionId == null || !canRunElsewhere ? null : ref.watch(execHostStateProvider(sessionId)).value;
     final headerDetails = [
       if (!local) hostLabel(host.kind, ref.watch(hostNameProvider(host))),
       if (liveJobs > 0) l10n.chatHeaderJobs(liveJobs),

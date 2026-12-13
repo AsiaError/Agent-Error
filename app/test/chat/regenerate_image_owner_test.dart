@@ -70,7 +70,11 @@ class _Host {
             'ok': true,
             'value': {'attachment': image, 'data': base64Encode(tinyPng)},
           };
-    h.server.handlers['session/projections'] = (_) => {'ok': true, 'value': null};
+    // An empty inbox: regenerate sends only when it knows nothing queued came along.
+    h.server.handlers['session/projections'] = (_) => {
+      'ok': true,
+      'value': {'asOfSeq': 0, 'values': <String, Object?>{}},
+    };
     h.server.handlers['session/fork'] = (_) => {
       'ok': true,
       'value': {'sessionId': 'fork-S'},
