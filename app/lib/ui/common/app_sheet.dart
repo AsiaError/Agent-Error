@@ -225,6 +225,8 @@ class _HeldSheetDragState extends State<_HeldSheetDrag> with SingleTickerProvide
   }
 
   void _onRoute() {
+    // Held, the drag above moves the sheet and keeps the line; the route only rises or closes.
+    if (widget.holds.held) return;
     final route = _route!;
     final value = route.value;
     // A finger that came down while it rose follows once it is up (not a crossing), or as soon as
