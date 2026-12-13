@@ -457,6 +457,12 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
     # Date fallback for the in-memory filesystem's existing stat shape.
     change('chunks/chunk-5BMPT6SF.js', '(w.mtime??new Date(0)).getTime()',
            '(w.mtimeMs??(w.mtime??new Date(0)).getTime())')
+    # Strip trailing separators only for an ordinary final source component.
+    # Keep special dot components/root handling and use the same name for -v.
+    mv = 'chunks/chunk-VGCXKMXN.js'
+    change_many(mv, 't.split("/").pop()||t', 'ohosMoveBasename(t)', 2)
+    change(mv, 'var A={name:"mv",',
+           'function ohosMoveBasename(t){let n=t.replace(/\\/+$/,"").split("/").pop();return n&&n!=="."&&n!==".."?n:t.split("/").pop()||t}var A={name:"mv",')
 
     # Avoid one cons-string node per output byte: large valid UTF-8 output
     # otherwise exhausts the fixed Worker heap before reaching its 64 MiB cap.
