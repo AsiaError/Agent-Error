@@ -21,6 +21,8 @@ def rewrite(inputs):
     # Catch sites: cd, input/readwrite descriptor, direct input redirection, cat.
     index = 'index.js'
     cat = 'chunks/chunk-MHDZERK4.js'
+    # Date loses sub-millisecond differences needed by rg's modified ordering.
+    change_many(index, 'mtime:s.mtime,dev:s.dev', 'mtime:s.mtime,mtimeMs:s.mtimeMs,dev:s.dev', 2)
     change(index, 'catch{return T(`bash: cd: ${n}: No such file or directory\n`)}', 'catch(ohosError){return T(`bash: cd: ${n}: ${' + denial('ohosError') + '?"EACCES: Permission denied":"No such file or directory"}\n`)}')
     change(index, 'catch{if(!n)return{error:L("",`bash: ${t}: No such file or directory\n`,1)};', 'catch(ohosError){if(' + denial('ohosError') + ')return{error:L("",`bash: ${t}: EACCES: Permission denied\n`,1)};if(!n)return{error:L("",`bash: ${t}: No such file or directory\n`,1)};')
     change(index, '}catch{return{error:L("",`bash: ${t}: No such file or directory\n`,1)}}}}var Ip=', '}catch(ohosError){return{error:L("",`bash: ${t}: ${' + denial('ohosError') + '?"EACCES: Permission denied":"No such file or directory"}\n`,1)}}}}var Ip=')

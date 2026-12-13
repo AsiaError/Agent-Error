@@ -1312,6 +1312,7 @@ def main():
     for mode in ['marker', 'strict']:
         g.node_tests('process-extra-' + mode, [rt + 'process-limit-effects.test.mjs', rt + 'process-rg-large.test.mjs',
                      rt + 'process-rg-order.test.mjs'], mode=mode, needs=('build-bash', 'build-regex'))
+        g.node_tests('process-rg-modified-' + mode, [rt + 'process-rg-modified.test.mjs'], mode=mode, needs=('android-targets', 'build-bash', 'build-regex', 'workspace-shell-publisher', 'workspace-shell-addon'), extra=lambda: {'OHOS_GRANT_ADDON': str(o / 'workspace-shell.node'), 'OHOS_GRANT_PUBLISHER': str(o / 'workspace-publisher.node'), 'OHOS_GRANT_HOST': str(o / 'libdsh_host.so'), 'DSH_GO_OHOS_SIM_ADDONS': json.dumps([str(o / 'workspace-shell.node'), str(o / 'workspace-publisher.node')])})
         for suite in ['client', 'oracle', 'semantics', 'worker']:
             g.run('git-' + suite + '-' + mode, lambda su=suite, m=mode: g.py(rt + 'run-git-tests.py', '--node', node(), '--linked', native() / 'libpublication-test-linked.so', '--prefix', prefix(), '--suite', su, '--mode', 'jit' if m == 'marker' else m, '--output', o / ('git-' + su + '-' + m)), needs=('native-publication-build', 'build-bash'), timeout=300)
         for suite in ['core', 'rpc', 'share']:
