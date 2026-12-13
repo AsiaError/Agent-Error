@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'errors.dart';
 import 'json.dart';
+import 'mux.dart';
 import 'session_api.dart';
 
 // -----------------------------------------------------------------------------
@@ -662,22 +663,30 @@ extension FeaturesApi on DshClient {
   Stream<Object?> _items(String endpoint, Map<String, Object?> args) {
     late final StreamController<Object?> out;
     StreamSubscription<Object?>? sub;
+    MuxReadyWait? readyWait;
     var cancelled = false;
     out = StreamController<Object?>(
       onListen: () async {
         try {
-          await mux.ready();
-          if (cancelled || out.isClosed) return;
+          final waiting = readyWait = mux.waitReady();
+          // Starting the carrier can synchronously cancel this owner.
+          if (cancelled) waiting.cancel();
+          final generation = await waiting.future;
+          if (generation == null || cancelled || out.isClosed) return;
           final stream = mux.open(endpoint, args);
           sub = stream.items.listen(out.add, onError: out.addError, onDone: out.close);
         } on Object catch (error) {
           if (!cancelled && !out.isClosed) out.addError(error);
           await out.close();
           return;
+        } finally {
+          readyWait = null;
         }
       },
       onCancel: () async {
         cancelled = true;
+        readyWait?.cancel();
+        readyWait = null;
         await sub?.cancel();
       },
     );

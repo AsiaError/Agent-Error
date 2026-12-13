@@ -982,13 +982,19 @@ class DshClient {
     late final StreamController<T> controller;
     var stopped = false;
     MuxStream? current;
+    MuxReadyWait? readyWait;
     Future<void> run() async {
       while (!stopped) {
         try {
-          await mux.ready();
+          final wait = readyWait = mux.waitReady();
+          // Starting a carrier may synchronously cancel this owner.
+          if (stopped) wait.cancel();
+          await wait.future;
         } on Object catch (error) {
           if (!stopped) controller.addError(error);
           break;
+        } finally {
+          readyWait = null;
         }
         if (stopped) break;
         try {
@@ -1016,6 +1022,7 @@ class DshClient {
       onListen: () => unawaited(run()),
       onCancel: () async {
         stopped = true;
+        readyWait?.cancel();
         await current?.cancel();
       },
     );
@@ -1056,6 +1063,7 @@ class _SessionWatch {
   final Set<String> _forwarded = {};
   StreamSubscription<HostEvent>? _hostSub;
   StreamSubscription<DshConnectionState>? _stateSub;
+  MuxReadyWait? _readyWait;
   MuxStream? _current;
   bool _stopped = false;
   int _lastSeq = -1;
@@ -1093,6 +1101,7 @@ class _SessionWatch {
 
   Future<void> _stop() async {
     _stopped = true;
+    _readyWait?.cancel();
     _epoch?.retire();
     if (_wake case final wake? when !wake.isCompleted) wake.complete(false);
     _reconcileTimer?.cancel();
@@ -1212,7 +1221,15 @@ class _SessionWatch {
       var epoch = _epoch = SessionFollowEpoch();
       _emit(SessionSyncEvent(epoch));
       try {
-        _epochGeneration = await client.mux.ready();
+        final wait = _readyWait = client.mux.waitReady();
+        // Starting a carrier may synchronously cancel this owner.
+        if (_stopped) wait.cancel();
+        try {
+          _epochGeneration = await wait.future;
+        } finally {
+          _readyWait = null;
+        }
+        if (_stopped) break;
         // Waiting for ready may have included connection-state changes.
         // The actual follow attempt gets ownership only after that wait.
         epoch.retire();
