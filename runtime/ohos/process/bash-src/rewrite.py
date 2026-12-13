@@ -513,6 +513,9 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
            'g+=d.length,p!==null&&e.executionScope?.consumeInput(d.length,i),B&&')
     change(head_tail, 'o.append(I(`==> ${c} <==\n`))',
            'o.append(I(`==> ${p===null?"standard input":c} <==\n`))')
+    # Case folding is for matching; default output keeps the source join field.
+    change('chunks/chunk-B5Z5HTFY.js', 'r=i?.joinKey??l?.joinKey??""',
+           'r=(i?i.fields[n.field1-1]:l?.fields[n.field2-1])??""')
 
     # Avoid one cons-string node per output byte: large valid UTF-8 output
     # otherwise exhausts the fixed Worker heap before reaching its 64 MiB cap.
