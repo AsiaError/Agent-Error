@@ -164,18 +164,33 @@ class PhoneTaskJournal(
         private const val MAX_RECORDS = 256
         private val ACTION_KEYS = setOf("tool", "detail", "at")
         // Typed text, share text and notification bodies are never kept.
-        private val DETAIL_KEYS = listOf("command", "app", "url", "kind", "key", "direction", "target_text")
+        private val DETAIL_KEYS = listOf("command", "app", "url", "skill", "kind", "key", "direction", "dir", "target_text")
         private const val DETAIL_MAX = 120
         private val WHITESPACE = Regex("\\s+")
+        private val SHELL_BREAKS = Regex("[;&|()]+")
+        private val PROGRAM = Regex("[A-Za-z0-9_./+-]+")
 
-        /** What the call was about to do, for the hint after a crash. */
-        fun detail(args: Map<String, Any?>): String {
-            val text = DETAIL_KEYS.firstNotNullOfOrNull { key -> (args[key] as? String)?.trim()?.takeIf { it.isNotEmpty() } }
-                ?.replace(WHITESPACE, " ") ?: return ""
+        /** What the call was about to do, for the hint after a crash. Never credentials: a shell
+         * command keeps only its program names and a URL only its scheme and host. */
+        fun detail(args: Map<*, *>): String {
+            val text = summarize(args)?.replace(WHITESPACE, " ") ?: return ""
             if (text.length <= DETAIL_MAX) return text
             // Never persist half of a surrogate pair.
             return text.take(if (text[DETAIL_MAX - 1].isHighSurrogate()) DETAIL_MAX - 1 else DETAIL_MAX) + "…"
         }
+
+        // A local plan nests its actions; its first described step says where it was acting.
+        private fun summarize(args: Map<*, *>): String? = DETAIL_KEYS.firstNotNullOfOrNull { key ->
+            val value = (args[key] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@firstNotNullOfOrNull null
+            when (key) { "command" -> programs(value); "url" -> site(value); else -> value }.takeIf { it.isNotEmpty() }
+        } ?: (args["steps"] as? List<*>)?.firstNotNullOfOrNull { step -> (step as? Map<*, *>)?.let(::summarize) }
+
+        private fun programs(command: String) = command.split(SHELL_BREAKS)
+            .mapNotNull { part -> part.trim().split(WHITESPACE).firstOrNull { it.isNotEmpty() && '=' !in it } }
+            .filter(PROGRAM::matches).distinct().joinToString(" ")
+
+        private fun site(url: String) = runCatching { java.net.URI(url) }.getOrNull()
+            ?.let { listOfNotNull(it.scheme, it.host).joinToString("://") }.orEmpty()
 
         // l10n:keep agent storage result
         const val STORAGE_MESSAGE = "无法保存或读取手机任务记录，本次未执行。请打开 DSH Go，在「设置 → 手机操控」页顶部的任务记录卡片上点按钮修复（不是系统的无障碍设置页）。"

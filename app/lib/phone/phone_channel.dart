@@ -582,7 +582,8 @@ class PhoneTaskInterruption {
     }
     final last = switch (raw['last']) {
       {'tool': final String tool, 'detail': final String detail, 'at': final int at}
-          when state == 'ready' && count > 0 && at > 0 =>
+          // DateTime throws past ±8.64e15 ms; a bad stamp drops only the summary.
+          when state == 'ready' && count > 0 && at > 0 && at <= 8640000000000000 =>
         (tool, detail, DateTime.fromMillisecondsSinceEpoch(at)),
       _ => null,
     };

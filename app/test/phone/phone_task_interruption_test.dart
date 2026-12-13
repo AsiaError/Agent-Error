@@ -15,7 +15,7 @@ Map<String, Object?> interruption({
   String state = 'ready',
   int count = 1,
   String tool = 'android_shell',
-  String detail = 'rm /data/local/tmp/app.apk',
+  String detail = 'nohup sleep',
 }) => {
   'version': 1, 'state': state, 'count': count,
   'batchToken': state == 'ready' && count > 0 ? batch : null,
@@ -42,7 +42,7 @@ void main() {
     final status = PhoneStatus.fromMap({'taskInterruption': interruption()});
     expect(status.taskInterruption.canAcknowledge, isTrue);
     expect(status.taskInterruption.lastTool, 'android_shell');
-    expect(status.taskInterruption.lastDetail, 'rm /data/local/tmp/app.apk');
+    expect(status.taskInterruption.lastDetail, 'nohup sleep');
     expect(status.taskInterruption.lastAt, lastAt);
     expect(status.copyWith(enabled: true).taskInterruption.batchToken, batch);
     expect(status.tasks, isEmpty);
@@ -63,7 +63,7 @@ void main() {
     await pumpPhone(tester, const PhoneControlScreen(), native: native);
     expect(find.byKey(const ValueKey('phone-task-interruption')), findsOneWidget);
     expect(find.text('上次手机任务中途中断'), findsOneWidget);
-    expect(find.textContaining('android_shell · rm /data/local/tmp/app.apk'), findsOneWidget);
+    expect(find.textContaining('android_shell · nohup sleep'), findsOneWidget);
     expect(find.textContaining('手机操控照常可用'), findsOneWidget);
     await tester.tap(find.text('我已核对，继续使用')); await settlePhone(tester);
     expect(native.callsOf('acknowledgeTaskInterruption').single.arguments, {'batchToken': batch});

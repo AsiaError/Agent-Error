@@ -20,7 +20,7 @@ class PhoneTaskJournalTest {
 
     @Test fun earlierProcessRecordNeverRefusesAndStaysAHintUntilAcknowledged() {
         val disk = Store(); val a = journal(disk); val r = record(a)
-        assertTrue(a.mark(r, PhoneToolCatalog.ANDROID_SHELL, "(nohup sleep 9 &); sleep 3")); assertEquals(1, disk.writes)
+        assertTrue(a.mark(r, PhoneToolCatalog.ANDROID_SHELL, "nohup sleep")); assertEquals(1, disk.writes)
         val raw = Json.parse(disk.value!!) as Map<*, *>
         assertEquals(setOf("version", "records"), raw.keys)
         val row = (raw["records"] as List<*>).single() as Map<*, *>
@@ -29,7 +29,7 @@ class PhoneTaskJournalTest {
         val b = journal(disk, processB) // The App restarted mid-call (#3621).
         assertNull(b.refusal())
         assertEquals(1, b.status()["count"])
-        assertEquals(mapOf("tool" to "android_shell", "detail" to "(nohup sleep 9 &); sleep 3", "at" to 1234L), b.status()["last"])
+        assertEquals(mapOf("tool" to "android_shell", "detail" to "nohup sleep", "at" to 1234L), b.status()["last"])
         val current = record(b); assertTrue(b.mark(current))
         assertFalse(b.acknowledge("stale"))
         assertTrue(b.acknowledge(b.status()["batchToken"] as String))
@@ -125,10 +125,16 @@ class PhoneTaskJournalTest {
         assertNull(b.refusal())
     }
 
-    @Test fun detailKeepsTheCommandButNeverTypedText() {
-        assertEquals("ls -la /sdcard", PhoneTaskJournal.detail(mapOf("command" to "  ls   -la\n/sdcard ")))
+    @Test fun detailNeverKeepsCredentialsOrTypedText() {
+        assertEquals("nohup sleep", PhoneTaskJournal.detail(mapOf("command" to "(nohup sleep 9 &); sleep 3")))
+        assertEquals("curl rm", PhoneTaskJournal.detail(mapOf("command" to
+            "TOKEN=abc curl -H 'Authorization: Bearer abc' https://example.com/x && rm /data/local/tmp/app.apk")))
+        assertEquals("https://example.com", PhoneTaskJournal.detail(mapOf("url" to "https://user:pw@example.com/cb?token=abc")))
+        assertEquals("com.example", PhoneTaskJournal.detail(mapOf("steps" to listOf(
+            mapOf("do" to "read"), mapOf("do" to "type", "text" to "my secret"), mapOf("do" to "open", "app" to "com.example")))))
+        assertEquals("ls", PhoneTaskJournal.detail(mapOf("command" to "  ls   -la\n/sdcard ")))
         assertEquals("", PhoneTaskJournal.detail(mapOf("text" to "my secret", "id" to 3L)))
         val long = "a".repeat(119) + "\uD83D\uDE00" + "b"
-        assertEquals("a".repeat(119) + "…", PhoneTaskJournal.detail(mapOf("command" to long)))
+        assertEquals("a".repeat(119) + "…", PhoneTaskJournal.detail(mapOf("app" to long)))
     }
 }

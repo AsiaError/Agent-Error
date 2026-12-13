@@ -701,7 +701,7 @@ class PhoneTaskSessionsTest {
 
     @Test fun earlierProcessInterruptionNeverBlocksAndStaysAHintUntilAcknowledged() {
         val old = PhoneTaskJournal({ journalBytes }, { journalBytes = it; true }, "00000000-0000-4000-8000-000000000001")
-        assertTrue(old.mark(old.record((PhoneTasks().begin() as PhoneTasks.Begin.Go).owner), PhoneToolCatalog.ANDROID_SHELL, "sleep 3"))
+        assertTrue(old.mark(old.record((PhoneTasks().begin() as PhoneTasks.Begin.Go).owner), PhoneToolCatalog.ANDROID_SHELL, "sleep"))
         assertFalse(invoke(null, tool = PhoneToolCatalog.SCREEN).isError) // The App restarted mid-call (#3621).
         assertEquals(1, journal.status()["count"]); assertEquals(2, journalCount())
         assertEquals("android_shell", (journal.status()["last"] as Map<*, *>)["tool"])
