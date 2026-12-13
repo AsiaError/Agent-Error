@@ -453,6 +453,11 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
     change('chunks/chunk-5ATEFZLC.js', 'p=t!==null?b(t,l):new Date',
            'p=t!==null?b(t,i?"UTC":l):new Date')
 
+    # Native timestamps can differ within one Date millisecond. Keep the
+    # Date fallback for the in-memory filesystem's existing stat shape.
+    change('chunks/chunk-5BMPT6SF.js', '(w.mtime??new Date(0)).getTime()',
+           '(w.mtimeMs??(w.mtime??new Date(0)).getTime())')
+
     # Avoid one cons-string node per output byte: large valid UTF-8 output
     # otherwise exhausts the fixed Worker heap before reaching its 64 MiB cap.
     # Keep the original length checks before allocating and alter only this
