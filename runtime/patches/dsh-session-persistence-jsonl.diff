@@ -6,6 +6,7 @@
 # Keep asynchronous schedule notices outside management leases and fence first live writes before queue publication (session-first-write.test.mjs).
 # Recheck live input after joining a drain: an already-resolved empty drain can hide newly buffered recovery from flush; input-recovery-jsonl-drain covers publication, shared failures and retry.
 # Roll back a close-only append failure before retry can duplicate event sequence numbers; jsonl-append-close.test.mjs checks the real flush and cold-read boundary.
+# Restore first-write retry after directory sync fails: upstream retains its published file while the writer remains unmaterialized (jsonl-first-publish-sync.test.mjs).
 --- a/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
 @@ -1,7 +1,8 @@
@@ -365,10 +366,9 @@
  	}
  	/** Read one listed generation header; an unsupported or corrupt log is not a listed Session. */
 -	async readListedHeader(selected, signal) {
--		try {
--			return await this.readGenerationHeader(selected, void 0, signal);
 +	async readListedHeader(selected, signal, tolerateUnreadable = false) {
-+		try {
+ 		try {
+-			return await this.readGenerationHeader(selected, void 0, signal);
 +			const metadata = await this.readGenerationHeader(selected, void 0, signal);
 +			if (tolerateUnreadable && metadata === void 0) this.ctx.logger.warn(`${this.name}: skipped session entry ${JSON.stringify(selected.sourcePath)}: no readable compatible header`);
 +			return metadata;
@@ -400,7 +400,7 @@
  		const project = projectDir(this.root, meta.cwd);
  		const dir = sessionDir(this.root, meta.cwd, meta.id);
  		const finalPath = logPath(this.root, meta.cwd, meta.id, this.compression);
-@@ -3354,10 +3428,21 @@
+@@ -3354,16 +3428,38 @@
  		const tmp = await this.writeSyncedTempFile(finalPath, content);
  		let linked = false;
  		try {
@@ -423,8 +423,28 @@
 +			/* v8 ignore next -- publication failure cleans only its owned temporary. */
  			if (!linked) await rm(tmp, { force: true });
  		}
- 		await this.syncDirPosix(dir);
-@@ -3389,10 +3474,19 @@
+-		await this.syncDirPosix(dir);
+ 		try {
+-			await rm(tmp, { force: true });
+-		} catch (_redundantTempRemoveFailed) {}
++			await this.syncDirPosix(dir);
++		} catch (error) {
++			try {
++				await rm(finalPath);
++				await this.syncDirPosix(dir);
++			} catch (rollbackError) {
++				throw new AggregateError([error, rollbackError], `failed to roll back first publication of "${finalPath}"`);
++			}
++			throw error;
++		} finally {
++			try {
++				await rm(tmp, { force: true });
++			} catch (_redundantTempRemoveFailed) {}
++		}
+ 	}
+ 	/* v8 ignore stop */
+ 	/* v8 ignore start -- native Windows coverage exercises this integration path */
+@@ -3389,10 +3485,19 @@
  		const tmp = `${finalPath}.${randomBytes(6).toString("hex")}.tmp`;
  		const handle = await open(tmp, "wx", 384);
  		try {
@@ -448,7 +468,7 @@
  		}
  		return tmp;
  	}
-@@ -3442,6 +3536,7 @@
+@@ -3442,6 +3547,7 @@
  			try {
  				await handle.writeFile(content);
  				await handle.sync();
@@ -456,7 +476,7 @@
  			} catch (error) {
  				try {
  					await closeAppendHandle();
-@@ -3511,7 +3606,7 @@
+@@ -3511,7 +3617,7 @@
  		const handle = await open(path, "r");
  		try {
  			signal?.throwIfAborted();
@@ -465,7 +485,7 @@
  			const chunk = Buffer.alloc(8192);
  			for (;;) {
  				signal?.throwIfAborted();
-@@ -3519,20 +3614,23 @@
+@@ -3519,20 +3625,23 @@
  				signal?.throwIfAborted();
  				if (bytesRead === 0) return void 0;
  				signal?.throwIfAborted();
@@ -495,7 +515,7 @@
  			}
  		} finally {
  			await handle.close();
-@@ -3561,6 +3659,7 @@
+@@ -3561,6 +3670,7 @@
  	}
  	/** Find the unique authoritative generation for an id across project directories. */
  	async findLog(id, signal) {
@@ -503,7 +523,7 @@
  		const matches = [];
  		for (const project of await this.listProjectDirs(signal)) {
  			signal?.throwIfAborted();
-@@ -3586,14 +3685,14 @@
+@@ -3586,14 +3696,14 @@
  	/** Reject metadata that does not identify the selected physical log. */
  	async assertStoredIdentity(path, storedVersion, meta, expectedId, signal) {
  		signal?.throwIfAborted();
@@ -514,15 +534,14 @@
  			expectedPath = generationLogPath(this.root, meta.cwd, meta.id, storedVersion, this.compression);
  		} catch (error) {
 -			throw new Error(`corrupt session log "${path}": header id cannot name a storage path`, { cause: error });
--		}
--		if (path !== expectedPath && !await this.sameFile(path, expectedPath, signal)) throw new Error(`corrupt session log "${path}": header id "${meta.id}" and cwd identify "${expectedPath}"`);
 +			throw new SessionPersistenceCorruptionError(`corrupt session log "${path}": header id cannot name a storage path`, { cause: error });
-+		}
+ 		}
+-		if (path !== expectedPath && !await this.sameFile(path, expectedPath, signal)) throw new Error(`corrupt session log "${path}": header id "${meta.id}" and cwd identify "${expectedPath}"`);
 +		if (path !== expectedPath && !await this.sameFile(path, expectedPath, signal)) throw new SessionPersistenceCorruptionError(`corrupt session log "${path}": header id "${meta.id}" and cwd identify "${expectedPath}"`);
  		signal?.throwIfAborted();
  	}
  	/** Validate a supported historical header against the selected source path. */
-@@ -3627,19 +3726,24 @@
+@@ -3627,19 +3737,24 @@
  			signal?.throwIfAborted();
  			const entries = await readdir(this.root, { withFileTypes: true });
  			signal?.throwIfAborted();
@@ -551,7 +570,7 @@
  		return entries.filter((entry) => entry.isDirectory()).map((entry) => join(project, entry.name));
  	}
  	/** Reject a root that already belongs to the other physical encoding. */
-@@ -3653,7 +3757,11 @@
+@@ -3653,7 +3768,11 @@
  	*/
  	checkRootEncoding() {
  		const generations = this.listGenerations();
@@ -564,7 +583,7 @@
  		return {
  			checked: this.rootEncodingCheck,
  			generations
-@@ -3707,10 +3815,10 @@
+@@ -3707,10 +3826,10 @@
  		return this.compression === "zstd" ? "none" : "zstd";
  	}
  	encodingMismatch(path) {
