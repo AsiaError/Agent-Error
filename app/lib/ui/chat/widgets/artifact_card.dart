@@ -90,7 +90,10 @@ class _ArtifactCardState extends State<ArtifactCard> {
             icon: AppIcons.expand,
             expanded: _expanded,
             semanticsLabel: _expanded ? l10n.chatCollapseFileList : l10n.chatExpandAllFiles(files.length),
-            onTap: () => setState(() => _expanded = !_expanded),
+            onTap: () {
+              Feel.tick();
+              setState(() => _expanded = !_expanded);
+            },
             iconTurns: _expanded ? 0.5 : 0,
           ),
         ] else
@@ -277,7 +280,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
       hint: artifactPreviewable(artifact, officeToPdf: office) ? l10n.chatPreview : l10n.chatOpenInPhoneApp,
       child: InkWell(
         onTap: busy ? null : _tap,
-        onLongPress: busy ? null : _menu,
+        onLongPress: busy ? null : feelPress(_menu),
         child: Padding(
           // 右 6:⋯ 的 40 点按格里图标居中,字形右缘正好落在 16。
           padding: EdgeInsets.fromLTRB(widget.dense ? 12 : 16, 8, 6, 8),

@@ -165,8 +165,10 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
   }
 
   void _tap() {
-    if (widget.haptic) Feel.tick();
-    widget.onTap?.call();
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    // The tap, unless the handler feels it its own way.
+    widget.haptic ? Feel.unlessFelt(onTap) : onTap();
   }
 
   @override
@@ -205,7 +207,7 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
         onLongPress: enabled && widget.onLongPress != null
             ? () {
                 _up();
-                widget.onLongPress!();
+                widget.haptic ? Feel.unlessFelt(widget.onLongPress!, Haptic.press) : widget.onLongPress!();
               }
             : null,
         child: child,

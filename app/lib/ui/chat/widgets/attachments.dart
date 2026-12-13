@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -625,7 +627,7 @@ class _ImageViewerState extends State<_ImageViewer> {
                   itemBuilder: _picture,
                   onPageChanged: (page) => setState(() => _page = page),
                   onTap: () => Navigator.of(context).maybePop(),
-                  onLongPress: _menu,
+                  onLongPress: (page) => Feel.unlessFelt(() => unawaited(_menu(page)), Haptic.press),
                 ),
               ),
               Positioned(

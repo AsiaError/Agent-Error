@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../theme/glass.dart';
@@ -197,6 +198,9 @@ class _HeldSheetDragState extends State<_HeldSheetDrag> with SingleTickerProvide
   late final AnimationController _offset = AnimationController.unbounded(vsync: this);
   double _dragged = 0;
 
+  /// Dragged far enough that letting go closes it: felt each time that flips.
+  bool _closes = false;
+
   @override
   void dispose() {
     _offset.dispose();
@@ -211,11 +215,18 @@ class _HeldSheetDragState extends State<_HeldSheetDrag> with SingleTickerProvide
     }
     _dragged += details.delta.dy;
     _offset.value = math.max(0, _dragged);
+    final closes = _dragged > (context.size?.height ?? double.infinity) * _closeFraction;
+    if (closes != _closes) {
+      _closes = closes;
+      // Past the line a firm click; back over it a lighter one.
+      closes ? Feel.threshold() : Feel.tick();
+    }
   }
 
   /// [velocity]: pixels a second, downwards.
   void _settle([double velocity = 0]) {
     _dragged = 0;
+    _closes = false;
     if (AppMotion.reduced(context) || _offset.value == 0) {
       _offset.value = 0;
       return;

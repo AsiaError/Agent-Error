@@ -551,7 +551,7 @@ class _KeepOption extends StatelessWidget {
                   maxHeight: kMinInteractiveDimension,
                   child: Checkbox(
                     value: value,
-                    onChanged: (v) => onChanged(v ?? false),
+                    onChanged: feelCheck((v) => onChanged(v ?? false)),
                     fillColor: WidgetStateProperty.resolveWith(
                       (s) => s.contains(WidgetState.selected) ? scheme.onSurface : Colors.transparent,
                     ),

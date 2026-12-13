@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import 'app_sheet.dart' show groupTitleStyle;
@@ -137,7 +138,7 @@ class SheetIconButton extends StatelessWidget {
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onPressed,
+          onTap: feelTap(onPressed),
           child: SizedBox.square(
             dimension: 44,
             child: Center(

@@ -119,7 +119,7 @@ class TavernPersonasPage extends ConsumerWidget {
                   persona: p,
                   badge: p.id == defaultId ? l10n.commonDefault : null,
                   onTap: () => unawaited(Navigator.of(context).push(TavernPersonaEditPage.route(p))),
-                  onLongPress: () => unawaited(
+                  onLongPress: feelPress(() => unawaited(
                     showTavernActions(context, [
                       if (p.id == defaultId)
                         (
@@ -135,7 +135,7 @@ class TavernPersonasPage extends ConsumerWidget {
                         ),
                       (AppIcons.delete, l10n.commonDelete, () => unawaited(deleteTavernPersona(context, ref, p))),
                     ]),
-                  ),
+                  )),
                 ),
             ],
           ),

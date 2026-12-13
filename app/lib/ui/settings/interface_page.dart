@@ -158,11 +158,14 @@ class InterfacePage extends ConsumerWidget {
                   if (v) Feel.haptic(Haptic.on);
                 },
               ),
+              // A rotor motor plays none of the faint, quick beats: say why the row is off.
               SettingsSwitchTile(
                 spot: Spots.feelStreamHaptics,
-                subtitle: l10n.feelStreamHapticsHint,
-                value: feel.haptics && feel.streamHaptics,
-                onChanged: feel.haptics ? (v) => unawaited(Feel.set(feel.copyWith(streamHaptics: v))) : null,
+                subtitle: Feel.fineMotor ? l10n.feelStreamHapticsHint : l10n.feelStreamHapticsCoarse,
+                value: feel.haptics && feel.streamHaptics && Feel.fineMotor,
+                onChanged: feel.haptics && Feel.fineMotor
+                    ? (v) => unawaited(Feel.set(feel.copyWith(streamHaptics: v)))
+                    : null,
               ),
               // HarmonyOS has no player for them yet.
               if (sounds) ...[

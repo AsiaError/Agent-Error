@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../feel/feel.dart';
 import '../theme/theme.dart';
 import 'pressable.dart';
 import 'status_dot.dart';
@@ -109,7 +110,7 @@ class StatusChip extends StatelessWidget {
           type: MaterialType.transparency,
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(onTap: onTap, child: chip),
+          child: InkWell(onTap: feelTap(onTap), child: chip),
         ),
       );
     }

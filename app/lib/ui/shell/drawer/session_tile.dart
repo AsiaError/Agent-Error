@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/session_attention_state.dart';
 import '../../common/pressable.dart';
@@ -101,7 +102,7 @@ class SessionTile extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: onTap,
-            onLongPress: onLongPress,
+            onLongPress: feelPress(onLongPress),
             customBorder: shape,
             // Ink (not a container's decoration), so the splash draws over the
             // fill; the fill fades in and out.
