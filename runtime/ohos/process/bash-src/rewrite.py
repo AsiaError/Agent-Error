@@ -472,6 +472,9 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
            'return{stdout:ohosTacRecords(await e.fs.readFile(i))')
     change(tac, 'let n=e.stdin.split(`\n`);n[n.length-1]===""&&n.pop();let o=n.reverse();return{stdout:o.length>0?`${o.join(`\n`)}\n`:""',
            'return{stdout:ohosTacRecords(e.stdin)')
+    # A true OR result must not leave valid following terms unparsed.
+    change('chunks/chunk-TUQG2YRH.js', 'if(e!=="0"&&e!=="")return e;e=r',
+           'if(e==="0"||e==="")e=r')
 
     # wc -m and -c are independent columns, including combined options and totals.
     wc = 'chunks/chunk-P5BOIHWV.js'
