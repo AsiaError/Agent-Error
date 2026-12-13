@@ -169,6 +169,9 @@ class PhoneTaskJournal(
         private val WHITESPACE = Regex("\\s+")
         private val SHELL_BREAKS = Regex("[;&|()]+")
         private val PROGRAM = Regex("[A-Za-z0-9_./+-]+")
+        // Escapes and quoted spans, an unterminated quote running to the end. Each becomes a quote
+        // mark that stays inside its word, so that word never passes PROGRAM.
+        private val QUOTED = Regex("""\\.|'[^']*'?|"(?:\\.|[^"\\])*"?""")
 
         /** What the call was about to do, for the hint after a crash. Never credentials: a shell
          * command keeps only its program names and a URL only its scheme and host. */
@@ -185,7 +188,7 @@ class PhoneTaskJournal(
             when (key) { "command" -> programs(value); "url" -> site(value); else -> value }.takeIf { it.isNotEmpty() }
         } ?: (args["steps"] as? List<*>)?.firstNotNullOfOrNull { step -> (step as? Map<*, *>)?.let(::summarize) }
 
-        private fun programs(command: String) = command.split(SHELL_BREAKS)
+        private fun programs(command: String) = command.replace(QUOTED, "'").split(SHELL_BREAKS)
             .mapNotNull { part -> part.trim().split(WHITESPACE).firstOrNull { it.isNotEmpty() && '=' !in it } }
             .filter(PROGRAM::matches).distinct().joinToString(" ")
 

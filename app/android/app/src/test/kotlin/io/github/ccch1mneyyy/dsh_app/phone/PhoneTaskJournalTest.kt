@@ -129,6 +129,10 @@ class PhoneTaskJournalTest {
         assertEquals("nohup sleep", PhoneTaskJournal.detail(mapOf("command" to "(nohup sleep 9 &); sleep 3")))
         assertEquals("curl rm", PhoneTaskJournal.detail(mapOf("command" to
             "TOKEN=abc curl -H 'Authorization: Bearer abc' https://example.com/x && rm /data/local/tmp/app.apk")))
+        // A word inside quotes or glued to a quoted span is never taken for a program.
+        assertEquals("echo curl", PhoneTaskJournal.detail(mapOf("command" to
+            "echo \"a; secret1\" && TOKEN='x secret2 y' curl -H \"Authorization: Bearer abc\" x")))
+        assertEquals("curl", PhoneTaskJournal.detail(mapOf("command" to "X='a'secret3 curl")))
         assertEquals("https://example.com", PhoneTaskJournal.detail(mapOf("url" to "https://user:pw@example.com/cb?token=abc")))
         assertEquals("com.example", PhoneTaskJournal.detail(mapOf("steps" to listOf(
             mapOf("do" to "read"), mapOf("do" to "type", "text" to "my secret"), mapOf("do" to "open", "app" to "com.example")))))
