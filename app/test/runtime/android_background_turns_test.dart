@@ -112,4 +112,35 @@ void main() {
     await container.pump();
     expect(bridge.signals, [true, false, true, false, true, false]);
   });
+
+  test('reports live local turn edges even when audio and location opt-ins are off', () async {
+    final host = await CompanionSignalTestHost.start();
+    addTearDown(host.close);
+    final client = _Client(await host.connect());
+    final bridge = _Bridge();
+    final container = ProviderContainer(
+      overrides: [
+        operatingSystemProvider.overrideWithValue('android'),
+        activeHostProvider.overrideWith(_Selected.new),
+        localConnectionProvider.overrideWith(() => _Local(client)),
+        runtimeBridgeProvider.overrideWithValue(bridge),
+        backgroundProtectionProvider.overrideWith(
+          (ref) => const BackgroundProtection(supported: true, audioEnabled: false, locationEnabled: false),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(androidBackgroundTurnsProvider, (_, _) {});
+    await container.read(localConnectionProvider.future);
+    await container.pump();
+    expect(client.snapshots, hasLength(1));
+    client.snapshots[0].complete(const []);
+    await container.pump();
+    expect(bridge.signals, isEmpty);
+
+    await host.proof(client, session: 'turn-1', running: true);
+    expect(bridge.signals, [true]);
+    await host.proof(client, session: 'turn-1');
+    expect(bridge.signals, [true, false]);
+  });
 }
