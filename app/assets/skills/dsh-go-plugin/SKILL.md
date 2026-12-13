@@ -38,7 +38,7 @@ whenToUse: The user wants to add something of their own to the dsh-go phone app 
 | 某个工具的结果画成卡片 | 本技能：工具 `output.presentationMeta` 返回 `{ "dsh-go/view": 视图 }`，不需要清单 |
 | 把回复读出来、开口就停、跟读字幕 | 本技能：`capabilities` + `media` / `micro` / `overlays`（见下文「声音与字幕」） |
 
-胶囊、菜单、状态条、面板只在装了 dsh-go 桥接的主机上出现：手机本机引擎有（`/etc/dsh-app/runtime.json` 存在就是）；其他主机只有工具卡。
+胶囊、菜单、状态条、面板需要主机安装兼容的 dsh-go 桥接，且 App 能访问桥的 HTTP 路由；实时流另需 WebSocket 路由可达。手机本机引擎随运行时提供桥（`/etc/dsh-app/runtime.json` 存在就是）；SSH 需远端已有兼容桥。未装桥或没有桥通道的主机只有工具卡；Relay 当前只有随对话记录显示的工具卡。
 
 ## 宿主版本
 
@@ -232,7 +232,7 @@ presentationMeta: (args, value) => {
 - 效果：`effects.pickFile('selected', { maxFiles: 2 })` 或 `effects.pickImage(...)`；不用 SDK 时返回 `{ type: 'pickFile', action: 'selected', maxFiles: 2 }`。`maxFiles` 默认 1，只收 1–4。
 - 回调在同一个面板的 `actions[action]`，或回落到 `ctx.dshGo.on(贡献 id, handler)`；`event.value` 是 `{ status: 'selected', files: [{ handle, name, bytes, mediaType, access }] }`、`cancelled` 或 `error`。
 - 在回调内用 `ctx.dshGo.readPickedFile(handle)` 取字节（独立副本）。句柄只在这一个待处理回调内有效：回调结束、超时、卸载或断线后就读不到；不要保存句柄，也不要拿 `name` 拼路径。
-- 旧 App、旧桥、DSH Remote 中转不协商此能力，面板照常打开。`dshGo.v` 仍是 `1`，不要填 `1.3`。
+- 在 App 已支持原生面板且可达兼容桥时，未协商 `files` 仍可显示不依赖文件选择的面板。DSH Remote 中转当前没有原生桥通道，原生面板不可用。`dshGo.v` 仍是 `1`，不要填 `1.3`。
 - 发起选择的调用必须来自用户手势（`userGesture`），不能在后台自行触发。
 
 ## 声音与字幕（v1.2，可选）
