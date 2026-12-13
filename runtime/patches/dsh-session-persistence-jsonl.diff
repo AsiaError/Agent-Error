@@ -7,6 +7,7 @@
 # Recheck live input after joining a drain: an already-resolved empty drain can hide newly buffered recovery from flush; input-recovery-jsonl-drain covers publication, shared failures and retry.
 # Roll back a close-only append failure before retry can duplicate event sequence numbers; jsonl-append-close.test.mjs checks the real flush and cold-read boundary.
 # Restore first-write retry after directory sync fails: upstream retains its published file while the writer remains unmaterialized (jsonl-first-publish-sync.test.mjs).
+# Attempt append rollback even when close rejects; 0.3 skips recovery after a sync/write error plus close error; jsonl-append-cleanup.test.mjs covers real JSONL prefix restoration, both causes, retry and cold read.
 --- a/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
 @@ -1,7 +1,8 @@
@@ -468,15 +469,29 @@
  		}
  		return tmp;
  	}
-@@ -3442,6 +3547,7 @@
+@@ -3442,13 +3547,20 @@
  			try {
  				await handle.writeFile(content);
  				await handle.sync();
 +				await closeAppendHandle();
  			} catch (error) {
++				const cleanupErrors = [];
  				try {
  					await closeAppendHandle();
-@@ -3511,7 +3617,7 @@
++				} catch (closeError) {
++					cleanupErrors.push(closeError);
++				}
++				try {
+ 					await this.rollbackAppend(path, before);
+ 				} catch (rollbackError) {
+-					throw new AggregateError([error, rollbackError], `failed to roll back append to "${path}"`);
++					cleanupErrors.push(rollbackError);
+ 				}
++				if (cleanupErrors.length) throw new AggregateError([error, ...cleanupErrors], `append to "${path}" failed with cleanup errors`);
+ 				throw error;
+ 			}
+ 		} finally {
+@@ -3511,7 +3623,7 @@
  		const handle = await open(path, "r");
  		try {
  			signal?.throwIfAborted();
@@ -485,7 +500,7 @@
  			const chunk = Buffer.alloc(8192);
  			for (;;) {
  				signal?.throwIfAborted();
-@@ -3519,20 +3625,23 @@
+@@ -3519,20 +3631,23 @@
  				signal?.throwIfAborted();
  				if (bytesRead === 0) return void 0;
  				signal?.throwIfAborted();
@@ -515,7 +530,7 @@
  			}
  		} finally {
  			await handle.close();
-@@ -3561,6 +3670,7 @@
+@@ -3561,6 +3676,7 @@
  	}
  	/** Find the unique authoritative generation for an id across project directories. */
  	async findLog(id, signal) {
@@ -523,7 +538,7 @@
  		const matches = [];
  		for (const project of await this.listProjectDirs(signal)) {
  			signal?.throwIfAborted();
-@@ -3586,14 +3696,14 @@
+@@ -3586,14 +3702,14 @@
  	/** Reject metadata that does not identify the selected physical log. */
  	async assertStoredIdentity(path, storedVersion, meta, expectedId, signal) {
  		signal?.throwIfAborted();
@@ -541,7 +556,7 @@
  		signal?.throwIfAborted();
  	}
  	/** Validate a supported historical header against the selected source path. */
-@@ -3627,19 +3737,24 @@
+@@ -3627,19 +3743,24 @@
  			signal?.throwIfAborted();
  			const entries = await readdir(this.root, { withFileTypes: true });
  			signal?.throwIfAborted();
@@ -570,7 +585,7 @@
  		return entries.filter((entry) => entry.isDirectory()).map((entry) => join(project, entry.name));
  	}
  	/** Reject a root that already belongs to the other physical encoding. */
-@@ -3653,7 +3768,11 @@
+@@ -3653,7 +3774,11 @@
  	*/
  	checkRootEncoding() {
  		const generations = this.listGenerations();
@@ -583,7 +598,7 @@
  		return {
  			checked: this.rootEncodingCheck,
  			generations
-@@ -3707,10 +3826,10 @@
+@@ -3707,10 +3832,10 @@
  		return this.compression === "zstd" ? "none" : "zstd";
  	}
  	encodingMismatch(path) {
