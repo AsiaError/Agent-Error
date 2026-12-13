@@ -146,9 +146,6 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
   bool _reduced = false;
   bool _tickersEnabled = true;
 
-  /// Slow-swim repaint cadence (<= 20 fps) for waiting / tool-idle levels.
-  static const _slowStep = Duration(milliseconds: 50);
-
   /// 交叉淡变的时长。
   static const _blend = Duration(milliseconds: 320);
 
@@ -165,7 +162,6 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
 
   double _rate = 0;
   Duration _last = Duration.zero;
-  Duration _lastPaint = Duration.zero;
 
   static int formOf(int level) => level <= 2 ? 2 : level.clamp(2, 4);
 
@@ -237,7 +233,6 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
     final moving = _moving && _atlas != null;
     if (moving && !_ticker.isActive) {
       _last = Duration.zero;
-      _lastPaint = Duration.zero;
       _ticker.start();
     } else if (!moving && _ticker.isActive) {
       _ticker.stop();
@@ -273,10 +268,6 @@ class WhaleTailState extends State<WhaleTail> with SingleTickerProviderStateMixi
         _syncPassive();
       }
     }
-    if (widget.level <= 1 && _from == null && _lastPaint != Duration.zero && elapsed - _lastPaint < _slowStep) {
-      return;
-    }
-    _lastPaint = elapsed;
     _repaint.value++;
   }
 
@@ -327,12 +318,8 @@ class _WhalePainter extends CustomPainter {
       }
       final a = phase.floor() % sheet.frames;
       final t = phase - phase.floor();
-      if (t <= 0.05) {
-        draws.add((sheet.image, atlas.frameRect(a), weight));
-      } else if (t >= 0.95) {
-        draws.add((sheet.image, atlas.frameRect((a + 1) % sheet.frames), weight));
-      } else {
-        draws.add((sheet.image, atlas.frameRect(a), weight * (1 - t)));
+      draws.add((sheet.image, atlas.frameRect(a), weight * (1 - t)));
+      if (t > 0) {
         final b = (a + 1) % sheet.frames;
         draws.add((sheet.image, atlas.frameRect(b), weight * t));
       }
