@@ -396,7 +396,7 @@ class CompanionAgent extends ChangeNotifier {
       final selected = await bindings.existingForCharacter(host, sourceKey ?? _visit?.characterSourceKey);
       if (!current()) throw const DshClosedException('Companion Host route changed');
       if (selected == null) return forMemory ? _memoryTransport?.call() ?? phone : phone;
-      final capability = await client.readCompanionAuxiliaryCapability(selected.sessionId);
+      final capability = await client.readCompanionAuxiliaryCapability(selected.sessionId, cacheScope: scope);
       if (capability == null || !capability.supported) {
         return phoneOrFail(const CompanionHostError(CompanionHostFailure.unavailable));
       }
