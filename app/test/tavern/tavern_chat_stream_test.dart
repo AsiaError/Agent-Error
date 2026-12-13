@@ -362,7 +362,7 @@ void main() {
   });
 
   testWidgets('a reply that grows past the top shades the header, though nothing was scrolled', (tester) async {
-    // Short enough that the reply outgrows it; the list stays at its newest end.
+    // Short enough that the reply outgrows it, without a manual scroll.
     await _open(tester, _Counted(), size: const Size(390, 420));
     double shade() => tester.widget<BotChatHeader>(find.byType(BotChatHeader)).scrolledUnder!.value;
     expect(shade(), 0);
@@ -376,6 +376,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(shade(), 1);
   });
+
+  for (final layout in ['bubble', 'novel']) {
+    testWidgets('$layout holds the previous reply while streaming, after a drag and on completion', (tester) async {
+      final tavern = _StreamingHistory();
+      addTearDown(tavern.events.close);
+      await _open(tester, tavern, prefs: {'tavern.layout': layout});
+      await tester.enterText(find.byType(TextField), '继续');
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.send));
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      // The busy dot pulses throughout the turn, so settle only after it.
+      Future<void> beat() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+      }
+
+      final last = tavern.history.last;
+      tavern.events.add(TavernTurnStarted(last));
+      await beat();
+
+      final list = find.byKey(const ValueKey('tavern-transcript'));
+      final scroll = tester.widget<ListView>(list).controller!;
+      double previousTop() => tester.getTopLeft(find.byKey(const ValueKey('tavern-swipe-history58'))).dy;
+      final start = previousTop();
+      const piece = '\n\n雨落在窗台上。';
+      tavern.events.add(TavernTextDelta(last.nodeId, piece * 35));
+      await beat();
+      expect(scroll.offset, greaterThan(600));
+      expect(previousTop(), closeTo(start, 1));
+
+      await tester.timedDrag(list, const Offset(0, -120), const Duration(milliseconds: 600));
+      await beat();
+      final moved = previousTop();
+      expect(moved, lessThan(start - 50));
+      tavern.events.add(TavernTextDelta(last.nodeId, piece * 10));
+      await beat();
+      expect(previousTop(), closeTo(moved, 1));
+
+      final saved = TavernMessage(
+        nodeId: last.nodeId,
+        role: last.role,
+        speaker: last.speaker,
+        text: last.text + piece * 45,
+        at: last.at,
+      );
+      tavern.history._messages.last = saved;
+      tavern.events.add(TavernTurnDone(saved));
+      await tester.pumpAndSettle();
+      expect(previousTop(), closeTo(moved, 1));
+    });
+  }
 
   testWidgets('a piece of the reply rebuilds the reply, not the messages above it', (tester) async {
     final tavern = _Counted();
