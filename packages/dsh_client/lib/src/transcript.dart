@@ -239,7 +239,8 @@ class ChatTranscript {
     int? lastStart;
     int? lastEnd;
     for (final event in _log.values) {
-      if (event is TurnStartedEvent) lastStart = event.seq;
+      // A bounded opening can lose turn/start while retaining later step starts.
+      if (event is TurnStartedEvent || event is StepStartedEvent) lastStart = event.seq;
       if (event is TurnEndedEvent) lastEnd = event.seq;
     }
     return _derivedRunning = lastStart != null && (lastEnd == null || lastEnd < lastStart);
@@ -319,7 +320,7 @@ class ChatTranscript {
     } else {
       if (_durableFold != null) _durableTail.add(appended);
       if (_derivedRunning != null) {
-        if (appended is TurnStartedEvent) _derivedRunning = true;
+        if (appended is TurnStartedEvent || appended is StepStartedEvent) _derivedRunning = true;
         if (appended is TurnEndedEvent) _derivedRunning = false;
       }
     }
