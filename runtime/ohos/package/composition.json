@@ -57,6 +57,7 @@
     "node_modules/diff/eslint.config.mjs": "上游lint配置；Git使用的ESM/CJS API和许可保留",
     "node_modules/hasown/eslint.config.mjs": "上游lint配置，不是运行时入口",
     "node_modules/@mixmark-io/domino/test/*": "固定第三方包的上游测试/示例/CI输入；当前package运行入口不在此树，保留运行实现及许可",
+    "node_modules/@mixmark-io/domino/.yarn/plugins/@yarnpkg/plugin-version.cjs": "上游Yarn版本发布插件；Domino的lib运行入口与许可保留",
     "node_modules/yaml/browser/*": "固定Node的node条件使用dist；browser为非Node默认分支，保留dist及全部Node入口",
     "node_modules/undici/docs/*": "上游API说明文档；保留当前前缀固定版本的index/lib、package元数据与许可证，不合并两版本",
     "node_modules/possible-typed-array-names/test/*": "固定第三方包的上游测试/示例/CI输入；当前package运行入口不在此树，保留运行实现及许可",
