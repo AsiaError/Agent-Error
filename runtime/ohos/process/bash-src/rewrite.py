@@ -459,6 +459,11 @@ function ohosReadCharEnd(s,count){let end=0,characters=0;while(end<s.length&&cha
     # toFixed is limited to 100 places; retain smaller nonzero values without expansion.
     change_many('chunks/chunk-RIIUVFUS.js', 'h>0?t.toFixed(h):String(Math.round(t))',
                 'h>100?String(t):h>0?t.toFixed(h):String(Math.round(t))', 2)
+    # All-slash operands denote the virtual root; an empty operand must stay empty.
+    change('chunks/chunk-ZDPFA4L3.js', 'let e=t.replace(/\\/+$/,"")',
+           'let e=t.replace(/\\/+$/,"")||t.slice(0,1)')
+    change('chunks/chunk-FX4RBUYU.js', 'let a=n.replace(/\\/+$/,"")',
+           'let a=n.replace(/\\/+$/,"")||n.slice(0,1)')
 
     # wc -m and -c are independent columns, including combined options and totals.
     wc = 'chunks/chunk-P5BOIHWV.js'
