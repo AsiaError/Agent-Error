@@ -19,9 +19,8 @@ abstract final class AppInfo {
   /// settings, the licence page. Matches `android:label` in AndroidManifest.xml.
   static const name = 'Agent Error';
 
-  /// The in-app wordmark: the drawer's lockup, the welcome page and the brand mark's
-  /// spoken label.
-  static const wordmark = 'DSH';
+  /// The in-app wordmark: the drawer's lockup and the brand mark's spoken label.
+  static const wordmark = 'Agent APD';
 
   /// Required wording: the app is built on DSH but is not an official DeepSeek product.
   /// Shown on the About and licence pages.
