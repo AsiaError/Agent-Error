@@ -1,0 +1,250 @@
+# One switch: the version in VERSION at the repository root.
+#
+# Bump VERSION, commit and push. The workflow builds the arm64 APK, tags
+# v<version> and opens the GitHub Release with the APK, its SHA256SUMS and the
+# generated notes. Pushing a version that is already released does nothing, so
+# a re-run never overwrites a published APK.
+#
+# `workflow_dispatch` publishes whatever VERSION currently holds (a retry after
+# a failed run). Inputs: `version` overrides VERSION for one run; `prerelease`
+# marks the release as a pre-release (0.0.2-beta.1 style versions are marked
+# automatically).
+#
+# Signing: with the ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD secrets the APK is signed with the
+# project key. Without them the release build falls back to the debug key: it
+# installs, but an install signed by one key cannot be updated by the other, so
+# a real release should have the secrets set.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish (blank = the one in VERSION)
+        required: false
+        type: string
+      prerelease:
+        description: Mark the release as a pre-release
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+  FLUTTER_VERSION: 3.47.7
+  GRADLE_VERSION: 9.3.1
+  GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false
+
+jobs:
+  version:
+    name: Read VERSION
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      publish: ${{ steps.read.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the version and check the tag
+        id: read
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${INPUT_VERSION:-$(tr -d ' \t\r\n' < VERSION)}"
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "VERSION must be x.y.z or x.y.z-pre: '$version'" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$version is already published; nothing to build."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  apk:
+    name: Build and publish v${{ needs.version.outputs.version }}
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      # gradlew is gitignored, so a fresh checkout has no wrapper for Flutter to
+      # call: generate it (and local.properties) before the build.
+      - name: Prepare the Android build
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
+          (cd android && gradle wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin)
+
+      # The bundled runtime is assembled on the host: it needs these tools, and
+      # a runner image without them fails halfway through the download.
+      - name: Runtime build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zstd gpgv xz-utils file
+
+      - name: Restore the runtime download cache
+        id: runtime-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-v1-
+
+      - name: Build the arm64 runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Save the runtime download cache
+        if: always() && steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
+
+      # The version lives in VERSION; pubspec only has to agree with it for the
+      # tools that read the file directly (build-apk.sh takes --build-name).
+      - name: Point pubspec at the version
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - "$VERSION_NAME" <<'PY'
+          import re, sys, pathlib
+          version = sys.argv[1]
+          path = pathlib.Path('app/pubspec.yaml')
+          text = path.read_text()
+          text, n = re.subn(r'^version: .*$', f'version: {version}+1', text, count=1, flags=re.M)
+          if n != 1:
+              sys.exit('app/pubspec.yaml has no version line')
+          path.write_text(text)
+          PY
+
+      - name: Sign with the project key when the secrets are set
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is debug-signed."
+            exit 0
+          fi
+          : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
+          : "${KEY_PASSWORD:?missing ANDROID_KEY_PASSWORD}"
+          store="$RUNNER_TEMP/release.jks"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          cat > app/android/key.properties <<EOF
+          storeFile=$store
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          umask 022
+          echo "Signed with key alias $KEY_ALIAS"
+
+      - name: Build the arm64 APK
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.version }}
+        # DSH_UPDATE_MIRROR=: the upstream mirror at dl.chimneys.ai still serves
+        # the original app's files, so a fork build must not look at it.
+        run: tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" -- --dart-define=DSH_UPDATE_MIRROR=
+
+      - name: Name the assets
+        id: assets
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          out=app/build/app/outputs/flutter-apk
+          apk="agent-error-$VERSION_NAME-arm64.apk"
+          mv "$out/app-arm64-release.apk" "$out/$apk"
+          (cd "$out" && sha256sum "$apk" > SHA256SUMS)
+          {
+            echo "apk=$apk"
+            echo "out=$out"
+          } >> "$GITHUB_OUTPUT"
+          cat "$out/SHA256SUMS"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION_NAME: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          OUT: ${{ steps.assets.outputs.out }}
+          APK: ${{ steps.assets.outputs.apk }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            echo "Agent Error $VERSION_NAME for Android (arm64, Android 8.0+)."
+            echo
+            echo "Install: download \`$APK\` and open it. Verify with \`SHA256SUMS\` if you like."
+            echo
+            echo "Changes since the previous release:"
+            echo
+            gh api "repos/$GITHUB_REPOSITORY/commits?per_page=40" \
+              --jq '.[] | "- " + (.commit.message | split("\n")[0])'
+          } > "$notes"
+          flags=()
+          case "$VERSION_NAME" in *-*) flags+=(--prerelease) ;; esac
+          [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
+          gh release create "v$VERSION_NAME" \
+            "$OUT/$APK" "$OUT/SHA256SUMS" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Agent Error $VERSION_NAME" \
+            --notes-file "$notes" \
+            ${flags[@]+"${flags[@]}"}
