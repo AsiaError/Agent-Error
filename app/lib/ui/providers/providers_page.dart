@@ -74,7 +74,8 @@ class ProvidersPage extends ConsumerWidget {
           FeatureMessage(
             icon: AppIcons.unsupported,
             title: l10n.engineProvidersUnsupported,
-            body: l10n.engineSettingsVersionRequired,
+            body: l10n.engineProvidersUnavailableBody,
+            action: (l10n.commonRetry, () => ref.invalidate(customProvidersProvider)),
           )
         else if (view.value != null)
           _CustomCard(cached: view.value, readOnly: true, onOpen: (_) {}, onAdd: () {})
@@ -97,7 +98,8 @@ class ProvidersPage extends ConsumerWidget {
           FeatureMessage(
             icon: AppIcons.unsupported,
             title: l10n.engineProvidersUnsupported,
-            body: l10n.engineSettingsVersionRequired,
+            body: l10n.engineProvidersUnavailableBody,
+            action: (l10n.commonRetry, () => ref.invalidate(customProvidersProvider)),
           )
         else
           _CustomCard(
