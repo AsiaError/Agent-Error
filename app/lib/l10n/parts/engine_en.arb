@@ -248,6 +248,7 @@
   "engineProviderNeedModel": "Add at least one model",
   "engineProviderEdit": "Edit provider",
   "engineProviderAdd": "Add provider",
+  "engineProviderCustomEndpoint": "Custom endpoint",
   "engineProviderBasicInfo": "Basic info",
   "engineProviderNameHint": "e.g. My gateway",
   "engineProviderCompatibleProtocol": "Compatible protocol",

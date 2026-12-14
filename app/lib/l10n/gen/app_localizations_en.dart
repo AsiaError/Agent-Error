@@ -9704,6 +9704,9 @@ class L10nEn extends L10n {
   String get engineProviderAdd => 'Add provider';
 
   @override
+  String get engineProviderCustomEndpoint => 'Custom endpoint';
+
+  @override
   String get engineProviderBasicInfo => 'Basic info';
 
   @override

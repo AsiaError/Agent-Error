@@ -189,10 +189,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   }
 
   Locale _resolveLocale() {
-    final locale = AppLocale.resolve(
-      ref.watch(appLanguageProvider).locale,
-      WidgetsBinding.instance.platformDispatcher.locales,
-    );
+    final locale = AppLocale.resolve(ref.watch(appLanguageProvider).locale);
     if (locale != _shown) {
       final first = _shown == null;
       _shown = locale;

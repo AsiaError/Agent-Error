@@ -17226,6 +17226,12 @@ abstract class L10n {
   /// **'添加渠道'**
   String get engineProviderAdd;
 
+  /// No description provided for @engineProviderCustomEndpoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义地址'**
+  String get engineProviderCustomEndpoint;
+
   /// No description provided for @engineProviderBasicInfo.
   ///
   /// In zh, this message translates to:

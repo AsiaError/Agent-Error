@@ -1751,6 +1751,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// The header's 语音通话 key: a call with the conversation on screen.
+  void _openSettings() {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+  }
+
   void _callFromHeader() {
     Feel.tick();
     final scope = _draftScope;
@@ -2396,9 +2400,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 ref.read(currentSessionProvider.notifier).select(null);
                               },
                         onCall: isChild ? null : _callFromHeader,
-                        onSettings: () => Navigator.of(
-                          context,
-                        ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+                        onSettings: _openSettings,
                         // The title pill opens the whole session's details (on a
                         // wide window it folds and unfolds the panel beside us).
                         onTitleTap: sessionId == null

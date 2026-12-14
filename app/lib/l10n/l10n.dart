@@ -17,20 +17,19 @@ export 'gen/app_localizations.dart';
 /// Some things are called something else on iOS: 「文件」, not 「下载」.
 bool get wordsForIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
-/// The language the app shows: what [AppLocale.resolve] picked from the
-/// user's choice and the system languages.
+/// The language the app shows: English, unless the settings name a language.
 abstract final class AppLocale {
   static const zhCN = Locale('zh', 'CN');
   static const en = Locale('en');
 
   /// Locales MaterialApp offers. zh_CN (not bare zh) keeps CJK glyphs
-  /// Chinese on non-Chinese systems (typography.dart「汉字字形」).
+  /// Chinese in the Chinese interface (typography.dart「汉字字形」).
   static const supported = [zhCN, en];
 
   static Locale _locale = en;
   static L10n _l10n = lookupL10n(en);
 
-  /// The locale in use (zh_CN until the app resolves one; tests keep it).
+  /// The locale in use (en until the app resolves one; tests keep it).
   static Locale get current => _locale;
 
   static bool get isEnglish => _locale.languageCode == 'en';
@@ -45,12 +44,9 @@ abstract final class AppLocale {
     _l10n = lookupL10n(next);
   }
 
-  /// English unless the settings name a language: the system's own language is
-  /// no longer followed.
-  static Locale resolve(Locale? chosen, List<Locale>? system) {
-    if (chosen == null) return en;
-    return chosen.languageCode == 'zh' ? zhCN : en;
-  }
+  /// The setting wins; otherwise English. The system languages are not
+  /// consulted: a Chinese phone still opens in English.
+  static Locale resolve(Locale? chosen) => chosen?.languageCode == 'zh' ? zhCN : en;
 }
 
 /// UI text for code without a BuildContext. Follows the app language.
