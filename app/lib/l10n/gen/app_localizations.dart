@@ -15930,6 +15930,24 @@ abstract class L10n {
   /// **'用 DeepSeek 账号登录'**
   String get engineAccountSignInDeepSeek;
 
+  /// No description provided for @engineAccountAiAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 账号'**
+  String get engineAccountAiAccount;
+
+  /// No description provided for @engineAccountSignInAiAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录你的 AI 账号'**
+  String get engineAccountSignInAiAccount;
+
+  /// No description provided for @engineAccountAiAccountMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'DeepSeek、ChatGPT、Claude 等。账号登录即将上线，现在请先使用 API Key。'**
+  String get engineAccountAiAccountMessage;
+
   /// No description provided for @engineAccountAutoStart.
   ///
   /// In zh, this message translates to:
@@ -41555,6 +41573,36 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'用 DeepSeek 账号登录'**
   String get shellSignInDeepSeek;
+
+  /// No description provided for @shellConnectAiAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'你的 AI 账号'**
+  String get shellConnectAiAccount;
+
+  /// No description provided for @shellConnectAiAccountMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'DeepSeek、ChatGPT、Claude 等账号登录即将上线。现在可以先添加 API Key 或其他提供商。'**
+  String get shellConnectAiAccountMessage;
+
+  /// No description provided for @shellSignInAiAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录你的 AI 账号'**
+  String get shellSignInAiAccount;
+
+  /// No description provided for @shellAiSignInTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 账号登录'**
+  String get shellAiSignInTitle;
+
+  /// No description provided for @shellAiSignInMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 DeepSeek、ChatGPT、Claude 等账号登录的功能正在开发中。在此之前，请使用 API Key 或添加其他提供商。'**
+  String get shellAiSignInMessage;
 
   /// No description provided for @shellUseApiKey.
   ///

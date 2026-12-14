@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/account_state.dart';
+import '../../state/feature_flags.dart';
 import '../../state/settings_state.dart';
 import '../chat/balance_widgets.dart' show BalanceSettingsLine;
 import '../common/app_dialog.dart';
@@ -18,6 +19,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'account_widgets.dart';
+import 'ai_sign_in_sheet.dart';
 import '../common/brief_notice.dart';
 
 /// 账号: the DeepSeek account of the on-device engine (profile, wallets, top-up,
@@ -343,8 +345,6 @@ class _SignedOutView extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final colors = DshColors.of(context);
-    final unsupported = state.phase == AccountPhase.unsupported;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -365,10 +365,10 @@ class _SignedOutView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(l10n.engineAccountDeepSeek, style: theme.textTheme.titleMedium),
+                          Text(l10n.engineAccountAiAccount, style: theme.textTheme.titleMedium),
                           const SizedBox(height: 2),
                           Text(
-                            l10n.engineAccountNoKeyNeeded,
+                            l10n.engineAccountAiAccountMessage,
                             style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ],
@@ -376,26 +376,11 @@ class _SignedOutView extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                const AccountFacts(),
                 const SizedBox(height: 16),
-                if (unsupported)
-                  Text(
-                    l10n.engineAccountUnsupported,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.warning),
-                  )
-                else ...[
-                  FilledButton(onPressed: onSignIn, child: Text(l10n.engineAccountSignInDeepSeek)),
-                  if (!state.connected) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      l10n.engineAccountAutoStart,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
-                    ),
-                  ],
-                ],
+                FilledButton(
+                  onPressed: accountSignInEnabled ? onSignIn : () => unawaited(showAiSignInComingSoon(context)),
+                  child: Text(l10n.engineAccountSignInAiAccount),
+                ),
               ],
             ),
           ),

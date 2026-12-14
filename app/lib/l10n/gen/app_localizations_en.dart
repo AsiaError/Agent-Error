@@ -9052,6 +9052,16 @@ class L10nEn extends L10n {
   String get engineAccountSignInDeepSeek => 'Sign in with DeepSeek';
 
   @override
+  String get engineAccountAiAccount => 'AI account';
+
+  @override
+  String get engineAccountSignInAiAccount => 'Sign in your AI account';
+
+  @override
+  String get engineAccountAiAccountMessage =>
+      'DeepSeek, ChatGPT, Claude and others. Sign-in is on the way — use an API key until then.';
+
+  @override
   String get engineAccountAutoStart => 'Signing in starts the engine automatically';
 
   @override
@@ -23774,6 +23784,23 @@ class L10nEn extends L10n {
 
   @override
   String get shellSignInDeepSeek => 'Sign in with DeepSeek';
+
+  @override
+  String get shellConnectAiAccount => 'Your AI account';
+
+  @override
+  String get shellConnectAiAccountMessage =>
+      'DeepSeek, ChatGPT, Claude and others are on the way. For now, add an API key or another provider.';
+
+  @override
+  String get shellSignInAiAccount => 'Sign in your AI account';
+
+  @override
+  String get shellAiSignInTitle => 'AI account sign-in';
+
+  @override
+  String get shellAiSignInMessage =>
+      'Signing in with a DeepSeek, ChatGPT, Claude or another account is on the way. Until then, use an API key or add another provider.';
 
   @override
   String get shellUseApiKey => 'Use API key';

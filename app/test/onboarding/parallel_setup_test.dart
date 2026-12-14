@@ -4,6 +4,8 @@
 // resuming after the app went away, and the remote way.
 
 import 'package:dsh_app/performance/performance_state.dart';
+import 'package:dsh_app/state/feature_flags.dart';
+import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/appearance_state.dart';
@@ -13,7 +15,6 @@ import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/slim_mode_state.dart';
 import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/onboarding/appearance_step.dart';
-import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_flow.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_scaffold.dart';
 import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
@@ -44,6 +45,8 @@ Future<void> _saveKey(WidgetTester tester) async {
 }
 
 void main() {
+  accountSignInEnabled = true;
+
   setUp(useSavedHost);
 
   group('where a launch resumes', () {
@@ -310,7 +313,7 @@ void main() {
       rig.runtime.unpack(0.5);
       await pastAppearance(tester);
 
-      await tester.tap(find.widgetWithText(FilledButton, '用 DeepSeek 账号登录'));
+      await tester.tap(find.widgetWithText(FilledButton, '登录你的 AI 账号'));
       await frames(tester);
       expect(find.text('就绪后自动打开 DeepSeek 登录'), findsOneWidget);
       // The page is the progress: no capsule under it.
@@ -332,7 +335,7 @@ void main() {
       await chooseThisPhone(tester);
       rig.runtime.unpack(0.5);
       await pastAppearance(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '用 DeepSeek 账号登录'));
+      await tester.tap(find.widgetWithText(FilledButton, '登录你的 AI 账号'));
       await frames(tester);
 
       for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
@@ -358,14 +361,14 @@ void main() {
       rig.runtime.unpack(0.5);
       await pastAppearance(tester);
 
-      await tester.tap(find.widgetWithText(FilledButton, '用 DeepSeek 账号登录'));
+      await tester.tap(find.widgetWithText(FilledButton, '登录你的 AI 账号'));
       await frames(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, '取消'));
       await frames(tester);
       expect(find.text('就绪后自动打开 DeepSeek 登录'), findsNothing);
       expect(find.widgetWithText(OutlinedButton, '使用 API Key'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, '用 DeepSeek 账号登录'));
+      await tester.tap(find.widgetWithText(FilledButton, '登录你的 AI 账号'));
       await frames(tester);
       await tester.binding.handlePopRoute();
       await frames(tester);
@@ -382,7 +385,7 @@ void main() {
       await chooseThisPhone(tester);
       rig.runtime.unpack(0.5);
       await pastAppearance(tester);
-      await tester.tap(find.widgetWithText(FilledButton, '用 DeepSeek 账号登录'));
+      await tester.tap(find.widgetWithText(FilledButton, '登录你的 AI 账号'));
       await frames(tester);
 
       rig.runtime.fail();
