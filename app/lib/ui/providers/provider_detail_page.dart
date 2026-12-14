@@ -61,6 +61,7 @@ class _Failed extends _Probe {
 class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
   _Probe? _probe;
   bool _deleting = false;
+  bool _addingModel = false;
 
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
@@ -72,6 +73,35 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
       onSave: (edited) => ref.read(providerActionsProvider).saveModel(provider, edited),
     ),
   );
+
+  Future<void> _addModel(CustomProvider provider) async {
+    final id = await showAppDialog<String>(
+      context: context,
+      builder: (_) => _ManualModelIdDialog(taken: {for (final model in provider.models) model.id}),
+    );
+    if (id == null || !mounted) return;
+    setState(() => _addingModel = true);
+    try {
+      await ref.read(providerActionsProvider).addModel(
+        provider,
+        ProviderModelSpec(
+          id: id,
+          input: const ['text', 'image'],
+          extra: const {
+            'reasoningEfforts': {'off': null, 'low': 'low', 'medium': 'medium', 'high': 'high'},
+          },
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.engineProviderSaveFailed(describeProviderError(error)))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _addingModel = false);
+    }
+  }
 
   Future<void> _test(CustomProvider provider) async {
     setState(() => _probe = const _Testing());
@@ -253,6 +283,16 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
                     },
                     onTap: canEdit ? () => _editModel(provider, model) : null,
                   ),
+                if (canEdit)
+                  ListPageRow(
+                    icon: AppIcons.add,
+                    title: l10n.engineProviderManualModel,
+                    chevron: false,
+                    trailing: _addingModel
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : null,
+                    onTap: _addingModel ? null : () => _addModel(provider),
+                  ),
                 if (provider.models.isEmpty)
                   ListPageRow(
                     icon: AppIcons.modelItem,
@@ -282,6 +322,58 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _ManualModelIdDialog extends StatefulWidget {
+  const _ManualModelIdDialog({required this.taken});
+
+  final Set<String> taken;
+
+  @override
+  State<_ManualModelIdDialog> createState() => _ManualModelIdDialogState();
+}
+
+class _ManualModelIdDialogState extends State<_ManualModelIdDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final error = modelIdError(_controller.text, widget.taken);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.engineProviderManualModel),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(hintText: l10n.engineProviderModelId, errorText: _error),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: _submit, child: Text(l10n.commonAdd)),
       ],
     );
   }

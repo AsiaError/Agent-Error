@@ -15,7 +15,9 @@ import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/settings_state.dart';
 import '../features/agent_presets_page.dart';
+import '../providers/providers_page.dart';
 import '../shell/page_frame.dart';
+import '../theme/app_icons.dart';
 import 'reply_prefs_page.dart';
 import 'settings_widgets.dart';
 
@@ -65,6 +67,17 @@ class PersonalizationPage extends ConsumerWidget {
     return AppPage.list(
       title: l10n.hubPersonalization,
       children: [
+        SettingsSection(
+          title: l10n.engineProviderTitle,
+          children: [
+            SettingsTile(
+              icon: AppIcons.providers,
+              title: l10n.engineProvidersCustom,
+              subtitle: l10n.engineProvidersCompatibleHint,
+              onTap: () => _push(context, const ProvidersPage()),
+            ),
+          ],
+        ),
         if (prefs)
           SettingsSection(
             title: l10n.hubPersonalizationAboutYou,

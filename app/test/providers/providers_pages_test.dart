@@ -9,8 +9,10 @@ import 'package:dsh_app/ui/common/page_hero.dart';
 import 'package:dsh_app/ui/common/status_chip.dart';
 import 'package:dsh_app/ui/providers/provider_detail_page.dart';
 import 'package:dsh_app/ui/providers/provider_form_page.dart';
+import 'package:dsh_app/ui/providers/provider_models_page.dart';
 import 'package:dsh_app/ui/providers/provider_widgets.dart' show Monogram;
 import 'package:dsh_app/ui/providers/providers_page.dart';
+import 'package:dsh_app/ui/settings/personalization_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -33,15 +35,19 @@ Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) a
 }
 
 void main() {
-  testWidgets('the settings hub leads with the 模型 row', (tester) async {
+  testWidgets('Profile leads to Provider and its top-right Model manager', (tester) async {
     await _pump(tester, const SettingsScreen(), providerOverrides(sampleBackend()));
-    await tester.scrollUntilVisible(find.text('模型'), 200);
+    await tester.scrollUntilVisible(find.text('个性化'), 200);
     await settle(tester);
-    // Providers sit in their own section above everything else.
-    expect(tester.getTopLeft(find.text('模型')).dy, lessThan(tester.getTopLeft(find.text('权限')).dy));
-    await tester.tap(find.text('模型'));
+    await tester.tap(find.text('个性化'));
+    await settle(tester);
+    expect(find.byType(PersonalizationPage), findsOneWidget);
+    await tester.tap(find.text('自定义渠道'));
     await settle(tester);
     expect(find.byType(ProvidersPage), findsOneWidget);
+    await tester.tap(find.text('模型'));
+    await settle(tester);
+    expect(find.byType(ProviderModelsPage), findsOneWidget);
   });
 
   group('list', () {
@@ -181,6 +187,39 @@ void main() {
       await tester.tap(find.text('测试连接'));
       await settle(tester);
       expect(find.text('连不上这个地址，检查 Base URL 和网络'), findsOneWidget);
+    });
+
+    testWidgets('adds a model ID directly to an existing provider', (tester) async {
+      final backend = sampleBackend();
+      await _pump(tester, const ProviderDetailPage(providerId: 'custom-mygw'), providerOverrides(backend));
+      await tester.ensureVisible(find.text('手动添加模型'));
+      await tester.tap(find.text('手动添加模型'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, 'new-model-id');
+      await tester.tap(find.widgetWithText(FilledButton, '添加'));
+      await settle(tester);
+
+      final update = backend.calls.lastWhere((call) => call.$1 == 'update');
+      final models = update.$2['models'] as List;
+      expect(update.$2['id'], 'custom-mygw');
+      expect(models.map((model) => (model as Map)['id']), contains('new-model-id'));
+      expect(backend.stored['CUSTOM_MYGW_API_KEY'], 'sk-gw');
+    });
+
+    testWidgets('Model manager selects a connected provider and saves its model ID', (tester) async {
+      final backend = sampleBackend();
+      await _pump(tester, const ProviderModelsPage(), providerOverrides(backend));
+      await tester.tap(find.byTooltip('手动添加模型'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'global-model-id');
+      await tester.tap(find.widgetWithText(FilledButton, '添加'));
+      await settle(tester);
+
+      final update = backend.calls.lastWhere((call) => call.$1 == 'update');
+      final models = update.$2['models'] as List;
+      expect(update.$2['id'], 'custom-mygw');
+      expect(models.map((model) => (model as Map)['id']), contains('global-model-id'));
+      expect(backend.stored['CUSTOM_MYGW_API_KEY'], 'sk-gw');
     });
 
     testWidgets('delete asks first, then removes the route and its key', (tester) async {

@@ -154,9 +154,9 @@ void main() {
       expect(title.synonym, isNull);
     });
 
-    test('renamed pages answer to their old names', () {
+    test('renamed pages answer to their old names; Model management moved out of Settings search', () {
+      expect(_ids('模型渠道'), isNot(contains(SettingsIndex.entry(SettingsPageId.models).id)));
       for (final (old, page) in [
-        ('模型渠道', SettingsPageId.models),
         ('引擎设置', SettingsPageId.engineParams),
         ('语音识别', SettingsPageId.voice),
         ('通用设置', SettingsPageId.interface),

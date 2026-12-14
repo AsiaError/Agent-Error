@@ -270,10 +270,10 @@ abstract final class SettingsIndex {
   /// Rows that aren't page entries.
   static final List<SettingSpot> rows = List.unmodifiable(_rows);
 
-  /// Every spot: the rows and each page's entry.
+  /// Every spot exposed to Settings search: the rows and visible page entries.
   static final List<SettingSpot> spots = [
     for (final p in _pages)
-      if (p.parent != null) p.entry,
+      if (p.parent != null && p.id != SettingsPageId.models) p.entry,
     ..._rows,
   ];
 

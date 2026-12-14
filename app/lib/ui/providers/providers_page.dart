@@ -33,6 +33,7 @@ import 'provider_presets.dart';
 import 'provider_widgets.dart';
 import 'subscription_page.dart';
 import 'subscription_sheet.dart';
+import 'provider_models_page.dart';
 
 class ProvidersPage extends ConsumerWidget {
   const ProvidersPage({super.key});
@@ -62,6 +63,13 @@ class ProvidersPage extends ConsumerWidget {
     final summary = _summary(ref, conn, snapshot, legacy, hasOfficial: official != null, officialReady: officialReady);
     return AppPage.list(
       title: l10n.engineProvidersTitle,
+      actions: [
+        TextButton.icon(
+          onPressed: () => _push(context, const ProviderModelsPage()),
+          icon: const Icon(AppIcons.modelItem, size: 18),
+          label: Text(l10n.engineModelTitle),
+        ),
+      ],
       subtitle: view.readOnly && (view.value != null || snapshot != null)
           ? Text(readListStatusText(view.status), maxLines: 1, overflow: TextOverflow.ellipsis)
           : summary == null
