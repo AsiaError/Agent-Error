@@ -17,7 +17,7 @@ List<double> _radarTicks(DshUiChart chart) {
   final lo = chart.min ?? (values.isEmpty ? 0.0 : math.min(0.0, values.reduce(math.min)));
   var hi = chart.max ?? (values.isEmpty ? 1.0 : math.max(lo, values.reduce(math.max)));
   // A set min at or above every value: the rings still run up from it.
-  if (chart.max == null && hi <= lo) hi = lo + math.max(lo.abs(), 1);
+  if (chart.max == null && hi <= lo) hi = _finiteAbove(lo);
   if ((chart.min != null || chart.max != null) && hi > lo) {
     return [for (var i = 0; i <= 4; i++) _mix(lo, hi, i / 4)];
   }
@@ -67,7 +67,7 @@ extension on _DshUiChartViewState {
   }
 }
 
-class _RadarGeometry {
+class _RadarGeometry implements _Disposable {
   _RadarGeometry(this.chart, Size size, _Styles styles) {
     ticks = _radarTicks(chart);
     scale = [ticks.first, ticks.last];
@@ -118,6 +118,11 @@ class _RadarGeometry {
     if (angle < 0) angle += 2 * math.pi;
     return (angle / (2 * math.pi / directions.length)).round() % directions.length;
   }
+
+  @override
+  void dispose() {
+    _disposePainters(labels);
+  }
 }
 
 class _RadarPainter extends CustomPainter {
@@ -132,11 +137,10 @@ class _RadarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final (chart, scale) = motion.at(geo.chart, geo.scale);
     final lo = scale[0];
-    final span = scale[1] - lo;
     final center = geo.center;
     final dirs = geo.directions;
     final n = dirs.length;
-    double reach(double v) => span <= 0 ? 0 : geo.radius * ((v - lo) / span).clamp(0.0, 1.05);
+    double reach(double v) => geo.radius * _fraction(v, lo, scale[1]).clamp(0.0, 1.05);
     final grid = Paint()
       ..color = styles.grid
       ..style = PaintingStyle.stroke
@@ -146,7 +150,7 @@ class _RadarPainter extends CustomPainter {
     final first = geo.ticks.first;
     final range = geo.ticks.last - first;
     for (var k = 1; k < geo.ticks.length; k++) {
-      final r = range <= 0 ? 0.0 : geo.radius * ((geo.ticks[k] - first) / range);
+      final r = range <= 0 ? 0.0 : geo.radius * _fraction(geo.ticks[k], first, geo.ticks.last);
       if (r <= 0) continue;
       final ring = Path()..moveTo(center.dx + dirs[0].dx * r, center.dy + dirs[0].dy * r);
       for (var i = 1; i < n; i++) {

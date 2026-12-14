@@ -56,7 +56,7 @@ void main() {
         case 'openBackgroundProtectionSettings':
           return opens;
         case 'backgroundSettings':
-          return {'vendor': 'vivo', 'label': 'DSH Go'};
+          return {'vendor': 'vivo', 'label': 'Agent Error'};
         default:
           return null;
       }
@@ -229,7 +229,7 @@ void main() {
     await pump(tester, os: 'ohos');
     expect(find.byType(SettingsSwitchTile), findsNWidgets(2));
     expect(toggle(tester, task).value, isFalse);
-    expect(toggle(tester, remoteAudio).value, isFalse);
+    expect(toggle(tester, remoteAudio).value, isTrue, reason: 'remote audio is on by default on HarmonyOS');
     expect(find.byKey(remoteLocation), findsNothing);
     update = (call) {
       actual = {

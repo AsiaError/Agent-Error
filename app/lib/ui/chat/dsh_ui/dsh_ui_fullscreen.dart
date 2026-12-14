@@ -16,13 +16,15 @@
 //
 // Full screen the piece grows out of where it was in the card (reduced
 // motion: there at once) onto a page of the card's own colour, a close key
-// top left. A plot can be zoomed and panned, its formulas sampled again for
+// top left, save and share keys top right (a picture of the piece as the
+// card draws it, see `dsh_ui_actions_image.dart`). A plot can be zoomed and panned, its formulas sampled again for
 // what is shown ([DshUiPlotZoom]); a long category chart scrolls sideways
 // and pinches ([DshUiChartFull]); a table scrolls both ways under a pinned
 // header row and first column ([DshUiTableFull]). What is shown is the node
 // as it was when opened: a live card's edits do not reach the open page.
 
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -33,6 +35,8 @@ import '../../common/side_insets.dart';
 import '../../shell/page_frame.dart' show GlassIconButton;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
+import '../widgets/image_actions.dart' show GallerySaveButton, shareImageFile;
+import 'dsh_ui_actions_image.dart';
 import 'dsh_ui_fullscreen_chart.dart';
 import 'dsh_ui_fullscreen_table.dart';
 import 'dsh_ui_model.dart';
@@ -64,8 +68,10 @@ class DshUiExpandable extends StatelessWidget {
 
   /// Room the key takes above [child]: a piece's first line (a chart's key
   /// and unit, a table's header) runs to its right edge, so the key never
-  /// sits on it. The chip reaches a little into the gap above.
-  static const band = 24.0;
+  /// sits on it. The whole chip is inside it: a touch only reaches what lies
+  /// inside its box, so a chip reaching into the gap above would not take a
+  /// tap on its top.
+  static const band = 28.0;
 
   @override
   Widget build(BuildContext context) {
@@ -100,9 +106,6 @@ class _ExpandKey extends StatefulWidget {
 
   static const touch = 44.0;
   static const chip = 26.0;
-
-  /// How far the chip reaches above the band (the gap above a piece is 12 or more).
-  static const lift = 6.0;
 
   @override
   State<_ExpandKey> createState() => _ExpandKeyState();
@@ -140,7 +143,6 @@ class _ExpandKeyState extends State<_ExpandKey> {
                 child: Container(
                   width: _ExpandKey.chip,
                   height: _ExpandKey.chip,
-                  transform: Matrix4.translationValues(0, -_ExpandKey.lift, 0),
                   decoration: ShapeDecoration(color: context.dshUiWell, shape: const CircleBorder()),
                   child: Icon(AppIcons.fullscreen, size: 14, color: DshColors.of(context).textTertiary),
                 ),
@@ -369,7 +371,7 @@ class _FullscreenPage extends StatefulWidget {
   State<_FullscreenPage> createState() => _FullscreenPageState();
 }
 
-class _FullscreenPageState extends State<_FullscreenPage> {
+class _FullscreenPageState extends State<_FullscreenPage> with DshUiPictureTaker {
   final _zoom = DshUiPlotZoomController();
 
   @override
@@ -377,6 +379,16 @@ class _FullscreenPageState extends State<_FullscreenPage> {
     _zoom.dispose();
     super.dispose();
   }
+
+  /// The piece as its card draws it, as wide as the page (a long chart or a
+  /// wide table as wide as it runs here), under the card's title.
+  Future<Uint8List> _picture() => takePicture(
+    DshUiPicture(
+      title: widget.title,
+      child: DshUiNodeView(node: widget.node),
+    ),
+    width: MediaQuery.sizeOf(context).width + dshUiSidewaysOverflow(context),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -403,47 +415,62 @@ class _FullscreenPageState extends State<_FullscreenPage> {
     final side = node is DshUiTable ? inset : 20 + inset;
     return AnnotatedRegion(
       value: dshSystemOverlay(theme.brightness),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Semantics(
-          scopesRoute: true,
-          explicitChildNodes: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: padding.top),
-              SizedBox(
-                height: 56,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12 + inset),
-                  child: NavigationToolbar(
-                    middleSpacing: 8,
-                    leading: GlassIconButton(
-                      icon: AppIcons.close,
-                      tooltip: l10n.commonClose,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                    middle: Semantics(
-                      namesRoute: true,
-                      header: true,
-                      label: name,
-                      child: ExcludeSemantics(
-                        child: Text(
-                          widget.title ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium,
+      // A Scaffold, so the save key's notices show on this page.
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: withPictures(
+          Semantics(
+            scopesRoute: true,
+            explicitChildNodes: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: padding.top),
+                SizedBox(
+                  height: 56,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12 + inset),
+                    child: NavigationToolbar(
+                      middleSpacing: 8,
+                      leading: GlassIconButton(
+                        icon: AppIcons.close,
+                        tooltip: l10n.commonClose,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                      middle: Semantics(
+                        namesRoute: true,
+                        header: true,
+                        label: name,
+                        child: ExcludeSemantics(
+                          child: Text(
+                            widget.title ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium,
+                          ),
                         ),
                       ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          if (node is DshUiPlot) _ResetKey(zoom: _zoom),
+                          GallerySaveButton(load: _picture, name: widget.title),
+                          GlassIconButton(
+                            icon: AppIcons.share,
+                            tooltip: l10n.viewCardShareImage,
+                            onPressed: () => unawaited(shareImageFile(context, _picture, name: widget.title)),
+                          ),
+                        ],
+                      ),
                     ),
-                    trailing: node is DshUiPlot ? _ResetKey(zoom: _zoom) : const SizedBox(width: 44),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Padding(padding: EdgeInsets.fromLTRB(side, 8, side, padding.bottom + 16), child: body),
-              ),
-            ],
+                Expanded(
+                  child: Padding(padding: EdgeInsets.fromLTRB(side, 8, side, padding.bottom + 16), child: body),
+                ),
+              ],
+            ),
           ),
         ),
       ),

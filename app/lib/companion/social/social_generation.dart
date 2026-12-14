@@ -180,8 +180,8 @@ String socialWrittenField(String text, [int? limit]) {
     final masked = _maskPhones(shown);
     if (masked != shown) shown = socialVisibleField(masked);
   }
-  // Flutter rejects unpaired UTF-16; check only the text that survived clipping.
-  if (_unpairedSurrogate.hasMatch(shown)) throw const FormatException('Unrenderable UTF-16 text');
+  // Flutter rejects unpaired UTF-16, even when the model returned valid JSON.
+  shown = shown.replaceAll(_unpairedSurrogate, '\uFFFD');
   return _writing.hasMatch(shown) ? shown : '';
 }
 

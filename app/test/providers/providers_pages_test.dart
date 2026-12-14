@@ -33,12 +33,12 @@ Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) a
 }
 
 void main() {
-  testWidgets('the settings hub has a 模型 row in AI', (tester) async {
+  testWidgets('the settings hub leads with the 模型 row', (tester) async {
     await _pump(tester, const SettingsScreen(), providerOverrides(sampleBackend()));
     await tester.scrollUntilVisible(find.text('模型'), 200);
     await settle(tester);
-    final group = find.ancestor(of: find.text('模型'), matching: find.byType(Column));
-    expect(find.descendant(of: group, matching: find.text('权限')), findsWidgets);
+    // Providers sit in their own section above everything else.
+    expect(tester.getTopLeft(find.text('模型')).dy, lessThan(tester.getTopLeft(find.text('权限')).dy));
     await tester.tap(find.text('模型'));
     await settle(tester);
     expect(find.byType(ProvidersPage), findsOneWidget);
@@ -69,6 +69,12 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('添加渠道'));
       await settle(tester);
+      // The picker offers known endpoints first; a custom one opens the form.
+      expect(find.text('Add provider'), findsOneWidget);
+      await tester.ensureVisible(find.text('Custom endpoint'));
+      await settle(tester);
+      await tester.tap(find.text('Custom endpoint'));
+      await settle(tester);
       expect(find.byType(ProviderFormPage), findsOneWidget);
     });
 
@@ -98,8 +104,14 @@ void main() {
       expect(find.text('没有连上引擎'), findsOneWidget);
       expect(find.text('DeepSeek'), findsWidgets, reason: 'the app-side DeepSeek row still shows');
 
-      await _pump(tester, const ProvidersPage(), providerOverrides(FakeProviderBackend(supported: false)));
-      expect(find.text('这台主机不支持自定义渠道'), findsOneWidget);
+      final missing = FakeProviderBackend(supported: false);
+      await _pump(tester, const ProvidersPage(), providerOverrides(missing));
+      expect(find.text('暂时读不到自定义渠道'), findsOneWidget);
+      expect(find.textContaining('0.2.1'), findsOneWidget, reason: 'an old host is only one of the causes');
+      missing.supported = true;
+      await tester.tap(find.text('重试'));
+      await tester.pumpAndSettle();
+      expect(find.text('暂时读不到自定义渠道'), findsNothing);
 
       await _pump(tester, const ProvidersPage(), providerOverrides(FakeProviderBackend(writable: false)));
       expect(tester.widget<ListPageRow>(find.widgetWithText(ListPageRow, '添加渠道')).onTap, isNull);

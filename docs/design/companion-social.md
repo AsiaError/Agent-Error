@@ -67,6 +67,7 @@
 - **限额**：来源按 IPv4 地址或 IPv6 /64 分组。各边缘节点的突发配置额度为脉搏 `120/60s`、认领 `5/60s`、投信 `20/60s`；投信滚动小时 `128 次 / 256 KiB`，同来源跨收件人和边缘节点共用；单来源单箱未确认 `8 帧 / 16 KiB`，全箱 `64 KiB`。突发限流绑定缺失或异常时放行，投信额度或信箱 DO 不可用仍拒绝。
 - **库存**：每帧自中继接收起满 7 天过期，ACK/过期释放库存，不退滚动小时额度；小时额度先预留，随后被满箱拒绝也已计数。
 - **信箱/脉搏错误**：`400/405 bad_request`、`401 bad_signature` / `stale_request`（签名接口）、`404 not_found`、`429 rate_limited`；信箱另有 `413 too_large` / `mailbox_full`（全箱）、`429 mailbox_full`（来源）、`503 internal`。
+- **投信退避**：`429 rate_limited` 的 `Retry-After` 为短时限流 60 秒，或滚动小时最早预约到期的剩余秒数（向上取整、至少 1）；`429/413 mailbox_full` 固定为 300 秒。
 - **认领错误**：`400 bad_request`、`401 unauthorized`、`403 not_starred`、`405 method_not_allowed`、`429 rate_limited`、`502 github_upstream_error`、`503 registry_unavailable` / `dna_exhausted`。公钥方法错误为 `405 bad_request`；统计为 `405 method_not_allowed` 或 `503 registry_unavailable`。
 - JSON API 错误体为 `{"error":"<code>"}`；未捕获异常为 `500 internal`。
 

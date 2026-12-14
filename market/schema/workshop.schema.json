@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://go.dshtui.com/schemas/workshop-v1.json",
-  "title": "DSH Go Workshop catalog v1",
+  "title": "Agent Error Workshop catalog v1",
   "type": "object",
   "required": ["schema", "generatedAt", "features", "entries", "withdrawn"],
   "additionalProperties": false,

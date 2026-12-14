@@ -17,7 +17,7 @@ const METHODS: Record<string, string[]> = { card: ['GET', 'PUT', 'DELETE'], mail
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-const error = (status: number, code: string) => json(status, { error: code });
+const error = (status: number, code: string, extra?: Record<string, string>) => json(status, { error: code }, extra);
 const done = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 
 function parse(bytes: Uint8Array): unknown {
@@ -63,7 +63,7 @@ export async function fishMailbox(request: Request, env: Env): Promise<Response>
 
     if (action === 'mail' && method === 'POST') {
       const client = await sha256('dsh.fish.mail.quota.v1\n' + clientKey(request));
-      if (!await burstAllowed(env.FISH_MAIL_LIMIT, client)) return error(429, 'rate_limited');
+      if (!await burstAllowed(env.FISH_MAIL_LIMIT, client)) return error(429, 'rate_limited', { 'Retry-After': '60' });
       const bytes = await readCapped(request, FRAME_LIMIT);
       if (!bytes) return error(413, 'too_large');
       if (!bytes.length) return error(400, 'bad_request');
@@ -222,9 +222,9 @@ export class BlindMailbox {
           'SELECT COUNT(*) AS frames, COALESCE(SUM(f.bytes), 0) AS bytes FROM frame_sources AS s JOIN frames AS f ON f.id = s.id WHERE s.source = ?',
           source,
         ).one();
-        if (pending.frames >= SOURCE_FRAMES || pending.bytes + body.length > SOURCE_BYTES) return error(429, 'mailbox_full');
+        if (pending.frames >= SOURCE_FRAMES || pending.bytes + body.length > SOURCE_BYTES) return error(429, 'mailbox_full', { 'Retry-After': '300' });
         const used = this.usedBytes();
-        if (used + body.length > MAILBOX_LIMIT) return error(413, 'mailbox_full');
+        if (used + body.length > MAILBOX_LIMIT) return error(413, 'mailbox_full', { 'Retry-After': '300' });
         const encoded = btoa(String.fromCharCode(...body)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         const id = crypto.randomUUID();
         sql.exec('INSERT INTO frames VALUES (?, ?, ?, ?)', id, now, encoded, body.length);

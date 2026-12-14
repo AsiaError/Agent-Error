@@ -92,6 +92,26 @@ Future<Object> _invoke(DiplomaticRunner runner, String stage, {String? recentCon
     };
 
 void main() {
+  test('reply, completion and summary replace lone surrogates in one call per step', () async {
+    final requests = <_Request>[];
+    final runner = DiplomaticRunner(
+      _script([
+        {'text': 'Tea\uD800', 'giftName': 'spoon\uDC00'},
+        {'lines': ['Wind\uD800', 'Goodbye\uDC00']},
+        {'reportForOwner': ['Home\uD800']},
+      ], requests),
+      () => 'en',
+    );
+    final reply = await _invoke(runner, 'reply') as VisitReply;
+    final completion = await _invoke(runner, 'completion') as VisitCompletion;
+    final summary = await _invoke(runner, 'summary') as VisitSummary;
+    expect(reply.line.text, 'Tea\uFFFD');
+    expect(reply.giftName, 'spoon\uFFFD');
+    expect(completion.suffix.map((line) => line.text), ['Wind\uFFFD', 'Goodbye\uFFFD']);
+    expect(summary.reportForOwner, 'Home\uFFFD');
+    expect(requests, hasLength(3));
+  });
+
   test('two local models each write two own turns and one own report', () async {
     final guestRequests = <_Request>[];
     final hostRequests = <_Request>[];

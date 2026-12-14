@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart' show Factory;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../state/chat_state.dart' show ChatState, chatProvider;
 import '../../shell/page_frame.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -16,26 +18,36 @@ import '../../web/web_view_page.dart' show RendererGone;
 import 'dsh_ui_app_document.dart';
 import 'dsh_ui_app_frame.dart';
 import 'dsh_ui_app_session.dart';
-import 'dsh_ui_scope.dart' show DshUiSend;
+import 'dsh_ui_reply.dart';
+import 'dsh_ui_scope.dart';
 import 'dsh_ui_style.dart';
 
 final _fullGestures = <Factory<OneSequenceGestureRecognizer>>{
   Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
 };
 
+/// The reply the app is in, as its card saw it when full screen opened.
+typedef DshAppReply = ({String sessionId, String messageId, DshUiState state, DshUiSend? send});
+
+/// [DshAppReply] of the scope around [context], if any.
+DshAppReply? dshAppReplyOf(BuildContext context) {
+  final scope = DshUiScope.maybeOf(context);
+  if (scope == null) return null;
+  return (sessionId: scope.sessionId, messageId: scope.messageId, state: scope.state, send: scope.onAskResend);
+}
+
 class DshAppPage extends StatefulWidget {
-  const DshAppPage({super.key, required this.session, this.send});
+  const DshAppPage({super.key, required this.session, this.reply});
 
   /// Already in full screen ([DshAppSession.beginFullscreen]); this page
   /// ends it.
   final DshAppSession session;
 
-  /// 「让 AI 修复」, when the reply could be answered as the page opened (the
-  /// chat can't move on underneath it).
-  final DshUiSend? send;
+  /// Where 「让 AI 修复」 goes, and whether it can yet.
+  final DshAppReply? reply;
 
-  static Route<void> route(DshAppSession session, {DshUiSend? send}) => MaterialPageRoute<void>(
-    builder: (_) => DshAppPage(session: session, send: send),
+  static Route<void> route(DshAppSession session, {DshAppReply? reply}) => MaterialPageRoute<void>(
+    builder: (_) => DshAppPage(session: session, reply: reply),
   );
 
   @override
@@ -48,6 +60,14 @@ class _DshAppPageState extends State<DshAppPage> {
   Widget? _web;
   WebViewController? _webFor;
 
+  /// The reply can be answered (it finished, nothing came after). The chat
+  /// under this page doesn't rebuild while covered (its consumers pause), so
+  /// for a DSH chat the page follows the reply itself: opened while it was
+  /// still being written, the fix turns on once it is done. Elsewhere (a DS
+  /// Bot, a preview) it stays as it was when the page opened.
+  late bool _canAnswer = widget.reply?.state.canAnswer ?? false;
+  ProviderSubscription<ChatState>? _chat;
+
   DshAppSession get _session => widget.session;
 
   @override
@@ -55,9 +75,17 @@ class _DshAppPageState extends State<DshAppPage> {
     super.initState();
     _session
       ..addListener(_changed)
-      ..host = (() => mounted ? context : null)
-      ..shown = true
-      ..resume();
+      ..host = (() => mounted ? context : null);
+    // Taken over while the App is away (a frame already on its way): it
+    // wakes when the App comes back ([_lifecycle]'s onShow).
+    if (switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.hidden || AppLifecycleState.paused || AppLifecycleState.detached => false,
+      _ => true,
+    }) {
+      _session
+        ..shown = true
+        ..resume();
+    }
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _session.shown = false;
@@ -75,10 +103,36 @@ class _DshAppPageState extends State<DshAppPage> {
     super.didChangeDependencies();
     final scheme = Theme.of(context).colorScheme;
     _session.setLook(DshAppLook.of(context, background: scheme.surface, well: context.dshUiWell));
+    _followReply();
+  }
+
+  void _followReply() {
+    final reply = widget.reply;
+    if (_chat != null || reply == null || reply.send == null) return;
+    final ProviderContainer container;
+    try {
+      container = ProviderScope.containerOf(context, listen: false);
+    } on StateError {
+      return;
+    }
+    final provider = chatProvider(reply.sessionId);
+    if (!container.exists(provider)) return;
+    bool canAnswer(ChatState chat) => dshUiStateFor(
+      items: chat.items,
+      messageId: reply.messageId,
+      running: chat.running,
+      pending: [for (final p in chat.pending) p.text],
+    ).canAnswer;
+    _chat = container.listen<ChatState>(provider, (_, chat) {
+      final can = canAnswer(chat);
+      if (mounted && can != _canAnswer) setState(() => _canAnswer = can);
+    });
+    _canAnswer = canAnswer(container.read(provider));
   }
 
   @override
   void dispose() {
+    _chat?.close();
     _lifecycle.dispose();
     final session = _session..removeListener(_changed);
     // This page's WebViewWidget goes in this frame: the card may show the
@@ -111,6 +165,7 @@ class _DshAppPageState extends State<DshAppPage> {
     final session = _session;
     final ready = session.phase == DshAppPhase.ready;
     final errors = session.errors;
+    final send = widget.reply?.send;
     final duration = AppMotion.of(context, AppMotion.standard);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(theme.brightness),
@@ -167,7 +222,7 @@ class _DshAppPageState extends State<DshAppPage> {
                     ? DshAppErrorPanel(
                         errors: errors,
                         busy: session.fixing,
-                        onFix: widget.send == null || session.fixed ? null : () => session.askFix(widget.send!),
+                        onFix: send == null || !_canAnswer || session.fixed ? null : () => session.askFix(send),
                       )
                     : const SizedBox(width: double.infinity),
               ),

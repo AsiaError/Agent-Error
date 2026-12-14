@@ -11,7 +11,7 @@ const replayViewerPage = r'''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GMFlHN1/1TpH6U1NLfolYNiaHoUWL6FR0eWf+24qln0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e8xXjviDvy6rniQBfIzuyjs+lrzHeV6UiAuXdX5I2Qg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <title>__DSHGO_TITLE__</title>
 <style>/* dsh-go conversation viewer (viewer.js). Shared by the landing page and the
@@ -1804,10 +1804,11 @@ const replayViewerPage = r'''<!doctype html>
       seekTo(value === Number(seek.max) ? duration : value);
     });
     allBtn.addEventListener('click', function () { showAll(); window.scrollTo(0, 0); });
-    window.addEventListener('scroll', function () {
+    function onScroll() {
       var gapPx = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
       follow = gapPx < 80;
-    }, { passive: true });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
     function onKey(ev) {
       if (ev.defaultPrevented) return;
       if (ev.target && /INPUT|TEXTAREA|BUTTON|A/.test(ev.target.tagName)) return;
@@ -1823,7 +1824,12 @@ const replayViewerPage = r'''<!doctype html>
     return {
       play: play, pause: pause, seek: seekTo, showAll: showAll,
       get time() { return now; }, get duration() { return duration; },
-      destroy: function () { pause(); document.removeEventListener('keydown', onKey); host.textContent = ''; }
+      destroy: function () {
+        pause();
+        window.removeEventListener('scroll', onScroll);
+        document.removeEventListener('keydown', onKey);
+        host.textContent = '';
+      }
     };
   }
 
@@ -1992,4 +1998,4 @@ DshgoViewer.boot();
 ''';
 
 /// What the page was built from (test/share_code/replay_viewer_sync_test.dart).
-const replayViewerSourceHash = '687832c33117e6326725c07a57a56441f98ad649b5d2175eb95741926720f9d0';
+const replayViewerSourceHash = '0cd8e665d47c7b51a809a078b82ff2de0b91218e4f26584468e1a1955053e307';

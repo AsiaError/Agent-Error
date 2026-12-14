@@ -585,8 +585,7 @@ class SocialStore {
       card.fishId,
       digest,
     ]).isNotEmpty) {
-      // A companion change may have removed the invite after this acceptance.
-      _queuePairReply(card.fishId, digest, confirmation, token: token);
+      // Keep its place before later visit frames, even if a handoff removed the invite.
       return true;
     }
     final rows = _db.select('SELECT expires,expired FROM invites WHERE digest=?', [digest]);

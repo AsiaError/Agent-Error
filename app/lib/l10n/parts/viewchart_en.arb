@@ -21,7 +21,7 @@
   "viewChartHeatSemantics": "{rows, plural, =1{1 row} other{{rows} rows}} × {columns, plural, =1{1 column} other{{columns} columns}}, highest {high}, lowest {low}",
   "viewChartSummaryPoints": "{kind}, {count, plural, =1{1 point} other{{count} points}}",
   "viewChartSummaryHeat": "Heatmap {rows}×{columns}, highest {where}={value}",
-  "viewChartUnknownKind": "Unknown chart {value}, drawn as bars; available: bar, hbar, line, area, donut, scatter, radar, gauge, heatmap",
+  "viewChartUnknownKind": "Unknown chart {value}, drawn as bars; available: bar, hbar, line, area, donut, scatter, radar, gauge, heatmap, gantt, funnel, waterfall, boxplot, candlestick",
   "viewChartRadarAxes": "A radar chart needs 3–12 axes (categories), this one has {count}; drawn as bars",
   "viewChartStackedKinds": "Only bar, hbar and area charts stack; stacked ignored",
   "viewChartSkippedPoints": "Expected an array of points, each with an x and a y; series skipped",

@@ -24,6 +24,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'provider_model_page.dart';
+import 'provider_presets.dart';
 import 'provider_widgets.dart';
 
 /// What a model added here starts as: most current models take images and
@@ -54,10 +55,13 @@ const _protocols = [
 
 /// Pops with the provider id once saved.
 class ProviderFormPage extends ConsumerStatefulWidget {
-  const ProviderFormPage({super.key, this.existing});
+  const ProviderFormPage({super.key, this.existing, this.preset});
 
   /// Null to add a new provider.
   final CustomProvider? existing;
+
+  /// A known endpoint chosen in the picker: fills the protocol and Base URL.
+  final ProviderPreset? preset;
 
   @override
   ConsumerState<ProviderFormPage> createState() => _ProviderFormPageState();
@@ -76,10 +80,10 @@ class _HeaderDraft {
 }
 
 class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldPaste<ProviderFormPage> {
-  late final _name = TextEditingController(text: widget.existing?.displayName ?? '');
-  late final _baseUrl = TextEditingController(text: widget.existing?.baseUrl ?? '');
+  late final _name = TextEditingController(text: widget.existing?.displayName ?? widget.preset?.label ?? '');
+  late final _baseUrl = TextEditingController(text: widget.existing?.baseUrl ?? widget.preset?.baseUrl ?? '');
   final _key = TextEditingController();
-  late ProviderApi _api = widget.existing?.api ?? ProviderApi.openaiCompletions;
+  late ProviderApi _api = widget.existing?.api ?? widget.preset?.api ?? ProviderApi.openaiCompletions;
   late List<ProviderModelSpec> _models = [...?widget.existing?.models];
   late final _headers = [
     for (final entry in (widget.existing?.headers ?? const <String, String>{}).entries)
@@ -455,7 +459,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         keyboardType: TextInputType.visiblePassword,
                         onChanged: (_) => _edited(_F.key),
                         decoration: InputDecoration(
-                          hintText: keyStored ? '••••••••' : 'sk-…',
+                          hintText: keyStored ? '••••••••' : (widget.preset?.keyHint ?? 'sk-…'),
                           error: _errors[_F.key] == null ? null : const SizedBox.shrink(),
                           suffixIcon: IconButton(
                             tooltip: _obscure ? l10n.engineFieldShow : l10n.commonHide,

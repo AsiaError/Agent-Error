@@ -1,7 +1,12 @@
 // ```dsh-app mini apps: routing from Markdown, the streaming card, the
 // fallbacks (interrupted, too large, no WebView), the sandboxed document and
-// navigation policy, console signals, the live-app budget, and a running card
-// on a fake WebView (reveal, height, errors and "ask AI to fix").
+// navigation policy, console signals, the live-app budget (by memory), and a
+// running card on a fake WebView (reveal, height, errors and "ask AI to fix",
+// going quiet off screen, a WebView without a console as on HarmonyOS).
+//
+// The quiet shim itself is JavaScript: here only its text and when it is
+// called. What it does to timers, frames and media is for a device (or a JS
+// engine) to show.
 
 // The platform interface is what webview_flutter itself builds on; the app
 // only depends on webview_flutter.
@@ -13,15 +18,22 @@ import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_app_document.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_app_frame.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_app_page.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_app_session.dart';
+import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_model.dart' show dshAppSummaryOf, dshUiPlainText;
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_reply.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_scope.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
+import 'package:dsh_app/ui/chat/render/html_block.dart';
 import 'package:dsh_app/ui/chat/render/markdown_body.dart';
+import 'package:dsh_app/state/chat_state.dart' show ChatState, chatProvider;
+import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
+import 'package:dsh_client/dsh_client.dart' show AssistantChatItem;
 
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter/webview_flutter.dart' show WebViewWidget;
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -29,14 +41,21 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 import '../../plugins/islands/support/fakes.dart';
 import '../support/harness.dart';
 
+/// An app no other test runs (cards remember their height per source).
+const _noConsole = '<title>没有控制台</title><main>写在这里</main>';
+
 const snake = '''<!doctype html>
 <html lang="zh"><head><title>贪吃蛇</title>
 <style>canvas{display:block;margin:0 auto}</style></head>
 <body><h1>不是标题</h1><canvas id="c" width="300" height="300"></canvas>
 <script>const c = document.getElementById("c");</script></body></html>''';
 
-/// A WebView platform whose controllers take HTML and report console lines.
+/// A WebView platform whose controllers take HTML and report console lines
+/// ([console] false: no console callback, as where a fork lacks it).
 class AppWebPlatform extends FakeWebViewPlatform {
+  AppWebPlatform({this.console = true});
+
+  final bool console;
   final apps = <AppWebController>[];
 
   @override
@@ -45,7 +64,7 @@ class AppWebPlatform extends FakeWebViewPlatform {
 
   @override
   PlatformWebViewController createPlatformWebViewController(PlatformWebViewControllerCreationParams params) {
-    final controller = AppWebController(params);
+    final controller = AppWebController(params, withConsole: console);
     apps.add(controller);
     controllers.add(controller);
     return controller;
@@ -62,7 +81,9 @@ class AppNavigationDelegate extends FakeNavigationDelegate {
 }
 
 class AppWebController extends FakeWebViewController {
-  AppWebController(super.params);
+  AppWebController(super.params, {this.withConsole = true});
+
+  final bool withConsole;
 
   final html = <String>[];
   String? baseUrl;
@@ -76,6 +97,15 @@ class AppWebController extends FakeWebViewController {
   /// A document starts in the main frame.
   void started(String url) => (delegate! as AppNavigationDelegate).onPageStarted!(url);
 
+  /// The document finished loading.
+  void finished() => delegate!.onPageFinished!(baseUrl!);
+
+  /// What the page was told about being hidden, in order.
+  List<bool> get quiet => [
+    for (final s in scripts)
+      if (s.startsWith('window.__dshApp')) s.contains('quiet(true)'),
+  ];
+
   @override
   Future<void> loadHtmlString(String html, {String? baseUrl}) async {
     this.html.add(html);
@@ -83,8 +113,10 @@ class AppWebController extends FakeWebViewController {
   }
 
   @override
-  Future<void> setOnConsoleMessage(void Function(JavaScriptConsoleMessage consoleMessage) onConsoleMessage) async =>
-      console = onConsoleMessage;
+  Future<void> setOnConsoleMessage(void Function(JavaScriptConsoleMessage consoleMessage) onConsoleMessage) async {
+    if (!withConsole) throw UnimplementedError('setOnConsoleMessage');
+    console = onConsoleMessage;
+  }
 
   @override
   Future<void> enableZoom(bool enabled) async {}
@@ -101,11 +133,12 @@ class AppWebController extends FakeWebViewController {
   void error(String message) => console!(JavaScriptConsoleMessage(level: JavaScriptLogLevel.error, message: message));
 }
 
-Widget page(Widget child, {Brightness brightness = Brightness.light}) => testApp(
+Widget page(Widget child, {Brightness brightness = Brightness.light, List<Override> overrides = const []}) => testApp(
   Scaffold(
     body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 56, 16, 40), child: child),
   ),
   brightness: brightness,
+  overrides: overrides,
 );
 
 /// A frame to start what changed, then time for it to finish.
@@ -176,6 +209,31 @@ void main() {
       expect('name="viewport"'.allMatches(fragment), hasLength(1));
     });
 
+    test('the quiet shim: before the app, on the browser\'s own functions, told hidden or shown', () {
+      const look = DshAppLook(dark: false, vars: {});
+      final doc = dshAppDocument(snake, look: look, nonce: 'n');
+      final shim = doc.indexOf('__dshApp');
+      expect(shim, greaterThan(doc.indexOf('Content-Security-Policy')));
+      expect(shim, lessThan(doc.indexOf('<html lang="zh">')));
+      // The reporter keeps the browser's frames for itself, taken before the shim wraps them.
+      expect(doc.indexOf('raf=requestAnimationFrame.bind(window)'), lessThan(doc.indexOf('W.requestAnimationFrame=')));
+      for (final wrapped in [
+        'W.setTimeout=',
+        'W.setInterval=',
+        'W.clearTimeout=W.clearInterval=',
+        'W.cancelAnimationFrame=',
+      ]) {
+        expect(doc, contains(wrapped));
+      }
+      expect(doc, contains('defineProperty(D,"hidden"'));
+      expect(doc, contains('defineProperty(D,"visibilityState"'));
+      expect(doc, contains('"visibilitychange"'));
+      expect(doc, contains('var Q=false,'));
+      expect(dshAppDocument(snake, look: look, nonce: 'n', hidden: true), contains('var Q=true,'));
+      expect(dshAppQuietScript(true), 'window.__dshApp&&window.__dshApp.quiet(true);');
+      expect(dshAppQuietScript(false), 'window.__dshApp&&window.__dshApp.quiet(false);');
+    });
+
     test('nothing the model wrote comes before the policy', () {
       const look = DshAppLook(dark: false, vars: {});
       const sneaky = '<!--><script>window.x=1</script>--><!doctype html><p>hi</p>';
@@ -205,6 +263,35 @@ void main() {
       expect(clock.elapsedMilliseconds, lessThan(1000));
     });
 
+    test('copied text: an app is its title line, in a quote too; an unclosed title is no title', () {
+      final untitled = dshAppSummaryOf('<p>x</p>');
+      expect(dshAppSummaryOf('<title>番茄钟</title><p>x</p>'), contains('番茄钟'));
+      expect(dshAppSummaryOf('<title>Demo\n<p>${'很长的正文' * 50}</p>'), untitled);
+      const quoted =
+          '> 看这个：\n'
+          '> ```dsh-app\n'
+          '> <title>番茄钟</title>\n'
+          '>\n'
+          '> <main>25:00</main>\n'
+          '> ```\n'
+          '> 好用吗？\n'
+          '\n'
+          '正文';
+      expect(dshUiPlainText(quoted).split('\n'), [
+        '> 看这个：',
+        '> ${dshAppSummaryOf('<title>番茄钟</title>\n\n<main>25:00</main>')}',
+        '> 好用吗？',
+        '',
+        '正文',
+      ]);
+      // Nested, and a quote that ends before the fence closes.
+      expect(
+        dshUiPlainText('> > ```dsh-app\n> > <title>A</title>\n> > ```'),
+        '> > ${dshAppSummaryOf('<title>A</title>')}',
+      );
+      expect(dshUiPlainText('> ```dsh-app\n> <title>B</title>\n后文'), '> ${dshAppSummaryOf('<title>B</title>')}\n后文');
+    });
+
     test('console signals: only this load counts', () {
       expect(dshAppSignal('hello', 'abc'), isNull);
       expect((dshAppSignal('\u2063dshapp:abc:h:312', 'abc')! as DshAppHeight).height, 312);
@@ -223,7 +310,12 @@ void main() {
       String at(String path) => origin.replace(path: path).toString();
       expect(dshAppNavigation(origin, origin.toString()), DshAppNavigation.stay);
       expect(dshAppNavigation(origin, '$origin#top'), DshAppNavigation.stay);
-      expect(dshAppNavigation(origin, 'about:blank'), DshAppNavigation.stay);
+      // A main-frame load other than the app's own address would replace it
+      // (Android and HarmonyOS load an allowed one again by URL).
+      expect(dshAppNavigation(origin, 'about:blank'), DshAppNavigation.block);
+      expect(dshAppNavigation(origin, 'about:srcdoc'), DshAppNavigation.block);
+      expect(dshAppNavigation(origin, '$origin?page=2'), DshAppNavigation.block);
+      expect(dshAppNavigation(origin, 'about:blank', isMainFrame: false), DshAppNavigation.stay);
       expect(dshAppNavigation(origin, at('/page2.html')), DshAppNavigation.block);
       expect(dshAppNavigation(origin, 'https://example.com/a'), DshAppNavigation.external);
       // Only public https: no plain http, nothing on this phone or the LAN.
@@ -245,6 +337,10 @@ void main() {
         expect(dshAppNavigation(origin, 'https://$host/'), DshAppNavigation.block, reason: host);
       }
       expect(dshAppNavigation(origin, 'https://8.8.8.8/'), DshAppNavigation.external);
+      // A root dot changes nothing: `localhost.` is localhost.
+      expect(dshAppNavigation(origin, 'https://localhost./'), DshAppNavigation.block);
+      expect(dshAppNavigation(origin, 'https://printer.local./'), DshAppNavigation.block);
+      expect(dshAppNavigation(origin, 'https://example.com./'), DshAppNavigation.external);
       expect(dshAppNavigation(origin, 'https://user:pw@example.com/'), DshAppNavigation.block);
       expect(dshAppNavigation(origin, 'intent://scan#Intent;scheme=zxing;end'), DshAppNavigation.block);
       expect(dshAppNavigation(origin, 'javascript:alert(1)'), DshAppNavigation.block);
@@ -297,10 +393,49 @@ void main() {
       expect(told, 1);
       expect(c.released, isTrue);
     });
+
+    test('by memory: the islands\' classes; nothing starts until the phone answers', () async {
+      const gb = 1 << 30;
+      Future<DshAppBudget> sized(IslandDevice device) async {
+        final budget = DshAppBudget.forDevice(FakeIslandPlatform(deviceInfo: device));
+        expect(budget.ready, isFalse);
+        expect(budget.max, 1);
+        await Future<void>.delayed(Duration.zero);
+        expect(budget.ready, isTrue);
+        return budget;
+      }
+
+      expect((await sized(const IslandDevice(totalMem: 0))).max, 1);
+      expect((await sized(const IslandDevice(totalMem: 4 * gb))).max, 1);
+      expect((await sized(IslandDevice(totalMem: (5.6 * gb).round()))).max, 2, reason: 'a "6 GB" phone');
+      expect((await sized(IslandDevice(totalMem: (11.2 * gb).round()))).max, 3);
+      expect((await sized(const IslandDevice(totalMem: 16 * gb, lowRam: true))).max, 1);
+    });
+
+    test('memory running low: apps off screen close, on screen and full screen stay', () async {
+      final islands = FakeIslandPlatform(deviceInfo: const IslandDevice(totalMem: 16 << 30));
+      final budget = DshAppBudget.forDevice(islands);
+      await Future<void>.delayed(Duration.zero);
+      final evicted = <String>[];
+      final off = budget.request(onEvict: () => evicted.add('off'))!..visible = false;
+      budget.request(onEvict: () => evicted.add('on'))!.visible = true;
+      budget.request(onEvict: () => evicted.add('full'))!
+        ..visible = false
+        ..pinned = true;
+      islands.emit(const IslandTrimMemory(5));
+      await Future<void>.delayed(Duration.zero);
+      expect(evicted, isEmpty);
+      islands.emit(const IslandTrimMemory(15));
+      await Future<void>.delayed(Duration.zero);
+      expect(evicted, ['off']);
+      expect(off.released, isTrue);
+      expect(budget.liveCount, 2);
+      budget.dispose();
+    });
   });
 
   group('cards', () {
-    testWidgets('Markdown: dsh-app runs as an app, html stays code', (tester) async {
+    testWidgets('Markdown: dsh-app runs as an app; without a WebView html stays plain code', (tester) async {
       debugDshAppWebView = false;
       await tester.pumpWidget(
         page(const MarkdownBody(text: '前言\n\n```dsh-app\n<title>计时器</title>\n<p>hi</p>\n```\n', selectable: false)),
@@ -312,6 +447,21 @@ void main() {
       await tester.pump();
       expect(find.byType(DshUiAppBlock), findsNothing);
       expect(find.byType(CodeBlock), findsOneWidget);
+      expect(find.text('预览'), findsNothing);
+    });
+
+    testWidgets('html: a fragment is code with 预览, and only once written', (tester) async {
+      debugDshAppWebView = true;
+      await tester.pumpWidget(page(const HtmlFenceBlock(code: '<button>好</button>', closed: false)));
+      await tester.pump();
+      expect(find.byType(CodeBlock), findsOneWidget);
+      expect(find.text('预览'), findsNothing);
+      await tester.pumpWidget(page(const HtmlFenceBlock(code: '<button>好</button>', closed: true)));
+      await tester.pump();
+      expect(find.byType(CodeBlock), findsOneWidget);
+      expect(find.text('预览'), findsOneWidget);
+      expect(isHtmlPage('<button>好</button>'), isFalse);
+      expect(isHtmlPage(snake), isTrue);
     });
 
     testWidgets('streaming: the name, lines written, a skeleton, no code', (tester) async {
@@ -429,6 +579,85 @@ void main() {
         await settle(tester);
         expect(app.html, hasLength(2));
         expect(find.text('2 个错误'), findsNothing);
+      });
+
+      testWidgets('html: a whole page runs once written; code and back drop and remake the WebView', (tester) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(page(scoped(HtmlFenceBlock(code: snake, closed: false))));
+        await tester.pump();
+        expect(find.byType(CodeBlock), findsOneWidget);
+        expect(web.apps, isEmpty);
+
+        // Written in full: the page takes the code's place and runs.
+        await tester.pumpWidget(page(scoped(const HtmlFenceBlock(code: snake, closed: true))));
+        await settle(tester);
+        expect(find.byType(CodeBlock), findsNothing);
+        expect(find.text('贪吃蛇'), findsOneWidget);
+        expect(web.apps, hasLength(1));
+        expect(find.byKey(fakeWebViewKey), findsOneWidget);
+
+        // 源码 shows the code in place, and the WebView is gone at once.
+        await tester.tap(find.byTooltip('源码'));
+        await tester.pump();
+        expect(find.byKey(fakeWebViewKey), findsNothing);
+        await settle(tester);
+        expect(find.byType(CodeBlock), findsOneWidget);
+        await tester.tap(find.text('预览'));
+        await settle(tester);
+        expect(find.byType(CodeBlock), findsNothing);
+        expect(web.apps, hasLength(2));
+      });
+
+      testWidgets('a card the list is dragged past waits; it starts once the list settles', (tester) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(
+          page(
+            scoped(
+              const Column(
+                children: [
+                  SizedBox(height: 2400),
+                  DshUiAppBlock(source: snake),
+                  SizedBox(height: 1200),
+                ],
+              ),
+            ),
+          ),
+        );
+        await settle(tester);
+        expect(web.apps, isEmpty);
+
+        // A finger still on the list brings the card into view: nothing starts.
+        final gesture = await tester.startGesture(const Offset(200, 600));
+        for (var i = 0; i < 12; i++) {
+          await gesture.moveBy(const Offset(0, -150));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(tester.getTopLeft(find.byType(DshUiAppBlock)).dy, lessThan(844));
+        expect(web.apps, isEmpty);
+
+        // Let go and come to rest: now it runs.
+        await gesture.up();
+        await tester.pumpAndSettle(const Duration(milliseconds: 16));
+        await tester.pump();
+        expect(web.apps, hasLength(1));
+      });
+
+      testWidgets('html: asking AI to fix asks for the whole HTML', (tester) async {
+        usePhoneView(tester);
+        final sent = <String>[];
+        await tester.pumpWidget(page(scoped(const HtmlFenceBlock(code: snake, closed: true), sent: sent)));
+        await settle(tester);
+        web.apps.single
+          ..say('p', 1)
+          ..say('e', 'boom');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('1 个错误'));
+        await settle(tester);
+        await tester.tap(find.text('让 AI 修复'));
+        await settle(tester);
+        expect(sent.single, contains('网页「贪吃蛇」'));
+        expect(sent.single, contains('完整的 HTML'));
+        expect(sent.single, isNot(contains('dsh-app')));
       });
 
       testWidgets('no fix while the reply can’t be answered', (tester) async {
@@ -592,6 +821,47 @@ void main() {
         expect(web.apps, hasLength(1));
       });
 
+      testWidgets('full screen opened mid-reply: the fix turns on once the reply is done', (tester) async {
+        usePhoneView(tester);
+        ChatState chat({required bool running}) => ChatState(
+          loading: false,
+          running: running,
+          items: [AssistantChatItem(id: 'a1', seq: 1, text: '```dsh-app', reasoning: '')],
+        );
+        final controller = FakeChatController('s1', chat(running: true));
+        final sent = <String>[];
+        await tester.pumpWidget(
+          page(
+            scoped(
+              const DshUiAppBlock(source: snake),
+              sent: sent,
+              state: DshUiState.running,
+            ),
+            overrides: [chatProvider.overrideWith2((_) => controller)],
+          ),
+        );
+        ProviderScope.containerOf(tester.element(find.byType(DshUiAppBlock))).read(chatProvider('s1'));
+        await tester.pump();
+        await tester.pump();
+        web.apps.single
+          ..say('p', 1)
+          ..say('e', 'boom');
+        await settle(tester);
+        await tester.tap(find.byTooltip('全屏'));
+        await settle(tester);
+        await settle(tester);
+        await tester.tap(find.text('1 个错误'));
+        await settle(tester);
+        expect(find.text('boom'), findsOneWidget);
+        expect(find.text('让 AI 修复'), findsNothing);
+        controller.emit(chat(running: false));
+        await settle(tester);
+        await tester.tap(find.text('让 AI 修复'));
+        await settle(tester);
+        expect(sent, hasLength(1));
+        expect(sent.single, contains('- boom'));
+      });
+
       testWidgets('a theme change restyles the page in place', (tester) async {
         usePhoneView(tester);
         await tester.pumpWidget(page(scoped(const DshUiAppBlock(source: snake))));
@@ -605,6 +875,150 @@ void main() {
         await settle(tester);
         expect(app.html, hasLength(1));
         expect(app.scripts.last, contains('color-scheme:dark'));
+      });
+
+      testWidgets('off screen the page goes quiet; back on screen it wakes; a new document starts so', (tester) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(
+          page(
+            scoped(
+              const Column(
+                children: [
+                  DshUiAppBlock(source: snake),
+                  SizedBox(height: 1500),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        final app = web.apps.single..say('p', 1);
+        await settle(tester);
+        expect(app.quiet, isEmpty);
+        final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+        position.jumpTo(1200);
+        await settle(tester);
+        expect(app.quiet, [true]);
+        // Reloaded while hidden: the document itself starts quiet.
+        app.finished();
+        expect(app.quiet, [true, true]);
+        position.jumpTo(0);
+        await settle(tester);
+        expect(app.quiet, [true, true, false]);
+        await tester.tap(find.byTooltip('重新运行'));
+        await settle(tester);
+        expect(app.html.last, contains('var Q=false,'));
+      });
+
+      testWidgets('the App in the background: quiet at once, without a frame; back, awake once', (tester) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(page(scoped(const DshUiAppBlock(source: snake))));
+        await tester.pump();
+        await tester.pump();
+        final app = web.apps.single..say('p', 1);
+        await settle(tester);
+        expect(app.quiet, isEmpty);
+        // No frame is pumped in between: in the background none would come.
+        for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        expect(app.quiet, [true]);
+        for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        expect(app.quiet, [true, false]);
+        await settle(tester);
+        expect(app.quiet, [true, false]);
+      });
+
+      testWidgets('backgrounded between the full-screen tap and the page: paused, then woken by the page', (
+        tester,
+      ) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(page(scoped(const DshUiAppBlock(source: snake))));
+        await tester.pump();
+        await tester.pump();
+        final app = web.apps.single..say('p', 1);
+        await settle(tester);
+        await tester.tap(find.byTooltip('全屏'));
+        // The page takes over after the next frame; none comes in the background.
+        for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        expect(app.quiet, [true]);
+        for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        expect(app.quiet, [true]);
+        await settle(tester);
+        await settle(tester);
+        expect(find.byType(DshAppPage), findsOneWidget);
+        expect(app.quiet, [true, false]);
+      });
+
+      testWidgets('under another page the app goes quiet', (tester) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(page(scoped(const DshUiAppBlock(source: snake))));
+        await tester.pump();
+        await tester.pump();
+        final app = web.apps.single..say('p', 1);
+        await settle(tester);
+        unawaited(
+          Navigator.of(tester.element(find.byType(DshUiAppBlock)))
+              .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('别的页')))),
+        );
+        await settle(tester);
+        await settle(tester);
+        expect(app.quiet, [true]);
+        Navigator.of(tester.element(find.text('别的页'))).pop();
+        await settle(tester);
+        await settle(tester);
+        expect(app.quiet, [true, false]);
+      });
+
+      testWidgets('no console (a WebView fork without it): revealed after load, the cap\'s height, scrolls inside', (
+        tester,
+      ) async {
+        WebViewPlatform.instance = web = AppWebPlatform(console: false);
+        usePhoneView(tester);
+        await tester.pumpWidget(page(scoped(const DshUiAppBlock(source: _noConsole))));
+        await tester.pump();
+        await tester.pump();
+        final app = web.apps.single;
+        expect(app.console, isNull);
+        expect(app.html.single, contains('Content-Security-Policy'));
+        expect(find.byType(DshAppGhost), findsOneWidget);
+        app.finished();
+        await tester.pump(DshAppTiming.revealAfterLoad);
+        await settle(tester);
+        expect(find.byType(DshAppGhost), findsNothing);
+        expect(tester.getSize(find.byKey(fakeWebViewKey)).height, DshAppLimits.maxHeight);
+        expect(
+          tester.widget<WebViewWidget>(find.byType(WebViewWidget)).platform.params.gestureRecognizers.any((f) {
+            final recognizer = f.constructor();
+            recognizer.dispose();
+            return recognizer is VerticalDragGestureRecognizer;
+          }),
+          isTrue,
+        );
+        expect(find.textContaining('个错误'), findsNothing);
+      });
+
+      testWidgets('waits for the phone\'s size, then starts by itself', (tester) async {
+        final islands = _SlowIslands();
+        DshAppBudget.instance = DshAppBudget.forDevice(islands);
+        usePhoneView(tester);
+        await tester.pumpWidget(page(scoped(const DshUiAppBlock(source: snake))));
+        await tester.pump();
+        await tester.pump();
+        expect(web.apps, isEmpty);
+        expect(find.byType(DshAppGhost), findsOneWidget);
+        expect(find.text('点按运行'), findsNothing);
+        islands.answer.complete(const IslandDevice(totalMem: 8 << 30));
+        await settle(tester);
+        expect(web.apps, hasLength(1));
+        expect(DshAppBudget.instance.max, 2);
       });
 
       testWidgets('at most two run; the third waits for a tap and takes the oldest place', (tester) async {
@@ -636,4 +1050,12 @@ void main() {
       });
     });
   });
+}
+
+/// A phone that answers when the test says.
+class _SlowIslands extends FakeIslandPlatform {
+  final answer = Completer<IslandDevice>();
+
+  @override
+  Future<IslandDevice> device() => answer.future;
 }

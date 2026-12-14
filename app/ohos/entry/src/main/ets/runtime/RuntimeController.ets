@@ -8,7 +8,8 @@ import preferences from '@ohos.data.preferences';
 import type { HostState, HostEvent, HostOptions, HostLifecycleSnapshot } from 'libdsh_host.so';
 import { loadNativeHost, peekNativeHost, nativeHostState, nativeHostTouched, configureNativeRecovery, NativeRecoveryGate } from './NativeHost';
 import { RuntimeChannelError, RuntimeManifest, RuntimeFile, RuntimeInstaller, RuntimeLogs, RuntimeLogEntry,
-  InstallProgress, validateEnvironment, validateStartOptions, resolveNativeLibraryDir } from './RuntimeCore';
+  InstallProgress, validateEnvironment, validateStartOptions, resolveNativeLibraryDir,
+  migrateLegacyProfilePatch, findThirdPartyBundles, disableThirdPartyBundlesInManifest } from './RuntimeCore';
 import { OhosRuntimeStorage } from './OhosRuntimeStorage';
 import { RuntimeRecovery } from './RuntimeRecovery';
 import { OhosRecoveryStorage } from './OhosRecoveryStorage';
@@ -117,6 +118,7 @@ export class RuntimeController {
   private runningSince: number | null = null;
   private markedHealthy: boolean = false;
   private runMode: string = 'normal';
+  private lkgStorage: OhosLastKnownGoodStorage;
   private lastGood: RuntimeLastKnownGood;
   private bootProfile: LkgBoot | null = null;
   private pinnedProfile: boolean = false;
@@ -161,7 +163,8 @@ export class RuntimeController {
   constructor(context: common.Context) {
     this.context = context;
     this.recovery = new RuntimeRecovery(new OhosRecoveryStorage(context), context.filesDir);
-    this.lastGood = new RuntimeLastKnownGood(new OhosLastKnownGoodStorage(context));
+    this.lkgStorage = new OhosLastKnownGoodStorage(context);
+    this.lastGood = new RuntimeLastKnownGood(this.lkgStorage);
     this.persistedLogs = PersistedRuntimeLog.get(context.filesDir);
     this.lifecycle = new RuntimeLifecycle(new OhosLifecycleTransport(),
       (): string => backgroundComputePermission(context.applicationInfo.accessTokenId),
@@ -673,6 +676,38 @@ export class RuntimeController {
     } finally { this.pending = null; this.startPolling(); this.emitStatus(); }
   }
 
+  async thirdPartyPlugins(): Promise<string[]> {
+    const manifestPath = this.paths.dshHome + '/profiles/web/package.json';
+    try {
+      if (!await this.storage.exists(manifestPath)) return [];
+      return findThirdPartyBundles(await this.storage.readText(manifestPath));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async disableThirdPartyPlugins(): Promise<string[]> {
+    if (this.pending !== null) throw new RuntimeChannelError('ohos_lkg_busy', '运行时操作尚未完成。');
+    if (this.resetRequested || this.recovery.status().resetPending) {
+      throw new RuntimeChannelError('ohos_restart_required', '重置尚未完成，请重新打开应用。');
+    }
+    this.pending = 'restore'; this.startPolling();
+    try {
+      await this.initialize(); this.assertLkgStopped(); await this.lkgPin;
+      if (this.lkgRecovering || this.lastGood.blocked()) {
+        throw new RuntimeChannelError('ohos_lkg_pending', '配置恢复尚未完成，请先完成恢复。');
+      }
+      await this.lkgStorage.assertUnlocked();
+      const manifestPath = this.paths.dshHome + '/profiles/web/package.json';
+      if (!await this.storage.exists(manifestPath)) return [];
+      const result = disableThirdPartyBundlesInManifest(await this.storage.readText(manifestPath));
+      if (!result.changed) return [];
+      await this.storage.writeTextAtomic(manifestPath, result.text);
+      this.logNote('[dsh-app] disabled third-party plugin(s) for recovery: ' + result.disabled.join(', '));
+      return result.disabled;
+    } finally { this.pending = null; this.startPolling(); this.emitStatus(); }
+  }
+
   async install(dropKept: boolean): Promise<void> {
     if (dropKept) throw new RuntimeChannelError('ohos_unsupported', '鸿蒙尚不支持丢弃已暂存的保留项，请先完成恢复。');
     if (this.pending !== null) throw new RuntimeChannelError('install_busy', '运行时正在安装或启动。');
@@ -751,6 +786,7 @@ export class RuntimeController {
       this.traceStart('native host loaded');
       this.bootProfile = null; this.pinnedProfile = false; this.runningSince = null; this.markedHealthy = false;
       if (selectedMode === 'normal') {
+        await this.migrateProfilePatches(dshHome);
         try { this.bootProfile = await this.lastGood.captureBoot(); }
         catch (_) { this.logNote('本次启动配置无法建立可靠恢复快照；正常启动仍将继续。'); }
       }
@@ -776,6 +812,26 @@ export class RuntimeController {
       throw error as Error;
     } finally {
       this.pending = null; this.collect(); this.emitStatus();
+    }
+  }
+
+  private async migrateProfilePatches(dshHome: string): Promise<void> {
+    const targets: string[] = [dshHome + '/profiles/web/cordis.patch.yml', dshHome + '/cordis.patch.yml'];
+    const removed: string[] = [];
+    for (const target of targets) {
+      try {
+        if (!await this.storage.exists(target)) continue;
+        const before = await this.storage.readText(target);
+        const migrated = migrateLegacyProfilePatch(before);
+        if (!migrated.changed) continue;
+        await this.storage.writeTextAtomic(target, migrated.text);
+        for (const key of migrated.removed) removed.push(key);
+      } catch (_) {
+        // Leave startup to DSH rather than aborting if a patch file is unreadable or symlinked.
+      }
+    }
+    if (removed.length > 0) {
+      this.logNote('[dsh-app] migrated deprecated DSH 0.3 config key(s): ' + removed.join(', '));
     }
   }
 
@@ -945,29 +1001,18 @@ export class RuntimeController {
       '- 手机文件通过 App 的系统选择器导入或导出；不能遍历其他应用的数据。\n' +
       '- App 使用 Flutter 原生界面；不要把修改 Harness 网页当作修改 App 界面。\n';
     if (visual) text += '\n## 可视化回复（dsh-ui）\n\n' +
-      '- 这个 App 能把带 ```dsh-ui 标记的代码块画成原生的图表和卡片。只在比文字更清楚时用：比较数值或看趋势用 chart，几个关键数字用 metric，方案对比用 compare，步骤和进度用 steps，需要用户点选时用 options 或 confirm。闲聊、单个数字、普通列表都不用。\n' +
-      '- 先用一两句话给出结论，再放视图。同一份数据不要用文字、表格、图表各写一遍。一条回复最多两个视图。\n' +
-      '- 必须写成围栏代码块：第一行单独写 ```dsh-ui，下一行开始是 JSON，最后一行单独写 ```。直接把 JSON 裸着写进正文是纯文本，画不出来。\n' +
-      '- 围栏里只放一个 JSON 对象，不写注释和尾逗号，不超过 4 KB。数据必须真实；示例或估算的数字在 caption 里说明。\n' +
-      '- 组件：stack / row {children}；text {text}；metric {label, value, tone?: good|warn|bad, caption?}；chart {kind: bar|hbar|line|area|donut, categories, series: [{name?, values}], unit?, caption?}（values 与 categories 一一对应，最多 6 组、每组 60 个点；donut 只放一组）；compare {items: [{title, badge?, rows: [[名称, 值]]}]}（2–4 项）；steps {items: [{label, status: done|current|todo|failed, detail?}]}；callout {text, tone?: info|good|warn|bad}；options {id, options: [{label, description?}], multi?, freetext?}（最多 8 个）；confirm {id, confirmLabel?, cancelLabel?}。根节点可以带 title。\n' +
-      '- chart 还可以：stacked: true（bar/hbar/area 堆叠，提示里给合计）；bar 里某组写 "kind":"line" 画成线、"axis":"right" 用右轴（配 unitRight）。kind: scatter {series: [{name?, points: [[x, y] 或 [x, y, size]]}], xLabel?, yLabel?, xUnit?, unit?, trend?}（最多 6 组、共 300 点，带 size 即气泡图）；radar {categories（3–12 个维度）, series（≤4 组）, max?}；gauge {value, min?, max?, unit?, label?, target?, bands?: [{to, tone: good|warn|bad|info}]}；heatmap {x: [列名], y: [行名], values: [[每行的数]], unit?}（null 为空格，最多 400 格，一年的日历 7×53 放得下）。\n' +
-      '- options 想允许「选项以外」的回答时加 `freetext: true`（也可以写成一句提示词，如 `freetext: "自己写一个"`）：选项下面会出现输入框，用户填的内容会以「其他：…」跟选择一起回传。\n' +
+      '- 这个 App 能把 ```dsh-ui 围栏里的 JSON 画成原生卡片。只在比文字更清楚时用：比较数值、看趋势或占比、几个关键数字、方案对比、步骤进度、要用户点选；闲聊、单个数字、普通列表都不用。\n' +
+      '- 写法：第一行单独写 ```dsh-ui，下一行起是 JSON，最后一行单独写 ```。直接写在正文里的 JSON 画不出来。\n' +
+      '- 先用一两句话给结论，再放卡片；一条回复最多两张，同一份数据不要文字、表格、图表各写一遍。\n' +
+      '- 围栏里只放一个 JSON 对象，不写注释和尾逗号，不超过 4 KB（交互卡 8 KB）。数据必须真实，估算或示例在 caption 里说明。\n' +
+      '- 根节点用 stack，先写 type、title（交互卡还有 v、data、calc），最后写 children：卡片边写边出。\n' +
+      '- 常用组件：stack / row {children}；text {text}；metric {label, value, tone?: good|warn|bad, caption?}；chart {kind: bar|hbar|line|area|donut, categories, series: [{name?, values}], unit?, caption?}（values 与 categories 等长）；compare {items: [{title, badge?, rows: [[名称, 值]]}]}（2–4 项）；steps {items: [{label, status: done|current|todo|failed}]}；callout {text, tone?: info|good|warn|bad}；options {id, options: [{label, description?}], multi?, freetext?}（≤8 项）；confirm {id, confirmLabel?, cancelLabel?}。\n' +
       '- 例：\n' +
       '```dsh-ui\n' +
-      '{"type":"stack","title":"近 6 个月支出","children":[{"type":"metric","label":"月均","value":"¥4,180"},{"type":"chart","kind":"bar","categories":["5月","6月"],"series":[{"values":[3800,4100]}],"unit":"元"}]}\n' +
+      '{"type":"stack","title":"近 4 个月支出","children":[{"type":"metric","label":"月均","value":"¥4,180"},{"type":"chart","kind":"bar","categories":["5月","6月","7月","8月"],"series":[{"values":[3800,4100,4520,4300]}],"unit":"元"}]}\n' +
       '```\n' +
-      '- 交互卡：要让用户自己调参数看结果（计算器、函数、物理演示）、做练习或填表时，根节点写 "v":2，可带 data（初始值）和 calc（派生值，按顺序算，后面的能用前面的）。用户在手机上拖动、点选后卡片当场重算，不会发消息给你，翻回历史也还能用。交互卡不超过 8 KB。\n' +
-      '- 交互卡多出的组件：slider {label, bind, min, max, step, prefix?, unit?}（(max-min)/step 要是 1–1000 的整数）；stepper / number {label, bind, min?, max?, step?, unit?}；segmented / select / chips {label, bind, options: [{label, value}]}（chips 写 multi: true 可多选）；toggle / textField / date / time {label, bind}；form {children, submitLabel?}（点提交才把各项「名称=值」以 "[dsh-ui reply]" 发回给你）；tabs / accordion {items: [{label, children}]}；grid {columns, children}；table {columns, rows}；keyValue {items: [[名称, 值]]}；progress {value, max?, label?}；plot {x: [最小, 最大], y?: [最小, 最大], fn: ["公式" | {fn, name?, x?: [定义域]}], points?: [[x, y]], marks?: [{x, y, label}], xLabel?, yLabel?}；quiz {question, options, answer（从 0 数的序号或选项原文，多选写数组）, explain?}（手机上当场判对错）；timer {label?, seconds 或 minutes}（倒计时，可开始/暂停/重来；不写时长就是秒表）；countdown {label?, until: 带时区的 ISO 时间}（还有几天几时几分）；checklist {label?, items: [文字 或 {label, detail?, done?}]}（清单，用户在手机上勾掉，不会发回来）。\n' +
-      '- bind 写 data 里的名字；任何数值处都能写公式 {"=": "price*qty*(1-off/100)", prefix?, suffix?, digits?}（带 prefix/suffix/digits 时显示成文字，如 ¥8,000）。公式里直接写 data 的名字，可用 + - * / % ^、比较、if(条件, 是, 否)、abs min max clamp round floor ceil sqrt pow exp ln log sin cos tan asin acos atan atan2 hypot sign、pi、e；plot 的自变量是 x，三角函数用弧度。不能写循环、字符串和函数定义。\n' +
-      '- 根节点用 stack（或 form），先写 type、title、data、calc，最后写 children：卡片会边写边把写完的组件一个个画出来。\n' +
-      '- 例（交互卡）：\n' +
-      '```dsh-ui\n' +
-      '{"v":2,"title":"购物预算","data":{"price":5000,"qty":2,"off":20},"calc":{"total":"price*qty*(1-off/100)"},"type":"stack","children":[{"type":"row","children":[{"type":"metric","label":"实付","value":{"=":"total","prefix":"¥","digits":0}},{"type":"metric","label":"省下","value":{"=":"price*qty-total","prefix":"¥","digits":0},"tone":"good"}]},{"type":"slider","label":"单价","bind":"price","min":500,"max":10000,"step":100,"prefix":"¥"},{"type":"slider","label":"折扣","bind":"off","min":0,"max":50,"step":5,"unit":"%"},{"type":"stepper","label":"数量","bind":"qty","min":1,"max":10}]}\n' +
-      '```\n' +
-      '- 含 options 或 confirm 的视图放在回复最后，然后结束这一轮；用户的选择会以一条 "[dsh-ui reply]" 开头的消息发回来（如「选择：方案 A」「确认：开始」；自己填的另起一行「其他：…」）。只问一个简单问题时用 ask_user_question。\n' +
-      '- 不要用视图收集密码、密钥或验证码。\n' +
-      '- 小应用：要真正能玩能用的小工具、小游戏、模拟或 D3 / Chart.js 可视化，而 dsh-ui 做不到时，用 ```dsh-app 围栏写一个完整的单文件 HTML（带 <title>，样式和脚本内联；库只从 https CDN 加载，如 cdn.jsdelivr.net、unpkg.com、registry.npmmirror.com；不用 Google Fonts、http、相对路径、表单提交、弹窗和嵌别的网站的 iframe），128 KB 以内，一条回复最多一个。图表、表格、选项、表单能用 dsh-ui 写的优先用 dsh-ui。\n' +
-      '- 小应用在聊天卡片里按手机宽度运行（约 360px 宽，高 160–480px 自适应，可全屏）：按触屏设计，别依赖 hover 和键盘；页面自带基础样式和 16px 边距（全屏画布写 body{padding:0}），背景保持透明；颜色只用这些变量以适配深浅色：--dsh-bg --dsh-surface --dsh-text --dsh-text-2 --dsh-text-3 --dsh-accent --dsh-on-accent --dsh-border --dsh-success --dsh-warning --dsh-danger，另有 --dsh-radius --dsh-pad --dsh-font --dsh-mono。\n';
+      '- 含 options 或 confirm 的卡片放在回复最后，然后结束这一轮；用户的选择会以 "[dsh-ui reply]" 开头的消息发回来。只问一个简单问题时用 ask_user_question。不要用卡片收集密码、密钥或验证码。\n' +
+      '- 要写交互卡（"v":2，滑块、输入、公式）、题目或表单、函数图 plot、计时器 / 倒计时 / 清单、bar/hbar/line/area/donut 以外的图表，或 ```dsh-app 单文件 HTML 小应用（游戏、动画模拟这类 dsh-ui 做不到的）时，先加载 `dsh-go-visual` 技能，照它写。\n';
     await this.storage.writeTextAtomic(path, text);
   }
 }

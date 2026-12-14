@@ -792,7 +792,7 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     assertFailure(result, code: "ERR_PHONE_STOP_UNCONFIRMED")
     XCTAssertTrue(value.native.stops.isEmpty)
     XCTAssertEqual(value.native.launches.count, 1)
-    XCTAssertTrue(IOSPhoneRunner.coreStopUnconfirmed.contains("彻底关闭 DSH Go"))
+    XCTAssertTrue(IOSPhoneRunner.coreStopUnconfirmed.contains("彻底关闭 Agent Error"))
     XCTAssertTrue(IOSPhoneRunner.coreStopUnconfirmed.contains("不要自动重试"))
   }
 
@@ -857,5 +857,38 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     value.native.launches[0].stopped()
     XCTAssertTrue(value.owner.maySwitchBackend)
     XCTAssertEqual(value.owner.state["phase"] as? String, "idle")
+  }
+
+  func testReusedDeviceDDIServiceEventMarksDDIMountedInReadyState() async throws {
+    let native = Recorder()
+    let value = try fixture(native)
+    let pending = Task { await value.owner.prepare(ownerID: "owner-a", allowDDIMount: false, current: { true }) }
+    defer { pending.cancel() }
+    try await wait { native.launches.count == 1 }
+    let launch = native.launches[0]
+    launch.event(launch.handle, launch.runID, 0, "{\"stage\":\"services\",\"ddiMounted\":true}")
+    launch.ready()
+    let result = await bounded(pending)
+    XCTAssertEqual(try result.get(), ["screenshot": true, "tap": true])
+    let checks = value.owner.state["checks"] as? [String: Bool]
+    XCTAssertEqual(checks?["ddiMounted"], true)
+  }
+
+  func testReadOnlyCheckPreservesRequiredDDIVariantOnFailure() async throws {
+    let native = Recorder()
+    let value = try fixture(native)
+    let pending = Task { await value.owner.prepare(ownerID: "owner-a", allowDDIMount: false, current: { true }) }
+    defer { pending.cancel() }
+    try await wait { native.launches.count == 1 }
+    let launch = native.launches[0]
+    launch.event(launch.handle, launch.runID, 3,
+      "{\"code\":\"ERR_PHONE_DDI_REQUIRED\",\"variant\":\"personalized\",\"cleanupConfirmed\":true}")
+    let result = await bounded(pending)
+    switch result {
+    case .success: XCTFail("expected ERR_PHONE_DDI_REQUIRED failure")
+    case .failure(let failure):
+      XCTAssertEqual(failure.code, "ERR_PHONE_DDI_REQUIRED")
+      XCTAssertEqual(failure.variant, "personalized")
+    }
   }
 }

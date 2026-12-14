@@ -56,7 +56,11 @@ List<(int, double)> _areaStops(DshUiChart chart) {
       if (!_stacks(chart, s)) continue;
       final a = chart.series[s].values[i] ?? 0;
       final b = chart.series[s].values[i + 1] ?? 0;
-      if ((a > 0 && b < 0) || (a < 0 && b > 0)) cuts.add(a / (a - b));
+      if ((a > 0 && b < 0) || (a < 0 && b > 0)) {
+        final gap = a - b;
+        // Values of opposite sign as large as a double holds: in halves.
+        cuts.add(gap.isFinite ? a / gap : (a / 2) / (a / 2 - b / 2));
+      }
     }
     cuts.sort();
     for (final t in cuts) {
@@ -70,7 +74,7 @@ List<(int, double)> _areaStops(DshUiChart chart) {
 double _areaValue(DshUiSeries series, (int, double) stop) {
   final (i, t) = stop;
   final a = series.values[i] ?? 0;
-  return t == 0 ? a : a + ((series.values[i + 1] ?? 0) - a) * t;
+  return t == 0 ? a : a * (1 - t) + (series.values[i + 1] ?? 0) * t;
 }
 
 List<double> _xyScale(DshUiChart chart) {
@@ -117,16 +121,16 @@ double _niceStep(double raw) {
 
 /// What does not change with the width: the axes, every label measured once
 /// (a pinch on a wide chart lays out none of them again) and the bar slots.
-class _XYText {
+class _XYText implements _Disposable {
   _XYText(this.chart, _Styles styles) {
     final (left, right) = _xyAxes(chart);
     ticks = left;
     rightTicks = right ?? const [];
     scale = [left.first, left.last, right?.first ?? 0, right?.last ?? 1];
-    tickLabels = [for (final t in ticks) styles.text(formatDshUiCompact(t), styles.tick)];
-    rightLabels = [for (final t in rightTicks) styles.text(formatDshUiCompact(t), styles.tick)];
+    tickLabels = [for (final label in dshUiAxisLabels(ticks)) styles.text(label, styles.tick)];
+    rightLabels = [for (final label in dshUiAxisLabels(rightTicks)) styles.text(label, styles.tick)];
     // l10n:keep font height measurement sample
-    categoryHeight = styles.text('国', styles.category).height;
+    categoryHeight = styles.textHeight('国', styles.category);
     categories = [for (final c in chart.categories) styles.text(c, styles.category)];
     widest = categories.fold<double>(0, (w, p) => math.max(w, p.width));
     // A bar chart's bars side by side; a stack is one slot, a line none.
@@ -159,9 +163,16 @@ class _XYText {
   late final double widest;
   late final List<int> slotOf;
   late final int slotCount;
+
+  @override
+  void dispose() {
+    _disposePainters(tickLabels);
+    _disposePainters(rightLabels);
+    _disposePainters(categories);
+  }
 }
 
-class _XYGeometry {
+class _XYGeometry implements _Disposable {
   _XYGeometry(this.text, Size size, _Styles styles) {
     final labelWidth = text.tickLabels.fold<double>(0, (w, p) => math.max(w, p.width));
     final rightWidth = text.rightLabels.isEmpty
@@ -170,11 +181,12 @@ class _XYGeometry {
     plot = Rect.fromLTRB(labelWidth + 8, 8, size.width - rightWidth, size.height - text.categoryHeight - 8);
     band = plot.width / chart.categories.length;
     // 类别标签放不下就隔几个画一个；只有比留给它的还宽的才另量一次（截断）。
-    final every = math.max(1, ((math.min(text.widest, 72) + 8) / band).ceil());
+    // 没有画图的宽度时一个也不画。
+    final every = band > 0 ? math.max(1, ((math.min(text.widest, 72) + 8) / band).ceil()) : 0;
     final room = math.max(8.0, band * every - 4);
     categoryLabels = [
       for (var i = 0; i < chart.categories.length; i++)
-        i % every != 0
+        every == 0 || i % every != 0
             ? null
             : text.categories[i].width <= room
             ? text.categories[i]
@@ -230,15 +242,29 @@ class _XYGeometry {
     if (chart.categories.isEmpty || band <= 0) return null;
     return ((dx - plot.left) / band).floor().clamp(0, chart.categories.length - 1);
   }
+
+  @override
+  void dispose() {
+    for (var i = 0; i < categoryLabels.length; i++) {
+      final label = categoryLabels[i];
+      if (label != null && !identical(label, text.categories[i])) {
+        label.dispose();
+      }
+    }
+  }
 }
 
 class _XYPainter extends CustomPainter {
-  _XYPainter(this.geo, this.styles, this.active, this.motion) : super(repaint: motion.listenable);
+  _XYPainter(this.geo, this.styles, this.active, this.motion, {this.pinned = false})
+    : super(repaint: motion.listenable);
 
   final _XYGeometry geo;
   final _Styles styles;
   final int? active;
   final _Motion motion;
+
+  /// The axes' numbers are drawn at the page's edges ([_PinnedTicks]).
+  final bool pinned;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -256,10 +282,11 @@ class _XYPainter extends CustomPainter {
       if (geo.ticks[i] != 0) {
         canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), grid);
       }
+      if (pinned) continue;
       final label = geo.tickLabels[i];
       label.paint(canvas, Offset(plot.left - 8 - label.width, y - label.height / 2));
     }
-    for (var i = 0; i < geo.rightTicks.length; i++) {
+    for (var i = 0; i < (pinned ? 0 : geo.rightTicks.length); i++) {
       final y = right(geo.rightTicks[i]);
       if (!right.shows(y)) continue;
       final label = geo.rightLabels[i];
@@ -558,7 +585,11 @@ class _XYPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_XYPainter old) =>
-      old.geo != geo || old.active != active || old.styles != styles || !old.motion.same(motion);
+      old.geo != geo ||
+      old.active != active ||
+      old.styles != styles ||
+      old.pinned != pinned ||
+      !old.motion.same(motion);
 }
 
 // ───────────────────────── 横向柱状 ─────────────────────────
@@ -588,7 +619,7 @@ List<double> _hbarScale(DshUiChart chart) {
   return [lo, hi];
 }
 
-class _HBarGeometry {
+class _HBarGeometry implements _Disposable {
   _HBarGeometry(this.chart, Size size, this.rowHeight, _Styles styles) {
     scale = _hbarScale(chart);
     final labelMax = math.max(48.0, size.width * 0.32);
@@ -631,6 +662,12 @@ class _HBarGeometry {
   late final double barWidth;
 
   _Scale x(List<double> scale) => _Scale(scale[0], scale[1], barLeft, barLeft + barWidth);
+
+  @override
+  void dispose() {
+    _disposePainters(labels);
+    _disposePainters(valueLabels);
+  }
 }
 
 class _HBarPainter extends CustomPainter {

@@ -2,6 +2,8 @@
 // counts as finished, and on the phone the finished parts show one by one in
 // the card they will stay in, with a placeholder for the part in progress.
 
+import 'dart:convert';
+
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_chart.dart' show DshUiChartView;
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_live_controls.dart' show DshUiLiveInput;
@@ -56,6 +58,26 @@ void main() {
       final kept = nested.json['children'] as List;
       expect(kept, hasLength(2));
       expect((kept[1] as Map)['children'], hasLength(1));
+    });
+
+    test('tabs, accordions and grids fill in too; a row waits', () {
+      const tabs =
+          '{"type":"tabs","items":[{"label":"概览","children":[$_metric,$_metric]},{"label":"明细","children":[$_metric,{"type":"chart"';
+      final partial = readDshUiPartial('{"type":"stack","children":[$tabs')!;
+      final items = ((partial.json['children'] as List).single as Map)['items'] as List;
+      expect([for (final i in items) (i as Map)['label']], ['概览', '明细']);
+      expect((items[1] as Map)['children'], hasLength(1));
+      // A section whose label is still being written waits.
+      final cut = readDshUiPartial(
+        '{"type":"stack","children":[{"type":"accordion","items":[{"label":"一","children":[$_metric]},{"label":"二',
+      )!;
+      expect(((cut.json['children'] as List).single as Map)['items'], hasLength(1));
+      final grid = readDshUiPartial(
+        '{"type":"stack","children":[{"type":"grid","columns":2,"children":[$_metric,$_metric,{"type"',
+      )!;
+      expect(((grid.json['children'] as List).single as Map)['children'], hasLength(2));
+      // What is kept still parses as a card.
+      expect(parseDshUiUncached(jsonEncode(partial.json)), isA<DshUiParsed>());
     });
 
     test('a live card shows nothing before its data and calc are whole', () {

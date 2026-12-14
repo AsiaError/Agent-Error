@@ -40,7 +40,7 @@
   "shellWelcomeMessage": "The DeepSeek agent,\nin your pocket",
   "shellGetStarted": "Start",
   "shellOfficialChannelsTitle": "Download only from official channels",
-  "shellOfficialChannelsMessage": "Unofficial websites and modified builds posing as DSH Go have appeared and may contain malware. Download only from the official channels below, never from third-party sources.",
+  "shellOfficialChannelsMessage": "Unofficial websites and modified builds posing as Agent Error have appeared and may contain malware. Download only from the official channels below, never from third-party sources.",
   "shellOfficialDownloadSection": "Official download channels",
   "shellOfficialGithubRepo": "GitHub repository",
   "shellOfficialWebsite": "Official website",
@@ -48,7 +48,7 @@
   "shellOfficialChannelsContinue": "I understand, continue",
   "shellUsagePrivacyNotice": "Use and privacy notice",
   "shellUsageTermsTitle": "Open-source license and use",
-  "shellUsageTermsBody": "DSH Go is an unofficial open-source app built on DeepSeek Harness (AGPL-3.0). Models, remote hosts, and plugins use their own terms.",
+  "shellUsageTermsBody": "Agent Error is an unofficial open-source app built on DeepSeek Harness (AGPL-3.0). Models, remote hosts, and plugins use their own terms.",
   "shellUsageDisclaimerTitle": "Risks and disclaimer",
   "shellUsageDisclaimerBody": "AI can make mistakes. Review key actions before running commands, editing files, or controlling your phone, and grant only needed permissions. Provided as is where permitted by law, without limiting your statutory rights.",
   "shellUsagePrivacyTitle": "Privacy notice",
@@ -249,7 +249,7 @@
   "shellJsonStringNewline": "Strings can’t contain literal line breaks",
   "shellJsonControlCharacter": "String contains a control character",
   "shellJsonBadNumber": "Invalid number format",
-  "shellSkillInstallPrompt": "Install the DSH Go interface skill {skill} on this host:",
+  "shellSkillInstallPrompt": "Install the Agent Error interface skill {skill} on this host:",
   "shellSkillInstallDirectory": "1. Create the target folder `$DSH_HOME/skills/{skill}/` if needed (or `~/.dsh/skills/{skill}/` if DSH_HOME isn’t set).",
   "shellSkillInstallFiles": "2. Write each file below at its given relative path, keeping the contents exactly as provided.",
   "shellSkillInstallConfirm": "4. Tell me when it’s installed.",
@@ -292,5 +292,68 @@
         "type": "String"
       }
     }
-  }
+  },
+  "autoResumeTitle": "After the restart",
+  "autoResumeWaiting": "{count, plural, =1{The host restarted with 1 session mid-task} other{The host restarted with {count} sessions mid-task}}",
+  "@autoResumeWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeWaitingBody": "Pick them up and DSH carries on where it stopped",
+  "autoResumeMoving": "{count, plural, =1{Bringing 1 session back} other{Bringing {count} sessions back}}",
+  "@autoResumeMoving": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeMovingBody": "You’ll see here when they’re back",
+  "autoResumeSettled": "Recovery after the restart is done",
+  "autoResumeSettledBody": "{resumed} picked up, {failed} couldn’t be recovered",
+  "@autoResumeSettledBody": {
+    "placeholders": {
+      "resumed": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeAll": "Resume all",
+  "autoResumeDetails": "Details",
+  "autoResumeClear": "Got it",
+  "autoResumeFailed": "That didn’t go through. Try again",
+  "autoResumeNothing": "Nothing to recover right now",
+  "autoResumeSheetHint": "These sessions were mid-task when the host restarted. Choose which to pick up, up to {limit} at a time; the rest are let go.",
+  "@autoResumeSheetHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeSheetSettled": "How each session came back after the restart.",
+  "autoResumeGroupWaiting": "Waiting for you",
+  "autoResumeGroupNow": "This time",
+  "autoResumeGroupEarlier": "Earlier",
+  "autoResumeLetGo": "Let them go",
+  "autoResumeChosen": "{count, plural, =1{Resume 1} other{Resume {count}}}",
+  "@autoResumeChosen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoResumeQueued": "Queued",
+  "autoResumeResuming": "Resuming",
+  "autoResumeResumed": "Picked up",
+  "autoResumeUnflushed": "Back, though its last output may not have been saved",
+  "autoResumeFailedItem": "Couldn’t be recovered",
+  "autoResumeUntitled": "Untitled session"
 }

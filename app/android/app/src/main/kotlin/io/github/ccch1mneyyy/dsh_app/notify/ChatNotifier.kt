@@ -34,7 +34,7 @@ import java.security.SecureRandom
  * and a redelivered request updates in place. With two or more in a group a silent summary
  * (id [SUMMARY_ID]) bundles them.
  *
- * Lock screen: every notification is VISIBILITY_PRIVATE with a public version ("DSH Go · 有一轮完成了"),
+ * Lock screen: every notification is VISIBILITY_PRIVATE with a public version ("Agent Error · 有一轮完成了"),
  * which Android shows when the person's lock-screen setting hides sensitive content. Posted while
  * the device is locked, the notification itself carries only that public text whatever the
  * setting, and gets its real title and text once the person unlocks (USER_PRESENT), silently.
@@ -120,7 +120,7 @@ class ChatNotifier(private val app: Context) {
             .setContentIntent(openIntent(post, tag, id))
         if (post.attention) builder.setCategory(Notification.CATEGORY_REMINDER)
         // The floating pet is out and its bubble says 做完了 / 出错了: posted, but no banner, no sound.
-        io.github.ccch1mneyyy.dsh_app.pet.ResultSilence.apply(builder, tag, post.attention)
+        io.github.ccch1mneyyy.dsh_app.pet.ResultSilence.apply(builder, tag, post.attention, post.sessionId)
         // Approval buttons, in the approval card's order; not on the lock screen.
         if (!processing) {
             if (post.canApprove) actions[tag to id] = ActionEntry(post, postedAt) else actions.remove(tag to id)

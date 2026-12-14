@@ -55,6 +55,8 @@ final class DshUiShape {
 final _typePattern = RegExp(r'"type"\s*:\s*"(\w+)"');
 final _titlePattern = RegExp(r'"title"\s*:\s*"((?:[^"\\]|\\.)*)"');
 final _kindPattern = RegExp(r'"kind"\s*:\s*"(\w+)"');
+final _rowLabelPattern = RegExp(r'"(?:name|label|task)"\s*:');
+final _horizontalPattern = RegExp(r'"(?:horizontal"\s*:\s*true|(?:orientation|direction)"\s*:\s*"horizontal)');
 final _labelPattern = RegExp(r'"label"\s*:');
 final _itemTitlePattern = RegExp(r'"title"\s*:');
 final _categoriesPattern = RegExp(r'"categories"\s*:\s*\[([^\]]*)');
@@ -101,6 +103,13 @@ DshUiShape guessDshUiShape(String partial) {
           parts.add(const DshUiGhostPart(DshUiGhost.gauge));
         } else if (kind == 'heatmap') {
           parts.add(const DshUiGhostPart(DshUiGhost.grid));
+        } else if (const {'gantt', 'timeline', 'schedule', 'roadmap', 'funnel'}.contains(kind)) {
+          // One bar per task or stage, as far as the source tells yet.
+          final n = _rowLabelPattern.allMatches(segment).length;
+          parts.add(DshUiGhostPart(DshUiGhost.hbar, n.clamp(3, 8)));
+        } else if (const {'boxplot', 'box', 'boxPlot', 'whisker'}.contains(kind) &&
+            _horizontalPattern.hasMatch(segment)) {
+          parts.add(const DshUiGhostPart(DshUiGhost.hbar, 4));
         } else {
           parts.add(const DshUiGhostPart(DshUiGhost.chart));
         }

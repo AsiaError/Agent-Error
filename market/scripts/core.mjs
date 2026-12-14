@@ -280,7 +280,7 @@ export function makeIndex(rows) {
   }
   const index = {
     format: 1,
-    title: { zh: 'DSH Go 插件市场', en: 'DSH Go plugins' },
+    title: { zh: 'Agent Error 插件市场', en: 'Agent Error plugins' },
     metadata: { categories, ...(Object.keys(labels).length ? { labels } : {}) },
     plugins: rows.map(({ entry, report }) => ({
       name: entry.name,

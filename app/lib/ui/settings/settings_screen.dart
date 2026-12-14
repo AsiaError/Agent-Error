@@ -57,6 +57,7 @@ import '../update/update_tiles.dart' show UpdateBadge;
 import 'about_page.dart';
 import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
+import 'chat_text_size_tile.dart';
 import 'diagnostics_page.dart';
 import 'interface_page.dart';
 import 'language_tile.dart';
@@ -150,7 +151,7 @@ class SettingsScreen extends ConsumerWidget {
         const SettingsOverview(),
         if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsBanner(),
         SettingsSection(
-          title: l10n.hubGroupAi,
+          title: 'Provider',
           children: [
             SettingsTile(
               icon: AppIcons.providers,
@@ -158,6 +159,11 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.models),
               onTap: () => _push(context, const ProvidersPage()),
             ),
+          ],
+        ),
+        SettingsSection(
+          title: l10n.hubGroupAi,
+          children: [
             SettingsTile(
               icon: AppIcons.permissions,
               tint: SettingsHues.ai,
@@ -229,14 +235,7 @@ class SettingsScreen extends ConsumerWidget {
           title: l10n.hubSettingsAppearance,
           children: [
             const AppearanceEntryTile(tint: SettingsHues.appearance),
-            SettingsSegmentTile<double>(
-              icon: AppIcons.textSize,
-              tint: SettingsHues.appearance,
-              spot: Spots.chatTextSize,
-              segments: [for (final (scale, label) in chatTextScales) PillSegment(scale, label)],
-              selected: settings.chatTextScale,
-              onChanged: (scale) => unawaited(notifier.setChatTextScale(scale)),
-            ),
+            const ChatTextSizeTile(tint: SettingsHues.appearance),
             SettingsSwitchTile(
               icon: AppIcons.foldTurns,
               tint: SettingsHues.appearance,

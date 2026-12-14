@@ -249,16 +249,22 @@ bool _hasViewport(String source) {
 /// comment like `<!-->` would end early and run what follows unguarded); a
 /// late doctype is ignored, and HTML hoists what comes before `<html>` into
 /// the head, so a fragment and a whole document both parse into one page.
-String dshAppDocument(String source, {required DshAppLook look, required String nonce}) {
+///
+/// [hidden]: the app starts quiet ([dshAppQuietScript]), off screen.
+String dshAppDocument(String source, {required DshAppLook look, required String nonce, bool hidden = false}) {
   final viewport = _hasViewport(source)
       ? ''
       : '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">';
   return '<!doctype html><meta charset="utf-8">'
       '<meta http-equiv="Content-Security-Policy" content="$dshAppContentPolicy">'
       '$viewport<style data-dsh-app>${dshAppBaseCss(look)}</style>'
-      '<script>${_reporter(nonce)}</script>'
+      '<script>${_reporter(nonce)}${_quiet(hidden)}</script>'
       '$source';
 }
+
+/// Tells the page it is hidden (off screen, under another page, the App in
+/// the background) or shown again: see [_quiet].
+String dshAppQuietScript(bool hidden) => 'window.__dshApp&&window.__dshApp.quiet($hidden);';
 
 /// Swaps in the base stylesheet for a new look, in place.
 String dshAppRestyleScript(DshAppLook look) =>
@@ -273,10 +279,12 @@ const _mark = '⁣dshapp:';
 /// most), and turns `window.open` into nothing. The page's own console calls
 /// pass at most 40 a second: each one is a trip over the platform channel.
 /// Old WebViews: ES5 only. Errors are reported once, here: preventDefault
-/// keeps Chromium from logging them again.
+/// keeps Chromium from logging them again. Its own frames are the browser's,
+/// not the page's ([_quiet] holds those): height and "painted" still arrive
+/// for an app loading off screen.
 String _reporter(String nonce) =>
     '''
-(function(){var K=${jsonEncode('$_mark$nonce:')},say=console.debug.bind(console);
+(function(){var K=${jsonEncode('$_mark$nonce:')},say=console.debug.bind(console),raf=requestAnimationFrame.bind(window);
 function tell(k,v){try{say(K+k+":"+v)}catch(_){}}
 var seen={},errors=0;
 function fail(m){if(seen[m]||errors>=10)return;seen[m]=1;errors++;tell("e",m)}
@@ -293,14 +301,70 @@ var last=-1,queued=false;
 function measure(){var d=document.documentElement,b=document.body,h=d.getBoundingClientRect().height;
 if(b){var s=getComputedStyle(b);h=Math.max(h,b.scrollHeight+(parseFloat(s.marginTop)||0)+(parseFloat(s.marginBottom)||0))}
 return Math.ceil(h)}
-function queue(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;var h=measure();
+function queue(){if(queued)return;queued=true;raf(function(){queued=false;var h=measure();
 if(Math.abs(h-last)>=1){last=h;tell("h",h)}})}
 function watch(){queue();if(window.ResizeObserver){var r=new ResizeObserver(queue);r.observe(document.documentElement);
 if(document.body)r.observe(document.body)}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(queue)}
 if(document.readyState==="loading")addEventListener("DOMContentLoaded",watch);else watch();
 addEventListener("resize",queue);
-addEventListener("load",function(){queue();requestAnimationFrame(function(){requestAnimationFrame(function(){tell("p",1)})})});
+addEventListener("load",function(){queue();raf(function(){raf(function(){tell("p",1)})})});
 })();''';
+
+/// Quiet while hidden. Android's `WebView.onPause()` stops frames but not
+/// timers, and `pauseTimers()` would stop every WebView in the App, so the
+/// page is quieted from inside, before its own scripts run:
+///
+/// - `document.hidden` / `visibilityState` read "hidden", and a real
+///   `visibilitychange` fires each way: pages and libraries that already
+///   pause for a background tab (game loops, Phaser, chart animations) do so
+///   here too.
+/// - `requestAnimationFrame` callbacks are held and run in the first frame
+///   once shown, as a browser does in a background tab.
+/// - Intervals are disarmed (no wake-ups at all); shown again, one catch-up
+///   tick if at least one was due, then on as before: never a burst.
+/// - A timeout that comes due while hidden runs once, when shown.
+/// - Playing `<audio>`/`<video>` pauses and plays again when shown (where the
+///   WebView lets it play without a tap).
+///
+/// What it doesn't stop (trade-offs): the clock (`Date.now`,
+/// `performance.now` go on, so a countdown stays right and a game stepping by
+/// the time between frames sees one long frame: the template resets its
+/// clock on `visibilitychange`); a timeout's alarm waits until the app is
+/// shown; promise, `MessageChannel` and `requestIdleCallback` loops, Web
+/// Audio, workers, sockets and fetches go on. Ids are the shim's own, so
+/// clearing one works whenever it is. Scripts that saved the browser's own
+/// functions before this ran can't exist: it runs first.
+String _quiet(bool hidden) =>
+    '''
+(function(W,D){var Q=$hidden,N=1,T={},F={},M=[],sT=W.setTimeout,cT=W.clearTimeout,sI=W.setInterval,cI=W.clearInterval,
+rA=W.requestAnimationFrame,cA=W.cancelAnimationFrame,P=Object.getOwnPropertyDescriptor(Document.prototype,"hidden");
+function real(){try{return!!(P&&P.get&&P.get.call(D))}catch(_){return false}}
+function hid(){return Q||real()}
+function code(f){return typeof f==="function"?f:function(){(0,eval)(String(f))}}
+function rest(a){return Array.prototype.slice.call(a,2)}
+function fire(id,t){if(T[id]!==t)return;if(Q){t.d=1;return}t.d=0;if(t.i)t.at=Date.now();else delete T[id];t.f.apply(W,t.a)}
+function later(id,t){sT.call(W,function(){fire(id,t)},0)}
+function arm(id,t){t.n=sI.call(W,function(){fire(id,t)},t.ms)}
+W.setTimeout=function(f,ms){var id=N++,t={f:code(f),a:rest(arguments)};T[id]=t;t.n=sT.call(W,function(){fire(id,t)},ms);return id};
+W.setInterval=function(f,ms){var id=N++,t={f:code(f),a:rest(arguments),ms:Math.max(+ms||0,0),i:1,at:Date.now()};T[id]=t;
+if(!Q)arm(id,t);return id};
+W.clearTimeout=W.clearInterval=function(id){var t=T[id];if(!t)return;delete T[id];if(t.n!=null)(t.i?cI:cT).call(W,t.n)};
+function frame(id,f){f.n=rA.call(W,function(ts){if(F[id]!==f)return;if(Q){f.n=null;return}delete F[id];f.cb(ts)})}
+W.requestAnimationFrame=function(cb){var id=N++,f={cb:cb};F[id]=f;if(!Q)frame(id,f);return id};
+W.cancelAnimationFrame=function(id){var f=F[id];if(!f)return;delete F[id];if(f.n!=null)cA.call(W,f.n)};
+try{Object.defineProperty(D,"hidden",{configurable:true,get:hid});
+Object.defineProperty(D,"visibilityState",{configurable:true,get:function(){return hid()?"hidden":"visible"}})}catch(_){}
+function changed(){var e;try{e=new Event("visibilitychange",{bubbles:true})}catch(_){e=D.createEvent("Event");
+e.initEvent("visibilitychange",true,false)}D.dispatchEvent(e)}
+function media(q){var i,m;if(q){M=[];m=D.querySelectorAll("audio,video");for(i=0;i<m.length;i++)if(!m[i].paused){m[i].pause();M.push(m[i])}}
+else{for(i=0;i<M.length;i++){try{var p=M[i].play();if(p&&p.catch)p.catch(function(){})}catch(_){}}M=[]}}
+function quiet(q){q=!!q;if(q===Q)return;var was=hid(),now=Date.now(),id,t;Q=q;
+for(id in T){t=T[id];if(t.i){if(q){if(t.n!=null)cI.call(W,t.n);t.n=null}else{arm(id,t);if(now-t.at>=t.ms)later(id,t)}}
+else if(!q&&t.d)later(id,t)}
+if(!q)for(id in F)if(F[id].n==null)frame(id,F[id]);
+try{media(q)}catch(_){}if(hid()!==was)changed()}
+Object.defineProperty(W,"__dshApp",{value:{quiet:quiet}});
+})(window,document);''';
 
 /// What a console line means to the app.
 sealed class DshAppSignal {
@@ -373,13 +437,19 @@ enum DshAppNavigation {
   block,
 }
 
+///
+/// On Android and HarmonyOS a main-frame "stay" is cancelled and loaded again
+/// by URL (webview_flutter can only let main-frame loads through that way),
+/// so only the app's own address, give or take a `#fragment`, stays: that is
+/// a jump inside the loaded page. Its other paths and queries, or a blank
+/// page, would replace the app with something that isn't there.
 DshAppNavigation dshAppNavigation(Uri origin, String url, {bool isMainFrame = true}) {
   if (!isMainFrame) return DshAppNavigation.stay;
-  if (url == 'about:blank' || url == 'about:srcdoc') return DshAppNavigation.stay;
   final target = Uri.tryParse(url);
   if (target == null) return DshAppNavigation.block;
   if (target.scheme == origin.scheme && target.host == origin.host) {
-    return target.path == origin.path || target.path.isEmpty ? DshAppNavigation.stay : DshAppNavigation.block;
+    final own = (target.path == origin.path || target.path.isEmpty) && !target.hasQuery;
+    return own ? DshAppNavigation.stay : DshAppNavigation.block;
   }
   return target.scheme == 'https' && target.userInfo.isEmpty && dshAppPublicHost(target.host)
       ? DshAppNavigation.external
@@ -399,7 +469,9 @@ bool dshAppLeftOrigin(Uri origin, String url) {
 /// Not this phone, not the local network: no loopback, private, link-local
 /// or `.local` / `.localhost` names, no bare IPs in those ranges.
 bool dshAppPublicHost(String host) {
-  final h = host.toLowerCase();
+  // `localhost.` is localhost: a fully qualified name's root dot goes first.
+  var h = host.toLowerCase();
+  if (h.endsWith('.')) h = h.substring(0, h.length - 1);
   if (h.isEmpty || (!h.contains('.') && !h.contains(':'))) return false;
   if (h == 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.invalid')) return false;
   final v4 = h.split('.').map(int.tryParse).toList();

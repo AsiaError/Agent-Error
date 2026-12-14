@@ -1,6 +1,8 @@
 // The dsh_remote adapter's failure mapping, and RelayHostLink following the
 // relay client's own reconnect states.
 
+import 'dart:async';
+
 import 'package:dsh_app/remote/link_status.dart';
 import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'package:dsh_app/remote/relay/relay_backend.dart';
@@ -54,14 +56,14 @@ void main() {
       for (final code in ['PROTOCOL_MISMATCH', 'FRAME_TOO_LARGE']) {
         final e = map(code);
         expect(e.retryable, isFalse, reason: code);
-        expect(e.message, '版本不匹配，请更新 DSH Go 和主机上的远程插件');
+        expect(e.message, '版本不匹配，请更新 Agent Error 和主机上的远程插件');
         expect(e.detail, contains(code));
       }
       // Explicit incompatibility is final even when the transport called it retryable.
       for (final code in ['PROTOCOL_MISMATCH', 'UNSUPPORTED_VERSION', 'CAPABILITY_NOT_SUPPORTED']) {
         final e = map(code, retryable: true);
         expect(e.retryable, isFalse, reason: code);
-        expect(e.message, '版本不匹配，请更新 DSH Go 和主机上的远程插件');
+        expect(e.message, '版本不匹配，请更新 Agent Error 和主机上的远程插件');
       }
       final host = map('HARNESS_VERSION_INCOMPATIBLE', retryable: true);
       expect(host.retryable, isFalse);
@@ -79,6 +81,15 @@ void main() {
       final e = map('INVALID_MESSAGE');
       expect(e.retryable, isFalse);
       expect(e.message, '远程连接失败');
+    });
+
+    test('a dropped connection is a network problem; sign-in and a removed host are not', () {
+      final dropped = map('CONNECTION_FAILED', retryable: true);
+      expect(dropped.kind, HostLinkErrorKind.unreachable);
+      expect(dropped.retryable, isTrue);
+      for (final code in ['ACCOUNT_AUTH_REQUIRED', 'DEVICE_REVOKED', 'DEVICE_NOT_FOUND']) {
+        expect(map(code).retryable, isFalse, reason: code);
+      }
     });
 
     test('unknown transient codes stay retryable network errors', () {
@@ -215,7 +226,7 @@ void main() {
       relay.connectErrors.add(mismatch);
       await expectLater(link.open(), throwsA(isA<HostLinkError>()));
       expect(link.status.phase, HostLinkPhase.failed);
-      expect(link.status.error?.message, '版本不匹配，请更新 DSH Go 和主机上的远程插件');
+      expect(link.status.error?.message, '版本不匹配，请更新 Agent Error 和主机上的远程插件');
       expect(relay.connects, 1, reason: 'no backoff loop');
       link.kick();
       await Future<void>.delayed(const Duration(milliseconds: 30));
@@ -224,6 +235,46 @@ void main() {
       link.retry();
       await connected;
       expect(relay.connects, 2);
+    });
+
+    test('a network change reconnects a dropped link; a sign-in failure waits for the person', () async {
+      final network = StreamController<void>();
+      final watched = RelayHostLink(
+        backend: relay,
+        hostId: 'mac',
+        resolveHost: () async => sampleRelayHosts.first,
+        kicks: network.stream,
+      );
+      addTearDown(network.close);
+      addTearDown(watched.close);
+      final client = await watched.open();
+      final dropped = DshRemoteRelayBackend.describe(
+        const remote.RemoteFailure('CONNECTION_FAILED', 'Control channel closed (1002).', retryable: true),
+      );
+
+      // The client is backing off on its own: the new network goes now.
+      relay.onState!(RelayConnectionState.reconnecting, dropped);
+      network.add(null);
+      await pumpEventQueue();
+      expect(relay.reconnected, [client]);
+
+      // Stopped while the phone had no network: the next network restarts it.
+      relay.onState!(RelayConnectionState.failed, dropped);
+      network.add(null);
+      await pumpEventQueue();
+      expect(relay.reconnected, [client, client]);
+      expect(watched.status.phase, HostLinkPhase.reconnecting);
+
+      relay.onState!(
+        RelayConnectionState.failed,
+        DshRemoteRelayBackend.describe(
+          const remote.RemoteFailure('ACCOUNT_AUTH_REQUIRED', 'Sign in again.', retryable: false),
+        ),
+      );
+      network.add(null);
+      await pumpEventQueue();
+      expect(relay.reconnected, hasLength(2), reason: 'a new network does not sign the person in');
+      expect(watched.status.phase, HostLinkPhase.failed);
     });
 
     test('a dropped connection still retries on its own', () async {

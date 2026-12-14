@@ -8,9 +8,9 @@ The sequence is: write the bundle, test and check its view, install it on a host
 
 ## 1. Prepare the development environment
 
-The example targets **DSH and dsh-tools 0.2.2-rc.1** (the engine DSH Go currently ships, requiring Node 24.9 or later) while remaining compatible with 0.2.1-rc.2+ via `engines.dsh`; the repository's example plugins run their tests on 0.2.2-rc.1. HarmonyOS does not support installing or removing third-party plugin packages on-device—develop and test on a desktop or Android host.
+The development baseline is **DSH and dsh-tools 0.3.0-rc.1**, whose host requires Node `^24.22.3 || >=26.13.1`. The manifest retains the old 0.2.x range starting at 0.2.1-rc.2; declared admission does not replace validation of the services used on each target host. HarmonyOS does not support installing or removing third-party plugin packages on-device—develop and test on a desktop or Android host.
 
-`engines.dsh` and the dsh-tools dependencies name a **tested version range**, the same as the example plugins in this repository: `">=0.2.1-rc.2 <0.3.0-0"`. DSH compares versions with semver when it installs a plugin, so a single exact version gets the plugin refused as soon as the engine moves on (rc.2 → rc.4, say) even if not a line changed. The lower bound is the oldest version you tested; the upper bound stops before the next minor version, because a 0.x minor may break things. To support a version outside the range, run the same tests on it first, then widen the range.
+`engines.dsh` and the dsh-tools dependencies name the **version range you intend to support and validate**, the same as the example plugins in this repository: `">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"`. DSH compares versions with semver when it installs a plugin, so a single exact version gets the plugin refused as soon as the engine moves on (rc.2 → rc.4, say) even if not a line changed. The lower bound is the oldest version you tested; each range stops before the next minor version, because a 0.x minor may break things. Include an explicit lower bound for prereleases. To support a version outside the range, run the same tests on it first, then widen the range.
 
 You need an installed `dsh` CLI and a complete dsh-go development checkout containing `sdk/plugin-kit/`. The SDK is distributed with the repository and is not published to npm. The name `@dsh-go/plugin-kit` in examples is not an instruction to install a public npm package. This guide invokes the checker from the checkout; the plugin itself uses DSH's `dsh-tools` at runtime.
 
@@ -52,9 +52,9 @@ The input limit counts UTF-16 code units. Output code points are not grapheme cl
   },
   "files": ["lib", "cordis.patch.yml", "README.md"],
   "scripts": { "test": "node --test test/*.test.js" },
-  "engines": { "node": ">=22.19", "dsh": ">=0.2.1-rc.2 <0.3.0-0" },
-  "peerDependencies": { "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.3.0-0" },
-  "devDependencies": { "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.3.0-0" },
+  "engines": { "node": ">=22.19", "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0" },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0" },
+  "devDependencies": { "@deepseek-ai/dsh-tools": "0.3.0-rc.1" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
 }
 ```
@@ -117,6 +117,8 @@ export function toolCard(build) {
 
 ### lib/index.js
 
+This tool only measures its input text and does not depend on an execution host. Declaring `host: 'independent'` keeps it available when an SSH execution host is selected.
+
 <!-- file: lib/index.js -->
 ```js
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -129,6 +131,7 @@ export const inject = ['tools']
 export function apply(ctx) {
   ctx.tools.register(defineTool({
     name: 'text_metrics',
+    host: 'independent',
     description: 'Count Unicode code points, UTF-8 bytes and lines in text. Does not store or send the text.',
     parameters: {
       text: { type: 'string', required: true, description: 'Text, at most 8000 UTF-16 code units.' },
@@ -219,7 +222,7 @@ card; the DSH web client keeps the ordinary text result.
 `text_metrics` 统计码点、UTF-8 字节和行数，不保存输入、不发网络请求。
 码点不是字形；空文本为0行。输入上限8000个UTF-16码元。
 
-Development baseline: DSH and dsh-tools 0.2.2-rc.1, Node 24.9+. Supports DSH >=0.2.1-rc.2 <0.3.0-0.
+Development baseline: DSH and dsh-tools 0.3.0-rc.1; host Node ^24.22.3 || >=26.13.1. Supports DSH >=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0.
 Run `npm install --ignore-scripts` and `npm test` before installing this local bundle.
 This tutorial package is private; choose a unique name and a license before publishing.
 ```
@@ -357,10 +360,10 @@ The example has no `prepare` or `prepublishOnly` build scripts, so these command
 
 > Submission rules for the official market (`dsh-go-market`) — including the 10 categories, 18 tags, local single-file pre-check (`node scripts/check.mjs plugins/<filename>.json`), and auto-merge rollout — are covered in [Publishing and listing](market.md).
 
-The app's plugin market has two independent views — **DSH Go Market** and **Community** — that load without blocking each other and consume the following **format-1 indexes**:
+The app's plugin market has two independent views — **Agent Error Market** and **Community** — that load without blocking each other and consume the following **format-1 indexes**:
 
-- **Official market (`DSH Go Market` view)**: `https://dl.chimneys.ai/market/index.json` (fallback `https://go.chimneys.ai/market/index.json`). After a `dsh-go-market` PR auto-merges, wait for GitHub Pages (~10 min) and the CDN/Worker refresh (~10 min); the app caches locally for 6 hours and pull-to-refresh revalidates immediately.
-- **Default community source (`Community` view — DSH Market Pro)**: `https://dsh-market-pro.com/index.json` (with built-in Fastly/jsDelivr mirror fallbacks and local ETag caching). Maintained open-source under the MIT License by Bruce Van, not affiliated with DeepSeek or DSH Go, and listing does not imply a security audit. It provides clear categories, China-accessible mirrors, and both npm and Git sources (Git-sourced installs require GitHub access on the target host).
+- **Official market (`Agent Error Market` view)**: `https://dl.chimneys.ai/market/index.json` (fallback `https://go.chimneys.ai/market/index.json`). After a `dsh-go-market` PR auto-merges, wait for GitHub Pages (~10 min) and the CDN/Worker refresh (~10 min); the app caches locally for 6 hours and pull-to-refresh revalidates immediately.
+- **Default community source (`Community` view — DSH Market Pro)**: `https://dsh-market-pro.com/index.json` (with built-in Fastly/jsDelivr mirror fallbacks and local ETag caching). Maintained open-source under the MIT License by Bruce Van, not affiliated with DeepSeek or Agent Error, and listing does not imply a security audit. It provides clear categories, China-accessible mirrors, and both npm and Git sources (Git-sourced installs require GitHub access on the target host).
 - **Alternative community source (`Community` view — dshfind, one-tap switch)**: `https://api.dshfind.com/market/dsh-index.json`. Covers the broad npm package ecosystem, though direct access from mainland China may be blocked. To be discovered by dshfind, add the `dsh-plugin` topic to your public GitHub repository and verify the npm package's `repository` backlink (processed on a subsequent refresh with no fixed delivery-time guarantee; discovery also checks npm's `dsh-plugin` and `dsh-bundle` keywords). Inclusion rules (as of October 2026): recognized as a plugin, no risk flag, ships a bundle, published to npm, matching repository backlink, valid package name and exact version, excluding `@deepseek-ai/*`; runtime compatibility is checked by the installer, and risk flags come from the market.
 
 Look up the exact package name in any format-1 index (defaults to DSH Market Pro; swap `DSH_MARKET_INDEX_URL` as needed):

@@ -1,11 +1,11 @@
-# DSH Go 官方插件市场（dsh-go-market）
+# Agent Error 官方插件市场（dsh-go-market）
 
-本仓库是 [DSH Go](https://github.com/ccch1mneyyy/dsh-Go) 官方插件市场目录（`ccch1mneyyy/dsh-go-market`），只维护**锁定精确版本**的插件清单与可复现的静态检查结果，不托管或执行插件代码。
+本仓库是 [Agent Error](https://github.com/ccch1mneyyy/dsh-Go) 官方插件市场目录（`ccch1mneyyy/dsh-go-market`），只维护**锁定精确版本**的插件清单与可复现的静态检查结果，不托管或执行插件代码。
 
 发布产物由 GitHub Pages（`https://ccch1mneyyy.github.io/dsh-go-market/`）构建，并由 Worker 同步至：
 
 - **格式 1 索引**：`https://dl.chimneys.ai/market/index.json`（备用 `https://go.chimneys.ai/market/index.json`）
-- **DSH Go sidecar（schema 1）**：`https://dl.chimneys.ai/market/dsh-go.json`（备用 `https://go.chimneys.ai/market/dsh-go.json`）
+- **Agent Error sidecar（schema 1）**：`https://dl.chimneys.ai/market/dsh-go.json`（备用 `https://go.chimneys.ai/market/dsh-go.json`）
 - **结构化静态扫描证据**：`https://ccch1mneyyy.github.io/dsh-go-market/audit.json`
 - **插件分享页**：`https://go.chimneys.ai/p/<encodeURIComponent(包名)>`
 
@@ -96,7 +96,7 @@
 | `import` | 导入与迁移 | Import & Migration | 聊天记录导入、从其他客户端迁移会话 |
 | `im` | 即时通讯 | IM & Chatbots | 飞书、微信、QQ 等消息平台机器人 |
 | `remote` | 远程与跨端 | Remote & Sync | 手机-电脑互联、SSH、局域网同步、外网隧道 |
-| `android` | 手机增强 | Android & Mobile | 面向 Android / DSH Go 手机原生体验或设备能力 |
+| `android` | 手机增强 | Android & Mobile | 面向 Android / Agent Error 手机原生体验或设备能力 |
 | `desktop` | 桌面端 | Desktop | 面向 Windows/macOS/Linux 桌面或 DSH Web 端 |
 | `dev` | 开发与调试 | Dev & Debug | IDE、构建打包、逆向、诊断、权限与开发脚手架 |
 | `research` | 科研与文档 | Research & Docs | 文献核验、科研工作台、教材/Word 排版、题库知识库 |
@@ -111,7 +111,7 @@ PR 合并到 `main` 后需经过以下链路，通常 **10–20 分钟**内可�
 1. **自动合并（即时）**：`Check market submission` 通过后由 `GITHUB_TOKEN` 自动 squash 合并（GitHub 规定 `GITHUB_TOKEN` 的合并不会直接触发 `push` 工作流）。
 2. **GitHub Pages 发布（≤10 分钟）**：`Publish market` 工作流每 **10 分钟**定时扫描并重新在线构建部署到 GitHub Pages（维护者也可手动 `workflow_dispatch` 立即发布）。
 3. **Worker / CDN 同步（≤10 分钟）**：`dl.chimneys.ai/market/` 与 `go.chimneys.ai/market/` 的定时同步及缓存 TTL 均为 **10 分钟**。
-4. **App 本地缓存（下拉刷新立即生效）**：DSH Go 对官方目录默认缓存 **6 小时**（带 ETag 304 协商）；在插件市场页**下拉刷新**即可立即拉取最新目录。
+4. **App 本地缓存（下拉刷新立即生效）**：Agent Error 对官方目录默认缓存 **6 小时**（带 ETag 304 协商）；在插件市场页**下拉刷新**即可立即拉取最新目录。
 
 ---
 
@@ -163,7 +163,7 @@ npm run watch                               # 查询 dist-tags.latest 并检查�
 
 ### 原生适配声明（`package.json.dshGo`）
 
-复用 DSH Go 已有协议 v1（Schema 见 `vendor/native-schema/`）：
+复用 Agent Error 已有协议 v1（Schema 见 `vendor/native-schema/`）：
 
 ```json
 { "dshGo": { "v": 1, "minApp": "1.0.3", "contributes": {} } }

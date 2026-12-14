@@ -30,8 +30,16 @@ class _DshUiFullscreenFillState extends State<DshUiFullscreenFill> {
   int _corrections = 0;
   Size? _box;
 
+  /// The piece runs past the page (say it grew again once the corrections
+  /// had run out): the page scrolls rather than clip it.
+  bool _over = false;
+
   void _measured(Size size) {
-    if (!mounted || _corrections >= 2) return;
+    if (!mounted) return;
+    final box = _box;
+    final over = box != null && size.height > box.height + 0.5;
+    if (over != _over) setState(() => _over = over);
+    if (_corrections >= 2) return;
     final around = size.height - _asked;
     if ((around - _around).abs() <= 0.5) return;
     setState(() {
@@ -58,7 +66,7 @@ class _DshUiFullscreenFillState extends State<DshUiFullscreenFill> {
         // if it was scrolled before. (No scroll bar: its fade would run on
         // every page that fits.)
         return SingleChildScrollView(
-          physics: fits ? const NeverScrollableScrollPhysics(parent: ClampingScrollPhysics()) : null,
+          physics: fits && !_over ? const NeverScrollableScrollPhysics(parent: ClampingScrollPhysics()) : null,
           child: _Measured(onSize: _measured, child: widget.builder(height)),
         );
       },

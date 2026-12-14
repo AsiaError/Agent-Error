@@ -29,7 +29,13 @@ final class DshUiPartial {
 }
 
 /// Containers whose children are shown as they finish.
-const _growing = {'stack', 'form'};
+/// Containers whose `children` only grow at the end: what is finished of
+/// them shows. (A `row` reflows with every cell, so it waits.)
+const _growing = {'stack', 'form', 'grid', 'collapsible'};
+
+/// Containers of `items: [{label, children}]`: finished items show, and the
+/// one being written shows its label and finished children.
+const _growingItems = {'tabs', 'accordion', 'carousel', 'timeline'};
 
 /// The finished part of [source], or null while there is nothing to show
 /// yet (no root type, no finished child, or `data` / `calc` unfinished).
@@ -267,28 +273,38 @@ class _Keep {
     return kept;
   }
 
-  /// A `stack` / `form` (or a root without a type) still being written:
-  /// its finished fields and finished children; null when it has none yet.
+  /// A container still being written (see [_growing], [_growingItems]): its
+  /// finished fields and what is finished inside; null when nothing is.
   Map<String, Object?>? growing(_Object o) {
     final type = o.fields['type'];
     if (type is! _Plain || !type.done) return null;
-    if (!_growing.contains(type.value)) return null;
-    final children = o.fields['children'];
-    if (children is! _Array) return null;
-    final out = <String, Object?>{};
-    for (final e in o.fields.entries) {
-      if (e.key == 'children') continue;
-      if (e.value.done) out[e.key] = whole(e.value);
-    }
+    final key = _growing.contains(type.value)
+        ? 'children'
+        : _growingItems.contains(type.value)
+        ? 'items'
+        : null;
+    if (key == null) return null;
+    final list = o.fields[key];
+    if (list is! _Array) return null;
+    final kept = key == 'children' ? children(list) : items(list);
+    if (kept.isEmpty) return null;
+    return {...fields(o, except: key), key: kept};
+  }
+
+  /// [o]'s finished fields but [except].
+  Map<String, Object?> fields(_Object o, {required String except}) => {
+    for (final e in o.fields.entries)
+      if (e.key != except && e.value.done) e.key: whole(e.value),
+  };
+
+  /// Finished children, and what is finished of a growing one being written;
+  /// any other one being written waits, guessed from its source meanwhile.
+  List<Object?> children(_Array list) {
     final kept = <Object?>[];
-    for (final item in children.items) {
+    for (final item in list.items) {
       if (item.done) {
         kept.add(whole(item));
-        continue;
-      }
-      // The one being written: a growing container shows what it has;
-      // anything else waits, and is guessed from its source meanwhile.
-      if (item is _Object) {
+      } else if (item is _Object) {
         final inner = growing(item);
         if (inner != null) {
           kept.add(inner);
@@ -297,8 +313,30 @@ class _Keep {
         }
       }
     }
-    if (kept.isEmpty) return null;
-    out['children'] = kept;
-    return out;
+    return kept;
+  }
+
+  /// Finished sections, and the one being written once its label is: a tab
+  /// shows up with its title, then its content part by part.
+  List<Object?> items(_Array list) {
+    final kept = <Object?>[];
+    for (final item in list.items) {
+      if (item.done) {
+        kept.add(whole(item));
+        continue;
+      }
+      if (item is! _Object) continue;
+      final label = item.fields['label'];
+      if (label is! _Plain || !label.done) {
+        tailStart = item.start;
+        continue;
+      }
+      final inner = item.fields['children'];
+      kept.add({
+        ...fields(item, except: 'children'),
+        'children': inner is _Array ? children(inner) : const <Object?>[],
+      });
+    }
+    return kept;
   }
 }

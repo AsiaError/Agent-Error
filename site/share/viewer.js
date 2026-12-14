@@ -1558,10 +1558,11 @@
       seekTo(value === Number(seek.max) ? duration : value);
     });
     allBtn.addEventListener('click', function () { showAll(); window.scrollTo(0, 0); });
-    window.addEventListener('scroll', function () {
+    function onScroll() {
       var gapPx = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
       follow = gapPx < 80;
-    }, { passive: true });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
     function onKey(ev) {
       if (ev.defaultPrevented) return;
       if (ev.target && /INPUT|TEXTAREA|BUTTON|A/.test(ev.target.tagName)) return;
@@ -1577,7 +1578,12 @@
     return {
       play: play, pause: pause, seek: seekTo, showAll: showAll,
       get time() { return now; }, get duration() { return duration; },
-      destroy: function () { pause(); document.removeEventListener('keydown', onKey); host.textContent = ''; }
+      destroy: function () {
+        pause();
+        window.removeEventListener('scroll', onScroll);
+        document.removeEventListener('keydown', onKey);
+        host.textContent = '';
+      }
     };
   }
 

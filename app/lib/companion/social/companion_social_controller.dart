@@ -682,6 +682,7 @@ class RealCompanionSocialController extends CompanionSocialController {
           body: {'token': token},
         );
       }
+      if (_client.mailCoolingDown) break;
       try {
         await _client.postMail(item.fishId, frame);
         _checkLive();
@@ -771,10 +772,7 @@ class RealCompanionSocialController extends CompanionSocialController {
     }
     if (!_db.hasNeighbor(id)) return true;
     _db.updateNeighbor(from.card, from.json);
-    if (mail.kind.startsWith('visit_')) {
-      await _receiveDialogue(mail, arrivedAt);
-      return true;
-    }
+    if (mail.kind.startsWith('visit_')) return _receiveDialogue(mail, arrivedAt);
     if (mail.kind != 'postcard') return true;
     final visit = _db.visit('received.$id.${mail.body['id']}');
     if (visit != null) {
@@ -975,23 +973,20 @@ class RealCompanionSocialController extends CompanionSocialController {
       admittedAt: now,
       startedAt: now,
       deadline: now.add(const Duration(hours: 24)),
+      phase: fallback ? SocialVisitPhase.fallback : SocialVisitPhase.active,
       gift: gift,
       note: note,
       memoryScope: scope,
     );
     if (!_dialogueFits(visit)) throw const SocialException(SocialFailure.visitFailed);
     if (!_db.startVisit(visit)) return;
-    if (fallback) {
-      final next = visit.copyWith(phase: SocialVisitPhase.fallback);
-      _db.updateVisit(next);
-    }
     _homecoming = null;
     _visitFailure = null;
     _render();
     _resumeDialogues();
   }
 
-  Future<void> _receiveDialogue(SocialMail mail, DateTime arrivedAt) async {
+  Future<bool> _receiveDialogue(SocialMail mail, DateTime arrivedAt) async {
     final body = mail.body;
     final id = body['id']! as String;
     if (mail.kind == 'visit_open') {
@@ -1002,10 +997,11 @@ class RealCompanionSocialController extends CompanionSocialController {
           self.json['updatedAtMs'] != body['hostStamp'] ||
           _db.visit(key) != null ||
           _db.hasVisitReceipt(key)) {
-        return;
+        return true;
       }
       if (!_db.receiveGuests || _db.hostDailyCapReached(_now)) {
         // Keep the opening unacknowledged if this reply cannot be delivered.
+        if (_client.mailCoolingDown) return false;
         final frame = sealSocialMail(
           self: _self,
           from: self,
@@ -1016,13 +1012,13 @@ class RealCompanionSocialController extends CompanionSocialController {
         );
         await _client.postMail(mail.from.card.fishId, frame);
         _checkLive();
-        return;
+        return true;
       }
       final epoch = _rosterEpoch;
       final generation = _db.rosterGeneration;
       final scope = await ref.read(socialVisitMemoryProvider)?.capture(rosterKey: _rosterKey);
       _checkLive(epoch);
-      if (_own != self || _db.rosterGeneration != generation) return;
+      if (_own != self || _db.rosterGeneration != generation) return true;
       final now = _now;
       final visit = SocialVisit(
         id: id,
@@ -1044,23 +1040,23 @@ class RealCompanionSocialController extends CompanionSocialController {
         memoryScope: scope,
       );
       if (_dialogueFits(visit)) _db.startVisit(visit);
-      return;
+      return true;
     }
     final hostReceives = mail.kind == 'visit_end' || body['turn'] == 2;
     final key = hostReceives ? 'received.${mail.from.card.fishId}.$id' : id;
     final visit = _db.visit(key);
-    if (visit == null || visit.phase != SocialVisitPhase.active || !_dialogueSender(visit, mail.from)) return;
+    if (visit == null || visit.phase != SocialVisitPhase.active || !_dialogueSender(visit, mail.from)) return true;
     if (mail.kind == 'visit_end') {
       _closeDialogue(visit, body);
-      return;
+      return true;
     }
     final turn = body['turn']! as int;
-    if (visit.prefix.length != turn) return;
+    if (visit.prefix.length != turn) return true;
     if (mail.kind == 'visit_decline') {
       _db.updateVisit(visit.copyWith(phase: SocialVisitPhase.fallback));
-      return;
+      return true;
     }
-    if (visit.selfRole == VisitSpeaker.guest && !arrivedAt.isBefore(visit.deadline)) return;
+    if (visit.selfRole == VisitSpeaker.guest && !arrivedAt.isBefore(visit.deadline)) return true;
     final prefix = [
       ...visit.prefix,
       VisitLine(turn.isEven ? VisitSpeaker.guest : VisitSpeaker.host, body['text']! as String),
@@ -1073,8 +1069,9 @@ class RealCompanionSocialController extends CompanionSocialController {
       phase: closed ? SocialVisitPhase.closed : SocialVisitPhase.active,
       finishedAt: closed ? _now : null,
     );
-    if (!_dialogueFits(next)) return;
+    if (!_dialogueFits(next)) return true;
     _db.updateVisit(next);
+    return true;
   }
 
   bool _dialogueSender(SocialVisit visit, SignedSocialCard from) {

@@ -126,7 +126,7 @@
       }
     }
   },
-  "viewChartUnknownKind": "未知图表 {value}，按柱状图画；可用：bar, hbar, line, area, donut, scatter, radar, gauge, heatmap",
+  "viewChartUnknownKind": "未知图表 {value}，按柱状图画；可用：bar, hbar, line, area, donut, scatter, radar, gauge, heatmap, gantt, funnel, waterfall, boxplot, candlestick",
   "@viewChartUnknownKind": {
     "placeholders": {
       "value": {

@@ -75,12 +75,21 @@ bool get dshAppWebViewSupported => debugDshAppWebView ?? WebViewPlatform.instanc
 bool? debugDshAppWebView;
 
 class DshAppSession extends ChangeNotifier {
-  DshAppSession({required this.source, required this.title, required this.ticket, required DshAppLook look})
-    : origin = dshAppOrigin(source),
-      _look = look; // ignore: prefer_initializing_formals
+  DshAppSession({
+    required this.source,
+    required this.title,
+    required this.ticket,
+    required DshAppLook look,
+    this.html = false,
+  }) : origin = dshAppOrigin(source),
+       _look = look; // ignore: prefer_initializing_formals
 
   final String source;
   final String title;
+
+  /// A plain ```html block rather than a ```dsh-app: asking for a fix asks
+  /// for the whole HTML again.
+  final bool html;
   final Uri origin;
   final DshAppTicket ticket;
 
@@ -95,6 +104,12 @@ class DshAppSession extends ChangeNotifier {
   /// The page's content height (CSS px = logical px), once reported.
   double? get contentHeight => _contentHeight;
   double? _contentHeight;
+
+  /// The platform passes console lines, so height and errors are reported.
+  /// Not on a WebView without the callback: the app gets the card's full
+  /// height and scrolls inside, and its errors go unseen.
+  bool get measures => _measures;
+  bool _measures = false;
 
   /// Errors of this load, oldest first, at most [DshAppLimits.maxErrors].
   List<String> get errors => List.unmodifiable(_errors);
@@ -130,6 +145,10 @@ class DshAppSession extends ChangeNotifier {
   bool _linksMuted = false;
   DateTime? _touchedAt;
   DateTime? _leftAt;
+
+  /// Paused: off screen, under another page or the App in the background.
+  /// The page hears it ([dshAppQuietScript]); a new document starts so.
+  bool _hidden = false;
   int _holders = 1;
   bool _disposed = false;
 
@@ -147,7 +166,10 @@ class DshAppSession extends ChangeNotifier {
       _quiet(() => controller.setBackgroundColor(Colors.transparent)),
       _quiet(() => controller.enableZoom(false)),
       _quiet(() => controller.setOverScrollMode(WebViewOverScrollMode.never)),
-      _quiet(() => controller.setOnConsoleMessage(_onConsole)),
+      _quiet(() async {
+        await controller.setOnConsoleMessage(_onConsole);
+        _measures = true;
+      }),
       _quiet(() => controller.setOnJavaScriptAlertDialog(_alert)),
       _quiet(() => controller.setOnJavaScriptConfirmDialog(_confirm)),
       _quiet(() => controller.setOnJavaScriptTextInputDialog(_prompt)),
@@ -199,7 +221,7 @@ class DshAppSession extends ChangeNotifier {
     _revealTimer?.cancel();
     _loadedTimer?.cancel();
     _revealTimer = Timer(DshAppTiming.revealAtMost, _reveal);
-    final html = dshAppDocument(source, look: _look, nonce: _nonce);
+    final html = dshAppDocument(source, look: _look, nonce: _nonce, hidden: _hidden);
     unawaited(_quiet(() => controller.loadHtmlString(html, baseUrl: origin.toString())));
     notifyListeners();
   }
@@ -223,6 +245,8 @@ class DshAppSession extends ChangeNotifier {
   }
 
   void _onLoaded(WebViewController controller) {
+    // A change while the document was replaced may have reached the old one.
+    if (_current(controller)) unawaited(_quiet(() => controller.runJavaScript(dshAppQuietScript(_hidden))));
     if (!_current(controller) || _phase != DshAppPhase.loading) return;
     _loadedTimer?.cancel();
     _loadedTimer = Timer(DshAppTiming.revealAfterLoad, _reveal);
@@ -336,7 +360,8 @@ class DshAppSession extends ChangeNotifier {
     notifyListeners();
     var ok = false;
     try {
-      ok = await send(appL10n.viewAppFixMessage(title, _errors.map((e) => '- $e').join('\n')));
+      final errors = _errors.map((e) => '- $e').join('\n');
+      ok = await send(html ? appL10n.chatHtmlFixMessage(title, errors) : appL10n.viewAppFixMessage(title, errors));
     } catch (_) {
       ok = false;
     }
@@ -380,9 +405,26 @@ class DshAppSession extends ChangeNotifier {
     _load();
   }
 
-  void pause() => unawaited(_guard?.pause());
+  /// Off screen: the page goes quiet first (its timers, frames and media),
+  /// then the WebView pauses (frames, on Android).
+  void pause() {
+    _tellHidden(true);
+    unawaited(_guard?.pause());
+  }
 
-  void resume() => unawaited(_guard?.resume());
+  /// Shown: the WebView resumes, then the page.
+  void resume() {
+    unawaited(_guard?.resume());
+    _tellHidden(false);
+  }
+
+  void _tellHidden(bool hidden) {
+    if (_hidden == hidden) return;
+    _hidden = hidden;
+    final controller = _controller;
+    if (_disposed || controller == null || _phase == DshAppPhase.gone) return;
+    unawaited(_quiet(() => controller.runJavaScript(dshAppQuietScript(hidden))));
+  }
 
   void _onGone(bool crashed) {
     if (_disposed || _phase == DshAppPhase.gone) return;

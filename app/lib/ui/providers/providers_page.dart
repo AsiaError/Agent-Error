@@ -29,6 +29,7 @@ import '../theme/theme.dart';
 import 'new_chat_defaults_card.dart';
 import 'provider_detail_page.dart';
 import 'provider_form_page.dart';
+import 'provider_presets.dart';
 import 'provider_widgets.dart';
 import 'subscription_page.dart';
 import 'subscription_sheet.dart';
@@ -74,7 +75,7 @@ class ProvidersPage extends ConsumerWidget {
           FeatureMessage(
             icon: AppIcons.unsupported,
             title: l10n.engineProvidersUnsupported,
-            body: l10n.engineSettingsVersionRequired,
+            body: l10n.engineProvidersUnavailableBody,
           )
         else if (view.value != null)
           _CustomCard(cached: view.value, readOnly: true, onOpen: (_) {}, onAdd: () {})
@@ -97,7 +98,8 @@ class ProvidersPage extends ConsumerWidget {
           FeatureMessage(
             icon: AppIcons.unsupported,
             title: l10n.engineProvidersUnsupported,
-            body: l10n.engineSettingsVersionRequired,
+            body: l10n.engineProvidersUnavailableBody,
+            action: (l10n.commonRetry, () => ref.invalidate(customProvidersProvider)),
           )
         else
           _CustomCard(
@@ -109,10 +111,12 @@ class ProvidersPage extends ConsumerWidget {
                 _push(context, ProviderDetailPage(providerId: id));
               }
             },
-            onAdd: () {
+            onAdd: () async {
               if (!ref.read(providerListViewProvider).readOnly &&
                   identical(ref.read(customProvidersProvider).value, snapshot)) {
-                _push(context, const ProviderFormPage());
+                final preset = await showProviderPresetSheet(context);
+                if (!context.mounted) return;
+                _push(context, ProviderFormPage(preset: preset));
               }
             },
           ),

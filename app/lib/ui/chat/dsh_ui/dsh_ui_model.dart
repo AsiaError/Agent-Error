@@ -1170,7 +1170,8 @@ String dshAppSummaryOf(String html) {
 }
 
 /// The text of the first `<title>` in the first 8 KB, found by plain index
-/// scans (linear, whatever the page holds).
+/// scans (linear, whatever the page holds). Not closed in there: no title
+/// (not the rest of the page).
 String? _appTitle(String html) {
   final head = (html.length > 8192 ? html.substring(0, 8192) : html).toLowerCase();
   final open = head.indexOf('<title');
@@ -1178,13 +1179,30 @@ String? _appTitle(String html) {
   final start = head.indexOf('>', open);
   if (start < 0) return null;
   final end = head.indexOf('</title', start);
-  return html.substring(start + 1, end < 0 ? head.length : end);
+  return end < 0 ? null : html.substring(start + 1, end);
 }
 
 final _tag = RegExp(r'<[^<>]*>');
 
 /// Like the renderer, the first word of the info string decides: ```dsh-app demo.
 final _dshAppOpenFence = RegExp(r'^(\s{0,3})(`{3,}|~{3,})\s*dsh-app(?:\s.*)?$');
+
+/// The same inside a block quote (`> ```dsh-app`, nested too): the renderer
+/// runs it as an app there as well.
+final _quotedDshAppFence = RegExp(r'^((?:[ \t]{0,3}>[ \t]?)+)([ \t]{0,3})(`{3,}|~{3,})[ \t]*dsh-app(?:\s.*)?$');
+final _quoteLevel = RegExp(r'^[ \t]{0,3}>[ \t]?');
+
+/// [line] without [depth] levels of quote marks; null when it has fewer (the
+/// quote, and the block in it, ended).
+String? _unquote(String line, int depth) {
+  var rest = line;
+  for (var d = 0; d < depth; d++) {
+    final mark = _quoteLevel.firstMatch(rest);
+    if (mark == null) return null;
+    rest = rest.substring(mark.end);
+  }
+  return rest;
+}
 
 /// 源文本 → 一行摘要；画不了时给一句通用的。
 String dshUiSummaryOf(String source) => switch (parseDshUi(source)) {
@@ -1291,6 +1309,24 @@ String dshUiPlainText(String markdown) {
   var i = 0;
   while (i < lines.length) {
     final line = lines[i];
+    final quoted = _quotedDshAppFence.firstMatch(line);
+    if (quoted != null) {
+      // A quoted app: its line keeps the quote, the HTML goes.
+      final prefix = quoted.group(1)!;
+      final depth = '>'.allMatches(prefix).length;
+      final fence = quoted.group(3)!;
+      final body = <String>[];
+      i++;
+      while (i < lines.length) {
+        final inner = _unquote(lines[i], depth);
+        if (inner == null) break;
+        i++;
+        if (_closes(inner, fence)) break;
+        body.add(inner);
+      }
+      out.add('$prefix${quoted.group(2)}${dshAppSummaryOf(body.join('\n'))}');
+      continue;
+    }
     final app = _dshAppOpenFence.firstMatch(line);
     final match = app ?? _dshUiOpenFence.firstMatch(line);
     if (match == null) {

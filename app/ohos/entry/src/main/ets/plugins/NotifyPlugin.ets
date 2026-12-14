@@ -15,6 +15,7 @@ import {
   AbilityAware, AbilityPluginBinding, Any, EventChannel, EventSink, FlutterPlugin,
   FlutterPluginBinding, MethodCall, MethodChannel, MethodResult, NewWantListener
 } from '@ohos/flutter_ohos';
+import { TimerReminders } from './TimerReminders';
 
 const ACTION = 'io.github.ccch1mneyyy.dsh_app.NOTIFICATION';
 const APPROVAL_ACTION = ACTION + '_APPROVAL';
@@ -145,10 +146,10 @@ export default class NotifyPlugin implements FlutterPlugin, AbilityAware, NewWan
     this.taps = new EventChannel(messenger, 'dsh/notify/taps');
     this.actions = new EventChannel(messenger, 'dsh/notify/actions');
     this.methods.setMethodCallHandler({ onMethodCall: (call: MethodCall, result: MethodResult): void => {
-      if (!['status', 'show', 'cancel', 'cancelGroup', 'cancelAll', 'requestPermission', 'openSettings', 'actionResult', 'live', 'liveStatus', 'openLiveSettings'].includes(call.method)) {
+      if (!['status', 'show', 'cancel', 'cancelGroup', 'cancelAll', 'requestPermission', 'openSettings', 'actionResult', 'live', 'liveStatus', 'openLiveSettings', 'scheduleTimer', 'cancelTimer'].includes(call.method)) {
         result.notImplemented(); return;
       }
-      const mutate = ['show', 'cancel', 'cancelGroup', 'cancelAll', 'live'].includes(call.method);
+      const mutate = ['show', 'cancel', 'cancelGroup', 'cancelAll', 'live', 'scheduleTimer', 'cancelTimer'].includes(call.method);
       const generation = this.generation;
       const work: Promise<Any> = mutate ? this.serial(() => this.handle(call, generation)) : this.handle(call, generation);
       work.then((value: Any) => result.success(value)).catch((error: Error) => {
@@ -330,7 +331,7 @@ export default class NotifyPlugin implements FlutterPlugin, AbilityAware, NewWan
       entry.request.actionButtons = [entry.openButton];
       entry.request.content = {
         notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-        normal: { title: 'DSH Go', text: '未能完成审批，请打开应用处理。' }
+        normal: { title: 'Agent Error', text: '未能完成审批，请打开应用处理。' }
       };
       await notificationManager.publish(entry.request);
     } else {
@@ -415,7 +416,7 @@ export default class NotifyPlugin implements FlutterPlugin, AbilityAware, NewWan
       id: 0, label: LIVE_LABEL, notificationSlotType: SLOT,
       tapDismissed: true, isAlertOnce: true, wantAgent: agent,
       content: { notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-        normal: { title: 'DSH Go', text: text } }
+        normal: { title: 'Agent Error', text: text } }
     };
     this.ensureCurrent(generation);
     await notificationManager.publish(request);
@@ -435,7 +436,7 @@ export default class NotifyPlugin implements FlutterPlugin, AbilityAware, NewWan
     if (!group || !key || !route.sessionId || route.sessionId.length > 200) throw new NotifyError('bad_args', '通知缺少有效的会话标识。');
     const label = await this.label(group, key);
     this.approvals.delete(label);
-    const title = (call.argument('title') ?? 'DSH Go') as string;
+    const title = (call.argument('title') ?? 'Agent Error') as string;
     const text = (call.argument('text') ?? '') as string;
     const publicText = (call.argument('publicText') ?? '有新的会话提醒') as string;
     const fullText = (call.argument('fullText') ?? '') as string;
@@ -443,7 +444,7 @@ export default class NotifyPlugin implements FlutterPlugin, AbilityAware, NewWan
       throw new NotifyError('bad_args', '通知标题和正文必须是文字。');
     }
     // Public SDK content fields cannot be empty. Keep real nonempty content verbatim.
-    const shownTitle = title || 'DSH Go';
+    const shownTitle = title || 'Agent Error';
     const shownText = text || publicText || '有新的会话提醒';
     let content: notificationManager.NotificationContent = {
       notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
@@ -545,6 +546,25 @@ export default class NotifyPlugin implements FlutterPlugin, AbilityAware, NewWan
           ['ordinaryFallback', true], ['ordinaryAllowed', permission.enabled && permission.slot], ['backend', 'ordinary']]);
       }
       case 'live': await this.showLive(call, generation); return null;
+      case 'scheduleTimer': {
+        const id = call.argument('id') as string;
+        const at: Any = call.argument('atMs');
+        const title = (call.argument('title') ?? '') as string;
+        const text = (call.argument('text') ?? '') as string;
+        if (typeof id !== 'string' || id === '' || typeof at !== 'number' || !Number.isSafeInteger(at) ||
+            typeof title !== 'string' || typeof text !== 'string') {
+          throw new NotifyError('bad_args', '计时提醒缺少有效的时间或文字。');
+        }
+        // Public SDK content fields cannot be empty.
+        await TimerReminders.schedule(id, at as number, title || 'Agent Error', text || title || 'Agent Error',
+          this.bundleName, this.abilityName);
+        return null;
+      }
+      case 'cancelTimer': {
+        const id = call.argument('id') as string;
+        if (typeof id === 'string') await TimerReminders.cancel(id);
+        return null;
+      }
       case 'actionResult': return await this.serial(async (): Promise<Any> => { await this.completeAction(call, generation); return null; });
       default: return null;
     }

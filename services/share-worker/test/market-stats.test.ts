@@ -513,7 +513,7 @@ describe('publishMarketStats, WhaleIsland /lookup, passive Workshop download, an
     };
     const index = {
       format: 1,
-      title: { en: 'DSH Go' },
+      title: { en: 'Agent Error' },
       plugins: [{ name: '@dsh-go/media', versions: [{ version: '1.0.0', source: { type: 'npm' } }] }],
     };
     const sidecar = { schema: 1, generatedAt: '2026-12-10T00:00:00Z', plugins: { '@dsh-go/media': entry } };

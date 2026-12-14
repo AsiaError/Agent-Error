@@ -97,11 +97,18 @@ extension on _DshUiChartViewState {
     );
   }
 
-  Widget _scatterTip(BuildContext context, _ScatterGeometry geo, int index, double width) {
+  Widget _scatterTip(BuildContext context, _ScatterGeometry geo, int index, double width) =>
+      AnimatedBuilder(animation: _morphed, builder: (context, _) => _scatterTipAt(context, geo, index, width));
+
+  /// The readout of point [index] (its final values), held to where the
+  /// point is drawn now (it moves in a glide).
+  Widget _scatterTipAt(BuildContext context, _ScatterGeometry geo, int index, double width) {
     final chart = _chart;
     final (s, p) = geo.locate(index);
-    final c = geo.center(p, geo.scale);
-    final r = geo.radius(p, geo.scale[4]);
+    final (shown, scale) = _motion.at(chart, geo.scale);
+    final (_, now) = geo.locate(index, shown);
+    final c = geo.center(now, scale);
+    final r = geo.radius(now, scale[4]);
     final many = chart.series.length > 1;
     final name = chart.series[s].name ?? (many ? context.l10n.viewChartSeries(s + 1) : null);
     return _tooltip(
@@ -125,19 +132,21 @@ extension on _DshUiChartViewState {
   }
 }
 
-class _ScatterGeometry {
+class _ScatterGeometry implements _Disposable {
   _ScatterGeometry(this.chart, Size size, _Styles styles) {
     final (xt, yt, maxSize) = _scatterAxes(chart);
     xTicks = xt;
     yTicks = yt;
     scale = [xt.first, xt.last, yt.first, yt.last, maxSize];
-    yLabels = [for (final t in yt) styles.text(formatDshUiCompact(t), styles.tick)];
-    xLabels = [for (final t in xt) styles.text(formatDshUiCompact(t), styles.tick)];
+    yLabels = [for (final label in dshUiAxisLabels(yt)) styles.text(label, styles.tick)];
+    xLabels = [for (final label in dshUiAxisLabels(xt)) styles.text(label, styles.tick)];
     final labelWidth = yLabels.fold<double>(0, (w, p) => math.max(w, p.width));
     plot = Rect.fromLTRB(labelWidth + 8, 8, size.width - 2, size.height - xLabels.first.height - 8);
     // x labels that would touch: every other one (or fewer).
     final widest = xLabels.fold<double>(0, (w, p) => math.max(w, p.width));
-    xEvery = math.max(1, ((widest + 8) / (plot.width / math.max(1, xt.length - 1))).ceil());
+    final gap = plot.width / math.max(1, xt.length - 1);
+    // No room to draw in: the first label only.
+    xEvery = gap > 0 ? math.max(1, ((widest + 8) / gap).ceil()) : math.max(1, xt.length);
     count = chart.series.fold(0, (n, s) => n + s.points.length);
     // Many points: smaller and see-through, so where they crowd shows.
     dot = count <= 40 ? 4.0 : (count <= 120 ? 3.25 : 2.5);
@@ -214,6 +223,13 @@ class _ScatterGeometry {
       }
     }
     return best;
+  }
+
+  @override
+  void dispose() {
+    _disposePainters(xLabels);
+    _disposePainters(yLabels);
+    _disposePainters(pointLabels);
   }
 }
 

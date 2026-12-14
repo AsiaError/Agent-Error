@@ -65,6 +65,7 @@ class ChatHeader extends ConsumerStatefulWidget {
     this.onTitleTap,
     this.onNewChat,
     this.onCall,
+    this.onSettings,
     this.scrolledUnder,
   });
 
@@ -90,6 +91,9 @@ class ChatHeader extends ConsumerStatefulWidget {
 
   /// 「语音通话」 with this conversation; the key sits before 新对话's.
   final VoidCallback? onCall;
+
+  /// 「设置」: the gear at the far end of the bar, beside the call key.
+  final VoidCallback? onSettings;
 
   /// Whether content has scrolled under the bar, 0..1. Drives the top fade:
   /// at rest the page is one clean surface, the fade only appears once there is
@@ -123,6 +127,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
   @override
   void initState() {
     super.initState();
+    ProgressiveBlur.warmUp();
     PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
   }
 
@@ -174,8 +179,12 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                     if (t <= 0) return const SizedBox.shrink();
                     final fadeHeight = top + barHeight + 24;
                     final feather = math.min(fadeHeight, 56.0);
-                    final blurHeight = math.min(fadeHeight, feather + 6.0);
+                    final blurOverlap = math.min(math.max(0.0, fadeHeight - feather), 6.0);
+                    final blurHeight = math.min(fadeHeight, feather + blurOverlap);
                     final blurTop = fadeHeight - blurHeight;
+                    // Once TopFade reaches full opacity, clip out the solid-occluded overlap
+                    // (keeping 1dp safety margin against subpixel rounding).
+                    final occluded = t >= 0.999 ? math.max(0.0, blurOverlap - 1.0) : 0.0;
                     return SizedBox(
                       height: fadeHeight,
                       child: Stack(
@@ -195,6 +204,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                               height: blurHeight,
                               maxSigma: 8,
                               intensity: t,
+                              occludedEdge: occluded,
                             ),
                           ),
                           Opacity(opacity: t, child: child),
@@ -333,6 +343,25 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (widget.onSettings case final onSettings?)
+                        Padding(
+                          padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),
+                          child: SizedBox.square(
+                            key: const ValueKey('chat-settings'),
+                            dimension: 44,
+                            child: GlassSurface(
+                              tier: GlassTier.chrome,
+                              style: headerButtonStyle,
+                              circle: true,
+                              grouped: true,
+                              onTap: onSettings,
+                              child: Tooltip(
+                                message: l10n.commonSettings,
+                                child: Center(child: Icon(AppIcons.settings, size: 21, color: colors.onSurface)),
+                              ),
+                            ),
+                          ),
+                        ),
                       SmoothSize(
                         duration: AppMotion.of(context, AppMotion.quick),
                         child: widget.onCall == null

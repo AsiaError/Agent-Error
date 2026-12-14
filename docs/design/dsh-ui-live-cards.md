@@ -2,7 +2,7 @@
 
 模型在回复里写的 ```` ```dsh-ui ```` 卡原本只读（v1 十种组件，点 `options` / `confirm` 才发消息）。交互卡让模型交出一张**能自己算的小工具**：计算器、函数图、物理演示、练习题、表单。用户在手机上拖动、点选，卡片当场重算，不经过模型、不花 token。会发消息的只有表单的「提交」，以及卡里照样能放的 v1 `options` / `confirm`（点按即回复，规则同 v1）。
 
-渲染器与插件视图共用（[`native-plugins-views.md`](native-plugins-views.md)），交互卡是其中一个「档案」`DshUiProfile.liveCard`。代码在 `app/lib/ui/chat/dsh_ui/`：`dsh_ui_live_model.dart`（读源码）、`dsh_ui_live.dart`（宿主与记忆）、`dsh_ui_live_controls.dart`（卡内控件）、`dsh_ui_plot*.dart`、`dsh_ui_quiz.dart`、`dsh_ui_rolling.dart`、`dsh_ui_plugin_formula.dart`（公式）。模型的写法在三端系统提示里（`GuestSetup.kt`、`EngineChannel.swift`、`RuntimeController.ets`，三处同文）。
+渲染器与插件视图共用（[`native-plugins-views.md`](native-plugins-views.md)），交互卡是其中一个「档案」`DshUiProfile.liveCard`。代码在 `app/lib/ui/chat/dsh_ui/`：`dsh_ui_live_model.dart`（读源码）、`dsh_ui_live.dart`（宿主与记忆）、`dsh_ui_live_controls.dart`（卡内控件）、`dsh_ui_plot*.dart`、`dsh_ui_quiz.dart`、`dsh_ui_rolling.dart`、`dsh_ui_plugin_formula.dart`（公式）。模型的写法：三端系统提示（`GuestSetup.kt`、`EngineChannel.swift`、`RuntimeController.ets`，三处同文）只留每条回复都要的，交互卡、题目、表单、函数图、计时器和清单的细则在按需加载的 `dsh-go-visual` 技能里（见 [`dsh-ui-rich-replies.md`](dsh-ui-rich-replies.md) §5）。
 
 ## 1. 什么算交互卡
 
@@ -98,10 +98,12 @@ v1 十种之外开放插件 v2 的大部分组件：`list`、`keyValue`、`progr
 - 计时状态按「会话/消息/卡片源码/路径」记在内存（最近 64 个，同一条消息里两张卡各算各的）：滑出屏幕、卡片重建都不停表；重启 App 归零。不在屏幕上时到点的，滑回来直接显示「时间到」，不补震。
 - 圆环每帧平滑扫过（只重绘圆环），数字一秒（秒表十分之一秒）重建一次；不在计时就不跑 ticker。`countdown` 不用 ticker，只在数字要变的那一刻醒一次。
 - 时长可以是公式（`{"=": "minutes*60"}`），数据变了且没在计时就从新时长重来。
-- 不发系统通知：App 在后台时到点不会提醒。
+- 倒计时一开始就把到点时刻交给系统（`lib/notify/timer_alarms.dart` → `dsh/notify` 的 `scheduleTimer`；Android AlarmManager 精确闹钟 + 「计时器」通知渠道，iOS UNUserNotificationCenter，鸿蒙代理提醒，商店包没有代理提醒权限就只在 App 里提醒）：App 在后台或进程被杀也会响，点通知回到这个对话（鸿蒙只打开 App）。暂停、重来、换了卡片源码、被挤出最近 64 个就撤回；系统拒收（iOS / 鸿蒙通知没开）不算设上，允许通知后或回到前台再设。卡片真看得见时（App 在前台、页面在最上面、计时器至少一半在视口里——只是列表预先建好不算），到点前 2 秒把提醒收回、自己震一下，只提醒一次；这 2 秒里切走 App 或卡片滑出视口，又交回系统。重启手机后提醒丢失（计时本来也归零）。
+- 第一次开始倒计时时若通知关着，问一次：iOS / 鸿蒙弹系统对话框，Android 给一条带「去打开」的提示；拒绝了计时照常，不再问。
+- `countdown` 的天数按手机所在时区的日历天数算（夏令时那天也算一天），时分秒是真实剩余；两列并排（约 128 px 宽）放不下一行时，时间换到天数下面。
 
-`checklist`（交互卡组件）：`items` 是文字或 `{label, detail?, done?}`，最多 30 项。点一行打勾（画出来的勾、文字划掉），上方是「已完成/总数」和一条细进度条，全勾完震一下、计数变绿；「清空勾选」一键还原。勾选按「会话/消息/卡片源码/路径」记在内存，滑走再回来还在；不发回模型（要回传就用 form）。
+`checklist`（交互卡组件）：`items` 是文字或 `{label, detail?, done?}`，最多 30 项。点一行打勾（画出来的勾、文字划掉），上方是「已完成/总数」和一条细进度条，全勾完震一下、计数变绿；「清空勾选」一键还原。勾选按「会话/消息/卡片源码/路径」记在内存（最近 64 个，更早的回到初始勾选），滑走再回来还在；重启 App 回到初始勾选；不发回模型（要回传就用 form）。
 
 ## 10. 还没做
 
-MCP Apps。流式出卡、新图表、全屏和 HTML 小应用见 [`dsh-ui-rich-replies.md`](dsh-ui-rich-replies.md)。
+MCP Apps。流式出卡、新图表、全屏、长按保存分享和 HTML 小应用见 [`dsh-ui-rich-replies.md`](dsh-ui-rich-replies.md)。

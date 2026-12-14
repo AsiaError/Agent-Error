@@ -72,7 +72,7 @@ await test('completed turns keep trailing commands visible in order', async () =
       createElement: (tag) => node(tag), createElementNS: (_, tag) => node(tag),
       createTextNode: (text) => node('#text', text), addEventListener() {}, removeEventListener() {},
     },
-    window: { addEventListener() {}, scrollTo() {} },
+    window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} },
     setTimeout() {}, clearTimeout() {}, requestAnimationFrame() {}, cancelAnimationFrame() {},
   };
   // Use the actual public mount and its rows; the nodes do not model layout or animation.
@@ -139,7 +139,7 @@ await test('replay prefixes retain code-point units for thinking and plain text'
       createElement: (tag) => node(tag), createElementNS: (_, tag) => node(tag),
       createTextNode: (text) => node('#text', text), addEventListener() {}, removeEventListener() {},
     },
-    window: { addEventListener() {}, scrollTo() {} }, clearTimeout() {},
+    window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} }, clearTimeout() {},
   };
   // Public read/mount/seek with explicit code-point units, not grapheme clusters.
   // Nodes record rendered text; they do not model browser layout or frame timing.
@@ -239,7 +239,7 @@ await test('initial autoplay respects full-text and pause choices', () => {
         createTextNode: (text) => node('#text', text), removeEventListener() {},
         addEventListener(type, listener) { if (type === 'keydown') documentKeydown = listener; },
       },
-      window: { addEventListener() {}, scrollTo() {} },
+      window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} },
       setTimeout: (fn) => { const id = nextId++; timers.set(id, fn); return id; },
       clearTimeout: (id) => timers.delete(id),
       requestAnimationFrame: (fn) => { const id = nextId++; frames.set(id, fn); return id; },
@@ -317,7 +317,7 @@ await test('closed turn processes build on disclosure and preserve seek state', 
         createTextNode: (text) => node('#text', text), removeEventListener() {},
         addEventListener(type, listener) { if (type === 'keydown') documentKeydown = listener; },
       },
-      window: { addEventListener() {}, scrollTo() {} },
+      window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} },
       setTimeout: (fn) => { const id = nextId++; timers.set(id, fn); return id; },
       clearTimeout: (id) => timers.delete(id),
       requestAnimationFrame: (fn) => { const id = nextId++; frames.set(id, fn); return id; },
@@ -399,7 +399,7 @@ await test('todo dock keyboard activation stays on the disclosure', async () => 
       addEventListener(type, listener) { if (type === 'keydown') documentKeydown = listener; },
       get activeElement() { return viewerNode.activeElement; },
     },
-    window: { addEventListener() {}, scrollTo() {} }, clearTimeout() {},
+    window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} }, clearTimeout() {},
     requestAnimationFrame: (fn) => { const id = nextId++; frames.set(id, fn); return id; },
     cancelAnimationFrame: (id) => frames.delete(id),
   };
@@ -450,7 +450,7 @@ await test('closing an image releases its document keyboard listener', async () 
     addEventListener(type, listener) { if (type === 'keydown') keydown.add(listener); },
     removeEventListener(type, listener) { if (type === 'keydown') keydown.delete(listener); },
   };
-  const context = { document, window: { addEventListener() {}, scrollTo() {} }, clearTimeout() {} };
+  const context = { document, window: { addEventListener() {}, removeEventListener() {}, scrollTo() {} }, clearTimeout() {} };
   // Real public mount and image handlers; nodes record removal/listeners, not layout or heap use.
   runInNewContext(readFileSync(join(here, '..', 'viewer.js'), 'utf8'), context);
   const control = context.window.DshgoViewer.mount(host, conversation, { assets, download: false, autoplay: false });
@@ -478,6 +478,42 @@ await test('closing an image releases its document keyboard listener', async () 
   control.destroy();
   assert.equal(keydown.size, 0);
   assert.deepEqual(afterClick, [baseline, baseline, baseline]);
+});
+
+await test('destroying a viewer releases only its window scroll listener', () => {
+  const node = viewerNode;
+  let heightReads = 0, externalCalls = 0;
+  const window = Object.assign(new EventTarget(), { scrollY: 0, innerHeight: 500, scrollTo() {} });
+  window.addEventListener('scroll', () => { externalCalls++; });
+  const context = {
+    document: {
+      documentElement: { get scrollHeight() { heightReads++; return 1000; } },
+      createElement: (tag) => node(tag), createElementNS: (_, tag) => node(tag),
+      createTextNode: (text) => node('#text', text), addEventListener() {}, removeEventListener() {},
+    },
+    window, clearTimeout() {},
+  };
+  // Public mount/destroy and native event dispatch; this records callbacks, not layout or heap use.
+  runInNewContext(readFileSync(join(here, '..', 'viewer.js'), 'utf8'), context);
+  const viewer = context.window.DshgoViewer;
+  const conv = viewer.readConversation(conversation({ entries: [
+    { type: 'reply', t: 0, d: 100, text: 'Ready' },
+  ] }));
+  const first = viewer.mount(node('div'), conv, { download: false, autoplay: false });
+  const second = viewer.mount(node('div'), conv, { download: false, autoplay: false });
+  function scrollReads() {
+    heightReads = 0;
+    window.dispatchEvent(new Event('scroll'));
+    return heightReads;
+  }
+  assert.equal(scrollReads(), 2);
+  assert.equal(externalCalls, 1);
+  first.destroy();
+  assert.equal(scrollReads(), 1, 'the other viewer still receives scroll events');
+  assert.equal(externalCalls, 2);
+  second.destroy();
+  assert.equal(scrollReads(), 0, 'destroyed viewers receive no scroll callbacks');
+  assert.equal(externalCalls, 3, 'the unrelated listener remains attached');
 });
 
 await test('a tampered file or picture is refused', async () => {

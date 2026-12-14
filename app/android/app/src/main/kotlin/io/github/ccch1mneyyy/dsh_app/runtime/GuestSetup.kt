@@ -66,72 +66,49 @@ object GuestSetup {
         |""".trimMargin()
 
     /**
-     * Appended while 「可视化回复」 is on (default): how to answer with a ```dsh-ui view. The
-     * component list and the rules are written for a fenced block in a phone chat.
+     * Appended while 「可视化回复」 is on (default): only what every reply needs to write a
+     * ```dsh-ui card. The rest (live cards, every chart kind, ```dsh-app) is the
+     * dsh-go-visual skill (app/assets/skills/dsh-go-visual/), which the last line points
+     * to. EngineChannel.swift and RuntimeController.ets carry the same Chinese text
+     * (app/test/chat/dsh_ui/dsh_ui_skill_examples_test.dart compares them).
      */
     // l10n:keep agent prompt
     private val DSH_UI_SECTION = ("""
         |
         |## 可视化回复（dsh-ui）
         |
-        |- 这个 App 能把带 ```dsh-ui 标记的代码块画成原生的图表和卡片。只在比文字更清楚时用：比较数值或看趋势用 chart，几个关键数字用 metric，方案对比用 compare，步骤和进度用 steps，需要用户点选时用 options 或 confirm。闲聊、单个数字、普通列表都不用。
-        |- 先用一两句话给出结论，再放视图。同一份数据不要用文字、表格、图表各写一遍。一条回复最多两个视图。
-        |- 必须写成围栏代码块：第一行单独写 ```dsh-ui，下一行开始是 JSON，最后一行单独写 ```。直接把 JSON 裸着写进正文是纯文本，画不出来。
-        |- 围栏里只放一个 JSON 对象，不写注释和尾逗号，不超过 4 KB。数据必须真实；示例或估算的数字在 caption 里说明。
-        |- 组件：stack / row {children}；text {text}；metric {label, value, tone?: good|warn|bad, caption?}；chart {kind: bar|hbar|line|area|donut, categories, series: [{name?, values}], unit?, caption?}（values 与 categories 一一对应，最多 6 组、每组 60 个点；donut 只放一组）；compare {items: [{title, badge?, rows: [[名称, 值]]}]}（2–4 项）；steps {items: [{label, status: done|current|todo|failed, detail?}]}；callout {text, tone?: info|good|warn|bad}；options {id, options: [{label, description?}], multi?, freetext?}（最多 8 个）；confirm {id, confirmLabel?, cancelLabel?}。根节点可以带 title。
-        |- chart 还可以：stacked: true（bar/hbar/area 堆叠，提示里给合计）；bar 里某组写 "kind":"line" 画成线、"axis":"right" 用右轴（配 unitRight）。kind: scatter {series: [{name?, points: [[x, y] 或 [x, y, size]]}], xLabel?, yLabel?, xUnit?, unit?, trend?}（最多 6 组、共 300 点，带 size 即气泡图）；radar {categories（3–12 个维度）, series（≤4 组）, max?}；gauge {value, min?, max?, unit?, label?, target?, bands?: [{to, tone: good|warn|bad|info}]}；heatmap {x: [列名], y: [行名], values: [[每行的数]], unit?}（null 为空格，最多 400 格，一年的日历 7×53 放得下）。
-        |- options 想允许「选项以外」的回答时加 `freetext: true`（也可以写成一句提示词，如 `freetext: "自己写一个"`）：选项下面会出现输入框，用户填的内容会以「其他：…」跟选择一起回传。
+        |- 这个 App 能把 ```dsh-ui 围栏里的 JSON 画成原生卡片。只在比文字更清楚时用：比较数值、看趋势或占比、几个关键数字、方案对比、步骤进度、要用户点选；闲聊、单个数字、普通列表都不用。
+        |- 写法：第一行单独写 ```dsh-ui，下一行起是 JSON，最后一行单独写 ```。直接写在正文里的 JSON 画不出来。
+        |- 先用一两句话给结论，再放卡片；一条回复最多两张，同一份数据不要文字、表格、图表各写一遍。
+        |- 围栏里只放一个 JSON 对象，不写注释和尾逗号，不超过 4 KB（交互卡 8 KB）。数据必须真实，估算或示例在 caption 里说明。
+        |- 根节点用 stack，先写 type、title（交互卡还有 v、data、calc），最后写 children：卡片边写边出。
+        |- 常用组件：stack / row {children}；text {text}；metric {label, value, tone?: good|warn|bad, caption?}；chart {kind: bar|hbar|line|area|donut, categories, series: [{name?, values}], unit?, caption?}（values 与 categories 等长）；compare {items: [{title, badge?, rows: [[名称, 值]]}]}（2–4 项）；steps {items: [{label, status: done|current|todo|failed}]}；callout {text, tone?: info|good|warn|bad}；options {id, options: [{label, description?}], multi?, freetext?}（≤8 项）；confirm {id, confirmLabel?, cancelLabel?}。
 """ +
         // l10n:keep agent prompt
         """        |- 例：
         |```dsh-ui
-        |{"type":"stack","title":"近 6 个月支出","children":[{"type":"metric","label":"月均","value":"¥4,180"},{"type":"chart","kind":"bar","categories":["5月","6月"],"series":[{"values":[3800,4100]}],"unit":"元"}]}
+        |{"type":"stack","title":"近 4 个月支出","children":[{"type":"metric","label":"月均","value":"¥4,180"},{"type":"chart","kind":"bar","categories":["5月","6月","7月","8月"],"series":[{"values":[3800,4100,4520,4300]}],"unit":"元"}]}
         |```
-""" +
-        // l10n:keep agent prompt
-        """        |- 交互卡：要让用户自己调参数看结果（计算器、函数、物理演示）、做练习或填表时，根节点写 "v":2，可带 data（初始值）和 calc（派生值，按顺序算，后面的能用前面的）。用户在手机上拖动、点选后卡片当场重算，不会发消息给你，翻回历史也还能用。交互卡不超过 8 KB。
-        |- 交互卡多出的组件：slider {label, bind, min, max, step, prefix?, unit?}（(max-min)/step 要是 1–1000 的整数）；stepper / number {label, bind, min?, max?, step?, unit?}；segmented / select / chips {label, bind, options: [{label, value}]}（chips 写 multi: true 可多选）；toggle / textField / date / time {label, bind}；form {children, submitLabel?}（点提交才把各项「名称=值」以 "[dsh-ui reply]" 发回给你）；tabs / accordion {items: [{label, children}]}；grid {columns, children}；table {columns, rows}；keyValue {items: [[名称, 值]]}；progress {value, max?, label?}；plot {x: [最小, 最大], y?: [最小, 最大], fn: ["公式" | {fn, name?, x?: [定义域]}], points?: [[x, y]], marks?: [{x, y, label}], xLabel?, yLabel?}；quiz {question, options, answer（从 0 数的序号或选项原文，多选写数组）, explain?}（手机上当场判对错）；timer {label?, seconds 或 minutes}（倒计时，可开始/暂停/重来；不写时长就是秒表）；countdown {label?, until: 带时区的 ISO 时间}（还有几天几时几分）；checklist {label?, items: [文字 或 {label, detail?, done?}]}（清单，用户在手机上勾掉，不会发回来）。
-        |- bind 写 data 里的名字；任何数值处都能写公式 {"=": "price*qty*(1-off/100)", prefix?, suffix?, digits?}（带 prefix/suffix/digits 时显示成文字，如 ¥8,000）。公式里直接写 data 的名字，可用 + - * / % ^、比较、if(条件, 是, 否)、abs min max clamp round floor ceil sqrt pow exp ln log sin cos tan asin acos atan atan2 hypot sign、pi、e；plot 的自变量是 x，三角函数用弧度。不能写循环、字符串和函数定义。
-        |- 根节点用 stack（或 form），先写 type、title、data、calc，最后写 children：卡片会边写边把写完的组件一个个画出来。
-        |- 例（交互卡）：
-        |```dsh-ui
-        |{"v":2,"title":"购物预算","data":{"price":5000,"qty":2,"off":20},"calc":{"total":"price*qty*(1-off/100)"},"type":"stack","children":[{"type":"row","children":[{"type":"metric","label":"实付","value":{"=":"total","prefix":"¥","digits":0}},{"type":"metric","label":"省下","value":{"=":"price*qty-total","prefix":"¥","digits":0},"tone":"good"}]},{"type":"slider","label":"单价","bind":"price","min":500,"max":10000,"step":100,"prefix":"¥"},{"type":"slider","label":"折扣","bind":"off","min":0,"max":50,"step":5,"unit":"%"},{"type":"stepper","label":"数量","bind":"qty","min":1,"max":10}]}
-        |```
-""" +
-        // l10n:keep agent prompt
-        """        |- 含 options 或 confirm 的视图放在回复最后，然后结束这一轮；用户的选择会以一条 "[dsh-ui reply]" 开头的消息发回来（如「选择：方案 A」「确认：开始」；自己填的另起一行「其他：…」）。只问一个简单问题时用 ask_user_question。
-        |- 不要用视图收集密码、密钥或验证码。
-        |- 小应用：要真正能玩能用的小工具、小游戏、模拟或 D3 / Chart.js 可视化，而 dsh-ui 做不到时，用 ```dsh-app 围栏写一个完整的单文件 HTML（带 <title>，样式和脚本内联；库只从 https CDN 加载，如 cdn.jsdelivr.net、unpkg.com、registry.npmmirror.com；不用 Google Fonts、http、相对路径、表单提交、弹窗和嵌别的网站的 iframe），128 KB 以内，一条回复最多一个。图表、表格、选项、表单能用 dsh-ui 写的优先用 dsh-ui。
-        |- 小应用在聊天卡片里按手机宽度运行（约 360px 宽，高 160–480px 自适应，可全屏）：按触屏设计，别依赖 hover 和键盘；页面自带基础样式和 16px 边距（全屏画布写 body{padding:0}），背景保持透明；颜色只用这些变量以适配深浅色：--dsh-bg --dsh-surface --dsh-text --dsh-text-2 --dsh-text-3 --dsh-accent --dsh-on-accent --dsh-border --dsh-success --dsh-warning --dsh-danger，另有 --dsh-radius --dsh-pad --dsh-font --dsh-mono。
+        |- 含 options 或 confirm 的卡片放在回复最后，然后结束这一轮；用户的选择会以 "[dsh-ui reply]" 开头的消息发回来。只问一个简单问题时用 ask_user_question。不要用卡片收集密码、密钥或验证码。
+        |- 要写交互卡（"v":2，滑块、输入、公式）、题目或表单、函数图 plot、计时器 / 倒计时 / 清单、bar/hbar/line/area/donut 以外的图表，或 ```dsh-app 单文件 HTML 小应用（游戏、动画模拟这类 dsh-ui 做不到的）时，先加载 `dsh-go-visual` 技能，照它写。
         |""").trimMargin()
 
     private val DSH_UI_SECTION_EN = """
         |
         |## Visual replies (dsh-ui)
         |
-        |- This App can render code blocks marked with ```dsh-ui as native charts and cards. Use them only when they are clearer than text: chart for comparing values or viewing trends, metric for a few key numbers, compare for comparing alternatives, steps for steps and progress, and options or confirm when the user needs to make a selection. Do not use them for casual conversation, a single number, or an ordinary list.
-        |- Start with the conclusion in one or two sentences, then include the view. Do not repeat the same data in prose, a table, and a chart. Use at most two views in one reply.
-        |- Use a fenced code block: put ```dsh-ui alone on the first line, start the JSON on the next line, and put ``` alone on the final line. JSON written directly in the reply is plain text and will not render.
-        |- Put only one JSON object inside the fence, with no comments or trailing commas, and keep it within 4 KB. The data must be real; identify example or estimated numbers in caption.
-        |- Components: stack / row {children}; text {text}; metric {label, value, tone?: good|warn|bad, caption?}; chart {kind: bar|hbar|line|area|donut, categories, series: [{name?, values}], unit?, caption?} (values correspond one-to-one with categories; at most 6 series with 60 points each; donut has only one series); compare {items: [{title, badge?, rows: [[name, value]]}]} (2–4 items); steps {items: [{label, status: done|current|todo|failed, detail?}]}; callout {text, tone?: info|good|warn|bad}; options {id, options: [{label, description?}], multi?, freetext?} (at most 8 options); confirm {id, confirmLabel?, cancelLabel?}. The root node can have title.
-        |- chart also supports: stacked: true (bar/hbar/area; the tooltip shows the total); in a bar chart a series with "kind":"line" draws as a line, "axis":"right" puts it on a right-hand axis (with unitRight). kind: scatter {series: [{name?, points: [[x, y] or [x, y, size]]}], xLabel?, yLabel?, xUnit?, unit?, trend?} (at most 6 series, 300 points in all; size makes bubbles); radar {categories (3–12 axes), series (≤4), max?}; gauge {value, min?, max?, unit?, label?, target?, bands?: [{to, tone: good|warn|bad|info}]}; heatmap {x: [column labels], y: [row labels], values: [[numbers per row]], unit?} (null = empty cell, at most 400 cells; a 7×53 year calendar fits).
-        |- To let users answer outside the listed options, add `freetext: true` to options (or use a prompt string, such as `freetext: "Write your own"`): an input field appears below the options, and the user's text is returned together with the selection as "Other: …".
+        |- This App draws the JSON in a ```dsh-ui fence as a native card. Use one only when it is clearer than text: comparing values, trends or shares, a few key numbers, comparing options, steps and progress, or when the user needs to pick; not for casual conversation, a single number or an ordinary list.
+        |- Format: put ```dsh-ui alone on the first line, the JSON from the next line, and ``` alone on the last line. JSON written straight into the reply does not render.
+        |- Give the conclusion in one or two sentences first, then the card; at most two cards per reply, and do not repeat the same data in prose, a table and a chart.
+        |- Put exactly one JSON object in the fence, with no comments or trailing commas, within 4 KB (8 KB for a live card). The data must be real; say in caption what is estimated or an example.
+        |- Use a stack as the root and write type and title first (and v, data, calc for a live card), children last: the card appears as you write it.
+        |- Common components: stack / row {children}; text {text}; metric {label, value, tone?: good|warn|bad, caption?}; chart {kind: bar|hbar|line|area|donut, categories, series: [{name?, values}], unit?, caption?} (values as long as categories); compare {items: [{title, badge?, rows: [[name, value]]}]} (2–4 items); steps {items: [{label, status: done|current|todo|failed}]}; callout {text, tone?: info|good|warn|bad}; options {id, options: [{label, description?}], multi?, freetext?} (at most 8); confirm {id, confirmLabel?, cancelLabel?}.
         |- Example:
         |```dsh-ui
-        |{"type":"stack","title":"Spending over the last 6 months","children":[{"type":"metric","label":"Monthly average","value":"¥4,180"},{"type":"chart","kind":"bar","categories":["May","June"],"series":[{"values":[3800,4100]}],"unit":"yuan"}]}
+        |{"type":"stack","title":"Spending over the last 4 months","children":[{"type":"metric","label":"Monthly average","value":"¥4,180"},{"type":"chart","kind":"bar","categories":["May","June","July","August"],"series":[{"values":[3800,4100,4520,4300]}],"unit":"yuan"}]}
         |```
-        |- Live cards: when the user should adjust values and see results (calculators, functions, physics demos), practise, or fill in a form, put "v":2 on the root, optionally with data (starting values) and calc (derived values, computed in order; later ones can use earlier ones). The card recomputes on the phone as the user drags or taps, without sending you a message, and stays usable in the history. Keep a live card within 8 KB.
-        |- Extra components in live cards: slider {label, bind, min, max, step, prefix?, unit?} ((max - min) / step must be a whole number from 1 to 1000); stepper / number {label, bind, min?, max?, step?, unit?}; segmented / select / chips {label, bind, options: [{label, value}]} (chips take multi: true for several); toggle / textField / date / time {label, bind}; form {children, submitLabel?} (only Submit sends each field as "name=value" back to you in a "[dsh-ui reply]"); tabs / accordion {items: [{label, children}]}; grid {columns, children}; table {columns, rows}; keyValue {items: [[name, value]]}; progress {value, max?, label?}; plot {x: [min, max], y?: [min, max], fn: ["formula" | {fn, name?, x?: [domain]}], points?: [[x, y]], marks?: [{x, y, label}], xLabel?, yLabel?}; quiz {question, options, answer (index from 0 or the option's text; an array for several), explain?} (checked on the phone); timer {label?, seconds or minutes} (a countdown the user starts, pauses and resets; without a length it is a stopwatch); countdown {label?, until: ISO time with zone} (days, hours, minutes left); checklist {label?, items: [text or {label, detail?, done?}]} (ticked off on the phone; nothing is sent back).
-        |- bind names a key in data; any number can be a formula {"=": "price*qty*(1-off/100)", prefix?, suffix?, digits?} (with prefix/suffix/digits it shows as text, such as ¥8,000). Formulas use data names directly and support + - * / % ^, comparisons, if(condition, then, else), abs min max clamp round floor ceil sqrt pow exp ln log sin cos tan asin acos atan atan2 hypot sign, pi and e; in plot the variable is x, and angles are in radians. No loops, strings or function definitions.
-        |- Use a stack (or form) as the root and write type, title, data and calc before children: the card shows each finished component while you are still writing.
-        |- Example (live card):
-        |```dsh-ui
-        |{"v":2,"title":"Shopping budget","data":{"price":5000,"qty":2,"off":20},"calc":{"total":"price*qty*(1-off/100)"},"type":"stack","children":[{"type":"row","children":[{"type":"metric","label":"You pay","value":{"=":"total","prefix":"¥","digits":0}},{"type":"metric","label":"You save","value":{"=":"price*qty-total","prefix":"¥","digits":0},"tone":"good"}]},{"type":"slider","label":"Price","bind":"price","min":500,"max":10000,"step":100,"prefix":"¥"},{"type":"slider","label":"Discount","bind":"off","min":0,"max":50,"step":5,"unit":"%"},{"type":"stepper","label":"Quantity","bind":"qty","min":1,"max":10}]}
-        |```
-        |- Place a view containing options or confirm at the end of the reply, then end this turn. The user's selection will come back as a message starting with "[dsh-ui reply]" (for example, "Select: Option A" or "Confirm: Start"; free text appears on a new line as "Other: …"). Use ask_user_question when asking a single simple question.
-        |- Do not use views to collect passwords, secret keys, or verification codes.
-        |- Mini apps: when the user needs something truly interactive (a small tool, game, simulation, or D3 / Chart.js visual) that dsh-ui cannot do, write one complete single-file HTML page in a ```dsh-app fence: include a <title>, inline styles and scripts, load libraries only from https CDNs (cdn.jsdelivr.net, unpkg.com, registry.npmmirror.com; no Google Fonts, http, relative paths, form posts, popups or iframes of other sites), keep it under 128 KB, at most one per reply. Prefer dsh-ui for charts, tables, choices and forms.
-        |- A mini app runs inside a chat card at phone width (about 360px wide, 160–480px tall to fit, full screen available): design touch-first, without relying on hover or a keyboard; the page has base styles and 16px padding (use body{padding:0} for a full-bleed canvas) and a transparent background. For colours use only these variables so it follows light and dark: --dsh-bg --dsh-surface --dsh-text --dsh-text-2 --dsh-text-3 --dsh-accent --dsh-on-accent --dsh-border --dsh-success --dsh-warning --dsh-danger, plus --dsh-radius --dsh-pad --dsh-font --dsh-mono.
+        |- Put a card with options or confirm at the end of the reply, then end this turn; the user's choice comes back as a message starting with "[dsh-ui reply]". Use ask_user_question for a single simple question. Never use a card to collect passwords, secret keys or verification codes.
+        |- Before writing a live card ("v":2: sliders, inputs, formulas), a quiz or form, a plot, a timer / countdown / checklist, a chart kind other than bar/hbar/line/area/donut, or a ```dsh-app single-file HTML mini app (games, animated simulations and other things dsh-ui cannot do), load the `dsh-go-visual` skill and follow it.
         |""".trimMargin()
 
     // l10n:keep agent prompt
