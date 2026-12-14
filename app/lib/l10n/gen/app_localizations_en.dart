@@ -9773,7 +9773,7 @@ class L10nEn extends L10n {
 
   @override
   String get engineProvidersUnavailableBody =>
-      'The host isn’t offering custom provider settings. Usually the model plugin didn’t start, for example because an imported model setting is invalid; otherwise the host’s DSH is older than 0.2.1. Check the Plugins page for a plugin that failed to load, or restart the engine and try again.';
+      'The host isn’t offering custom provider settings. Usually the model plugin didn’t start, for example because an imported model setting is invalid. It can also mean the host’s DSH is older than 0.2.1. Check the Plugins page for a plugin that failed to load, or restart the engine and try again.';
 
   @override
   String get engineProvidersNotConfiguredHere => 'Not configured on this host';

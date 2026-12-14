@@ -75,7 +75,6 @@ class ProvidersPage extends ConsumerWidget {
             icon: AppIcons.unsupported,
             title: l10n.engineProvidersUnsupported,
             body: l10n.engineProvidersUnavailableBody,
-            action: (l10n.commonRetry, () => ref.invalidate(customProvidersProvider)),
           )
         else if (view.value != null)
           _CustomCard(cached: view.value, readOnly: true, onOpen: (_) {}, onAdd: () {})
