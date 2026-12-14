@@ -69,8 +69,8 @@ void main() {
     // The glyph sits in the tile's visible square like the launcher's glyph.
     expect(BrandGlyph.tileBox.contains(BrandGlyph.box.topLeft), isTrue);
     expect(BrandGlyph.tileBox.contains(BrandGlyph.box.bottomRight), isTrue);
-    // Visual centre: a little below the box's middle, near the middle across.
-    expect(BrandMark.visualCentre.dy, inInclusiveRange(0.5, 0.65));
+    // Visual centre: the mark is symmetric, so its ink sits on the box's middle.
+    expect((BrandMark.visualCentre.dy - 0.5).abs(), lessThan(0.05));
     expect((BrandMark.visualCentre.dx - 0.5).abs(), lessThan(0.05));
   });
 
@@ -92,7 +92,7 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('mono'))), Size(18 * BrandMark.aspect, 18));
     expect(tester.getSize(find.byKey(const ValueKey('tile'))), const Size(52, 52));
     final shift = BrandMark.opticalShift(40);
-    expect(shift.dy, lessThan(0));
+    expect(shift.dy.abs(), lessThan(40 * 0.05));
     expect(shift.dx.abs(), lessThan(40 * BrandMark.aspect * 0.05));
   });
 
