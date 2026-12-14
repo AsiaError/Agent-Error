@@ -197,22 +197,50 @@ jobs:
           echo "Signed with key alias $KEY_ALIAS"
 
       - name: Build the arm64 APK
+        id: apk
         env:
           VERSION_NAME: ${{ needs.version.outputs.version }}
         # DSH_UPDATE_MIRROR=: the upstream mirror at dl.chimneys.ai still serves
         # the original app's files, so a fork build must not look at it.
-        run: tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" -- --dart-define=DSH_UPDATE_MIRROR=
+        run: |
+          set -euo pipefail
+          code=$(python3 tooling/build_number.py)
+          echo "build_number=$code" >> "$GITHUB_OUTPUT"
+          tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" --build-number "$code" \
+            -- --dart-define=DSH_UPDATE_MIRROR=
 
       - name: Name the assets
         id: assets
         env:
           VERSION_NAME: ${{ needs.version.outputs.version }}
+          BUILD_NUMBER: ${{ steps.apk.outputs.build_number }}
         run: |
           set -euo pipefail
           out=app/build/app/outputs/flutter-apk
           apk="agent-error-$VERSION_NAME-arm64.apk"
           mv "$out/app-arm64-release.apk" "$out/$apk"
           (cd "$out" && sha256sum "$apk" > SHA256SUMS)
+          python3 - "$out/$apk" "$out/update.json" <<'PY'
+          import hashlib, json, os, pathlib, sys
+          apk, dest = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          version, code = os.environ['VERSION_NAME'], os.environ['BUILD_NUMBER']
+          repo, tag = os.environ['GITHUB_REPOSITORY'], f'v{version}'
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          dest.write_text(json.dumps({
+              'schema': 1,
+              'version': f'{version}+{code}',
+              'tag': tag,
+              'title': f'Agent Error {version}',
+              'notes': '',
+              'page': f'https://github.com/{repo}/releases/tag/{tag}',
+              'assets': {'arm64': {
+                  'name': apk.name,
+                  'url': f'https://github.com/{repo}/releases/download/{tag}/{apk.name}',
+                  'size': apk.stat().st_size,
+                  'sha256': digest,
+              }},
+          }, indent=2) + '\n')
+          PY
           {
             echo "apk=$apk"
             echo "out=$out"
@@ -247,7 +275,7 @@ jobs:
           case "$VERSION_NAME" in *-*) flags+=(--prerelease) ;; esac
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
           gh release create "v$VERSION_NAME" \
-            "$OUT/$APK" "$OUT/SHA256SUMS" \
+            "$OUT/$APK" "$OUT/SHA256SUMS" "$OUT/update.json" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Agent Error $VERSION_NAME" \

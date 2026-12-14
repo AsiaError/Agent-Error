@@ -18,8 +18,9 @@
 ///   replaces the public GitHub accelerator list (empty string = none).
 library;
 
-/// GitHub repository the releases live in.
-const updateRepo = 'ccch1mneyyy/dsh-go';
+/// GitHub repository the releases live in: this fork's own releases, never the
+/// upstream's — an APK signed by another key cannot update this app.
+const updateRepo = 'AsiaError/Agent-Error';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
