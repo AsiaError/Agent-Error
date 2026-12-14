@@ -2,7 +2,8 @@
 // app sends follows the setting itself (not AppLocale, which switches only
 // when the app's root rebuilds), and the contributions and the stream are
 // asked again in it. A stream made again while the app is away (a late host,
-// a system language change) still closes after the background grace.
+// a language switch) still closes after the background grace. The system's
+// own languages are ignored: an unset choice is English.
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
@@ -92,14 +93,10 @@ void main() {
     });
   }
 
-  testWidgets('a system language change while paused: the new stream closes after the grace', (tester) async {
+  testWidgets('a language switch while paused: the new stream closes after the grace', (tester) async {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    tester.binding.platformDispatcher.localesTestValue = const [Locale('zh', 'CN')];
-    addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     final bridge = _LocaleBridge();
-    final container = ProviderContainer(
-      overrides: [...nativeOverrides(bridge), appLanguageProvider.overrideWith(() => _Fixed(AppLanguage.system))],
-    );
+    final container = ProviderContainer(overrides: nativeOverrides(bridge));
     final stream = container.listen(nativeStreamProvider, (_, _) {});
     final first = stream.read()!;
     final held = first.hold();
@@ -108,8 +105,7 @@ void main() {
     for (final step in away.take(3)) {
       tester.binding.handleAppLifecycleStateChanged(step);
     }
-    tester.binding.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
-    tester.binding.handleLocaleChanged();
+    await container.read(appLanguageProvider.notifier).set(AppLanguage.en);
     await tester.pump();
     final current = stream.read()!;
     expect(current, isNot(same(first)));
@@ -119,7 +115,7 @@ void main() {
     await tester.pump();
   });
 
-  test('switching to English: plugins hear it before the app has rebuilt', () async {
+  test('switching the language: plugins hear it before the app has rebuilt', () async {
     final bridge = _LocaleBridge();
     final container = ProviderContainer(overrides: nativeOverrides(bridge));
     addTearDown(container.dispose);
@@ -131,8 +127,6 @@ void main() {
     expect(bridge.streams, ['zh-CN']);
 
     await container.read(appLanguageProvider.notifier).set(AppLanguage.en);
-    // The root hasn't rebuilt: AppLocale still says Chinese.
-    expect(AppLocale.isEnglish, isFalse);
     expect(container.read(nativeLocaleProvider), 'en');
     expect(container.read(nativeCapsProvider).locale, 'en');
     await container.read(nativeRawContributionsProvider.future);
@@ -188,7 +182,7 @@ void main() {
     title.close();
   });
 
-  test('following the system: a system language change is heard', () async {
+  test('the system languages are ignored, even while following the system', () async {
     final binding = TestWidgetsFlutterBinding.instance;
     binding.platformDispatcher.localesTestValue = const [Locale('zh', 'CN')];
     addTearDown(binding.platformDispatcher.clearLocalesTestValue);
@@ -197,8 +191,8 @@ void main() {
     );
     addTearDown(container.dispose);
     final locale = container.listen(nativeLocaleProvider, (_, _) {});
-    expect(locale.read(), 'zh-CN');
-    binding.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+    expect(locale.read(), 'en');
+    binding.platformDispatcher.localesTestValue = const [Locale('ja', 'JP')];
     binding.handleLocaleChanged();
     await _settle();
     expect(locale.read(), 'en');

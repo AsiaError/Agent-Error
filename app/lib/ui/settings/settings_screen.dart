@@ -151,7 +151,7 @@ class SettingsScreen extends ConsumerWidget {
         const SettingsOverview(),
         if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsBanner(),
         SettingsSection(
-          title: 'Provider',
+          title: l10n.engineProviderTitle,
           children: [
             SettingsTile(
               icon: AppIcons.providers,

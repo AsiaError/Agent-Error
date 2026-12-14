@@ -5,7 +5,6 @@ import 'package:dsh_app/companion/social/social_models.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/companion_agent_state.dart' show companionSocialRouteProvider;
 import 'package:dsh_app/state/settings_state.dart' show AppSettings, settingsProvider;
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,7 +40,6 @@ void main() {
     test('the local language stays with a visit across a settings change (English first: $startsEnglish)', () async {
       final previous = AppLocale.current;
       addTearDown(() => AppLocale.use(previous));
-      final start = startsEnglish ? const Locale('en', 'GB') : const Locale('zh', 'HK');
       final next = startsEnglish ? AppLocale.zhCN : AppLocale.en;
       AppLocale.use(startsEnglish ? AppLocale.en : AppLocale.zhCN);
 

@@ -248,6 +248,7 @@
   "engineProviderNeedModel": "至少添加一个模型",
   "engineProviderEdit": "编辑渠道",
   "engineProviderAdd": "添加渠道",
+  "engineProviderCustomEndpoint": "自定义地址",
   "engineProviderBasicInfo": "基本信息",
   "engineProviderNameHint": "比如：我的网关",
   "engineProviderCompatibleProtocol": "兼容协议",

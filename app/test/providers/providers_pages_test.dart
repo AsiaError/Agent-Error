@@ -70,10 +70,11 @@ void main() {
       await tester.tap(find.text('添加渠道'));
       await settle(tester);
       // The picker offers known endpoints first; a custom one opens the form.
-      expect(find.text('Add provider'), findsOneWidget);
-      await tester.ensureVisible(find.text('Custom endpoint'));
+      expect(find.byKey(const ValueKey('provider-preset-openrouter')), findsOneWidget);
+      expect(find.text('OpenRouter'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('provider-preset-custom')));
       await settle(tester);
-      await tester.tap(find.text('Custom endpoint'));
+      await tester.tap(find.byKey(const ValueKey('provider-preset-custom')));
       await settle(tester);
       expect(find.byType(ProviderFormPage), findsOneWidget);
     });

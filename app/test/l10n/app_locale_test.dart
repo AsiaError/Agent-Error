@@ -12,21 +12,14 @@ void main() {
 
   group('AppLocale.resolve', () {
     test('a fixed choice wins over the system', () {
-      expect(AppLocale.resolve(AppLocale.en, const [Locale('zh', 'CN')]), AppLocale.en);
-      expect(AppLocale.resolve(AppLocale.zhCN, const [Locale('en', 'US')]), AppLocale.zhCN);
+      expect(AppLocale.resolve(AppLocale.en), AppLocale.en);
+      expect(AppLocale.resolve(AppLocale.zhCN), AppLocale.zhCN);
+      expect(AppLocale.resolve(const Locale('zh', 'TW')), AppLocale.zhCN);
+      expect(AppLocale.resolve(const Locale('fr')), AppLocale.en);
     });
 
-    test('an unset choice is English, whatever the system speaks', () {
-      for (final l in const [
-        Locale('zh'),
-        Locale('zh', 'TW'),
-        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-        Locale('ja'),
-        Locale('en', 'GB'),
-      ]) {
-        expect(AppLocale.resolve(null, [l]), AppLocale.en, reason: '$l');
-      }
-      expect(AppLocale.resolve(null, const []), AppLocale.en);
+    test('an unset choice is English', () {
+      expect(AppLocale.resolve(null), AppLocale.en);
     });
   });
 

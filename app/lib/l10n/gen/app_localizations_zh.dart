@@ -9210,6 +9210,9 @@ class L10nZh extends L10n {
   String get engineProviderAdd => '添加渠道';
 
   @override
+  String get engineProviderCustomEndpoint => '自定义地址';
+
+  @override
   String get engineProviderBasicInfo => '基本信息';
 
   @override

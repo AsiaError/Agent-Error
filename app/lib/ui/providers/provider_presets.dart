@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../state/providers_state.dart';
 import '../common/app_sheet.dart';
 
@@ -14,7 +15,6 @@ class ProviderPreset {
     required this.api,
     required this.baseUrl,
     this.keyHint,
-    this.models = const [],
     this.note,
   });
 
@@ -26,10 +26,7 @@ class ProviderPreset {
   /// Placeholder for the key field, so the shape of the key is obvious.
   final String? keyHint;
 
-  /// Suggested model ids, offered by hand when the endpoint lists none.
-  final List<String> models;
-
-  /// One line under the label in the picker.
+  /// Replaces the Base URL as the row's second line when there is more to say.
   final String? note;
 }
 
@@ -42,7 +39,6 @@ const providerPresets = <ProviderPreset>[
     baseUrl: 'https://openrouter.ai/api/v1',
     keyHint: 'sk-or-v1-…',
     note: 'One key for OpenAI, Anthropic, Google and more',
-    models: ['openai/gpt-4o', 'anthropic/claude-sonnet-4', 'google/gemini-2.5-pro', 'deepseek/deepseek-chat'],
   ),
   ProviderPreset(
     id: 'openai',
@@ -122,60 +118,42 @@ const providerPresets = <ProviderPreset>[
 
 /// Picks a preset, or null for a blank form (any other endpoint).
 Future<ProviderPreset?> showProviderPresetSheet(BuildContext context) {
-  return showAppSheet<ProviderPreset>(
-    context,
-    heightFactor: 0.72,
-    builder: (context) => _PresetSheet(presets: providerPresets),
-  );
+  return showAppSheet<ProviderPreset>(context, heightFactor: 0.72, builder: (context) => const _PresetSheet());
 }
 
 class _PresetSheet extends StatelessWidget {
-  const _PresetSheet({required this.presets});
-
-  final List<ProviderPreset> presets;
+  const _PresetSheet();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetHeader('Add provider'),
+        SheetHeader(l10n.engineProviderAdd),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(bottom: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
               children: [
                 SheetGroup(
                   children: [
-                    for (final preset in presets)
-                      ListTile(
+                    for (final preset in providerPresets)
+                      _PresetRow(
                         key: ValueKey('provider-preset-${preset.id}'),
-                        title: Text(preset.label),
-                        subtitle: preset.note == null
-                            ? null
-                            : Text(
-                                preset.note!,
-                                style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                              ),
-                        trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant, size: 20),
+                        title: preset.label,
+                        subtitle: preset.note ?? preset.baseUrl,
                         onTap: () => Navigator.of(context).pop(preset),
                       ),
                   ],
                 ),
                 SheetGroup(
                   children: [
-                    ListTile(
+                    _PresetRow(
                       key: const ValueKey('provider-preset-custom'),
                       leading: const Icon(Icons.tune, size: 20),
-                      title: const Text('Custom endpoint'),
-                      subtitle: Text(
-                        'Any OpenAI, Anthropic or Responses compatible URL',
-                        style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
+                      title: l10n.engineProviderCustomEndpoint,
                       onTap: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -185,6 +163,28 @@ class _PresetSheet extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PresetRow extends StatelessWidget {
+  const _PresetRow({super.key, required this.title, required this.onTap, this.subtitle, this.leading});
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return ListTile(
+      leading: leading,
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+      trailing: Icon(Icons.chevron_right, color: muted, size: 20),
+      onTap: onTap,
     );
   }
 }

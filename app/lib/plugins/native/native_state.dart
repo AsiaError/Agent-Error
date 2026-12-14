@@ -14,10 +14,8 @@ import 'package:flutter/widgets.dart'
         AppLifecycleListener,
         AppLifecycleState,
         ImageProvider,
-        Locale,
         NetworkImage,
-        WidgetsBinding,
-        WidgetsBindingObserver;
+        WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,29 +37,12 @@ final nativeViewComponentsProvider = Provider<List<String>>((ref) => dshUiPlugin
 
 /// The language plugin texts come in (`zh-CN`, `en`): the app's, resolved
 /// from the setting right here — [AppLocale] switches only once the app's
-/// root rebuilds, after this has recomputed — and, while the app follows the
-/// system, again when the system languages change. A change asks for the
+/// root rebuilds, after this has recomputed. A change asks for the
 /// contributions and views afresh ([nativeCapsProvider], the stream's hello).
 final nativeLocaleProvider = Provider<String>((ref) {
-  final chosen = ref.watch(appLanguageProvider).locale;
-  final binding = WidgetsBinding.instance;
-  if (chosen == null) {
-    final observer = _SystemLocales(ref.invalidateSelf);
-    binding.addObserver(observer);
-    ref.onDispose(() => binding.removeObserver(observer));
-  }
-  final locale = AppLocale.resolve(chosen, binding.platformDispatcher.locales);
+  final locale = AppLocale.resolve(ref.watch(appLanguageProvider).locale);
   return locale.languageCode == 'en' ? 'en' : 'zh-CN';
 });
-
-class _SystemLocales with WidgetsBindingObserver {
-  _SystemLocales(this.onChange);
-
-  final void Function() onChange;
-
-  @override
-  void didChangeLocales(List<Locale>? locales) => onChange();
-}
 
 /// What the app tells the bridge it can do (protocol §3.1).
 final nativeCapsProvider = Provider<DshGoCaps>(
