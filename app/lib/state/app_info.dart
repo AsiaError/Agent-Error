@@ -20,7 +20,7 @@ abstract final class AppInfo {
   static const name = 'Agent Error';
 
   /// The in-app wordmark: the drawer's lockup and the brand mark's spoken label.
-  static const wordmark = 'Agent APD';
+  static const wordmark = 'Agent Error';
 
   /// Required wording: the app is built on DSH but is not an official DeepSeek product.
   /// Shown on the About and licence pages.
