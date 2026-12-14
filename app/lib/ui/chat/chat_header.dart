@@ -340,10 +340,10 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                       null => null,
                     },
                   ),
-                      // 新对话, then 设置 at the far right.
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+                  // 新对话, then 设置 at the far right.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       SmoothSize(
                         duration: AppMotion.of(context, AppMotion.quick),
                         child: widget.onNewChat == null
@@ -362,10 +362,11 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                                     child: Tooltip(
                                       message: l10n.commonNewChat,
                                       child: Center(child: Icon(AppIcons.newChat, size: 22, color: colors.onSurface)),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                        ),
+                      ),
                       if (widget.onSettings case final onSettings?)
                         Padding(
                           padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),
