@@ -49,6 +49,9 @@ env:
   DSH_MAVEN_MIRRORS: '0'
   FLUTTER_VERSION: 3.47.7
   GRADLE_VERSION: 9.3.1
+  # The runner image ships an older NDK; libtawcroot.so is compiled with exactly
+  # the one Flutter's Gradle plugin pins.
+  NDK_VERSION: 28.2.13676358
   GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false
 
 jobs:
@@ -195,6 +198,18 @@ jobs:
           EOF
           umask 022
           echo "Signed with key alias $KEY_ALIAS"
+
+      - name: Install the NDK
+        run: |
+          set -euo pipefail
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            yes | "$sdkmanager" --licenses > /dev/null || true
+            yes | "$sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          fi
+          grep -q "Pkg.Revision = $NDK_VERSION" "$ndk/source.properties"
+          echo "NDK $NDK_VERSION at $ndk"
 
       - name: Build the arm64 APK
         id: apk
