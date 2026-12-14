@@ -8562,6 +8562,15 @@ class L10nZh extends L10n {
   String get engineAccountSignInDeepSeek => '用 DeepSeek 账号登录';
 
   @override
+  String get engineAccountAiAccount => 'AI 账号';
+
+  @override
+  String get engineAccountSignInAiAccount => '登录你的 AI 账号';
+
+  @override
+  String get engineAccountAiAccountMessage => 'DeepSeek、ChatGPT、Claude 等。账号登录即将上线，现在请先使用 API Key。';
+
+  @override
   String get engineAccountAutoStart => '引擎未运行，登录时会自动启动';
 
   @override
@@ -22582,6 +22591,21 @@ class L10nZh extends L10n {
 
   @override
   String get shellSignInDeepSeek => '用 DeepSeek 账号登录';
+
+  @override
+  String get shellConnectAiAccount => '你的 AI 账号';
+
+  @override
+  String get shellConnectAiAccountMessage => 'DeepSeek、ChatGPT、Claude 等账号登录即将上线。现在可以先添加 API Key 或其他提供商。';
+
+  @override
+  String get shellSignInAiAccount => '登录你的 AI 账号';
+
+  @override
+  String get shellAiSignInTitle => 'AI 账号登录';
+
+  @override
+  String get shellAiSignInMessage => '用 DeepSeek、ChatGPT、Claude 等账号登录的功能正在开发中。在此之前，请使用 API Key 或添加其他提供商。';
 
   @override
   String get shellUseApiKey => '使用 API Key';

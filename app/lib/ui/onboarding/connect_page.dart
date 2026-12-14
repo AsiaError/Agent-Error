@@ -7,8 +7,10 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/account_state.dart';
+import '../../state/feature_flags.dart';
 import '../../state/onboarding_state.dart';
 import '../account/account_widgets.dart';
+import '../account/ai_sign_in_sheet.dart';
 import '../common/progress_halo.dart';
 import '../providers/provider_form_page.dart';
 import '../theme/app_icons.dart';
@@ -191,7 +193,7 @@ class _ConnectPageState extends ConsumerState<ConnectPage> {
       page = _Choose(
         key: const ValueKey('choose'),
         state: state,
-        onSignIn: _signIn,
+        onSignIn: accountSignInEnabled ? _signIn : () => unawaited(showAiSignInComingSoon(context)),
         onApiKey: () {
           ref.read(accountProvider.notifier).dismissFailure();
           setState(() => _keyEntry = true);
@@ -250,11 +252,10 @@ class _Choose extends StatelessWidget {
         const Spacer(),
         OnboardingHeader(
           icon: AppIcons.account,
-          title: l10n.shellConnectDeepSeek,
-          message: l10n.shellConnectDeepSeekMessage,
+          title: l10n.shellConnectAiAccount,
+          message: l10n.shellConnectAiAccountMessage,
         ),
         const SizedBox(height: 28),
-        const AccountFacts(),
         if (state.failure case final failure?) ...[const SizedBox(height: 16), SignInFailureCard(failure: failure)],
         const Spacer(flex: 2),
         const SizedBox(height: 24),
@@ -268,7 +269,7 @@ class _Choose extends StatelessWidget {
             ),
           )
         else ...[
-          FilledButton(onPressed: onSignIn, child: Text(l10n.shellSignInDeepSeek)),
+          FilledButton(onPressed: onSignIn, child: Text(l10n.shellSignInAiAccount)),
           const SizedBox(height: 10),
         ],
         OutlinedButton(onPressed: onApiKey, child: Text(l10n.shellUseApiKey)),

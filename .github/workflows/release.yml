@@ -209,6 +209,9 @@ jobs:
             yes | "$sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           fi
           grep -q "Pkg.Revision = $NDK_VERSION" "$ndk/source.properties"
+          # The image points ANDROID_NDK_HOME at its own, older NDK; the
+          # tawcroot build reads that first.
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
           echo "NDK $NDK_VERSION at $ndk"
 
       - name: Build the arm64 APK
