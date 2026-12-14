@@ -19,7 +19,9 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - pro/dshgo-social5-worker/S66-plugin-bin-equivalence
     paths: [VERSION]
   workflow_dispatch:
     inputs:
