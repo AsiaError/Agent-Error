@@ -34,7 +34,7 @@ async function fixture(t, {connection = true, guardRoutes = false, rejection, gr
       if (name === 'loader' && entries) return {entries: () => entries};
     },
     effect(fn) { const stop = fn(); if (typeof stop === 'function') dispose.push(stop); },
-    inject(_deps, fn) { fn(ctx); },
+    inject(deps, fn) { if (deps.every(name => (ctx.get(name) ?? ctx[name]) !== undefined)) fn(ctx); },
   };
   if (entries) withSources(ctx, entries);
   apply(ctx, {persist: false, guardRoutes});
@@ -220,7 +220,7 @@ test('capabilities advertise implemented families independently of service avail
   assert.deepEqual(response.body, {v: 1, bridge: version, capabilities: [
     'inventory', 'occupancy', 'native-ui', 'native-stream', 'native-media', 'native-files',
     'plugin-config', 'session-deletion', 'companion', 'companion-prompt-context', 'companion-recall', 'companion-signals',
-    'speech', 'exec-hosts',
+    'speech', 'exec-hosts', 'agent-backends',
   ]});
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');

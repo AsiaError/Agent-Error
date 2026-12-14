@@ -1742,6 +1742,830 @@ class L10nZh extends L10n {
   String get activityTipOhosWidget => '加伙伴小屋桌面卡片，一键进小屋';
 
   @override
+  String get agentApiKeyUseAccount => '用账号登录';
+
+  @override
+  String get agentApiKeyAccountSignedIn => '已登录';
+
+  @override
+  String get agentApiKeyAccountBrowser => '用浏览器登录 ChatGPT 账号';
+
+  @override
+  String get agentApiKeyUse => '用 API Key';
+
+  @override
+  String get agentApiKeyClaudeHint => 'Anthropic 官方，或 DeepSeek、Kimi、智谱等兼容服务';
+
+  @override
+  String get agentApiKeyCodexHint => 'OpenAI 官方，或兼容 Responses 接口的服务';
+
+  @override
+  String get agentApiKeyNewChatsOnly => '换了以后，新开的对话才会用；已经开着的对话不变。';
+
+  @override
+  String agentApiKeySwitched(String name) {
+    return '之后新开的对话会用 $name 的 API Key';
+  }
+
+  @override
+  String agentApiKeySwitchFailed(String reason) {
+    return '没能切换：$reason';
+  }
+
+  @override
+  String agentApiKeyRemoveTitle(String name) {
+    return '删除 $name 的 API Key？';
+  }
+
+  @override
+  String get agentApiKeyRemoveBody => '主机上保存的 Key 会一起删掉，已经开着的对话不受影响。';
+
+  @override
+  String get agentApiKeyProvider => '服务';
+
+  @override
+  String get agentApiKeyOfficial => '官方';
+
+  @override
+  String get agentApiKeyCustom => '自定义';
+
+  @override
+  String get agentApiKeyCustomClaudeHint => '兼容 Anthropic 接口的地址';
+
+  @override
+  String get agentApiKeyCustomCodexHint => '兼容 OpenAI Responses 接口的地址';
+
+  @override
+  String get agentApiKeyUrlInvalid => '地址要以 https:// 开头，不能带账号、查询参数或 Key';
+
+  @override
+  String get agentApiKeyMissing => '填一下 API Key';
+
+  @override
+  String get agentApiKeyInvalid => 'Key 里不能有空格或中文字符';
+
+  @override
+  String get agentApiKeyStaysOnHost => '只保存在主机上，保存后不会再显示';
+
+  @override
+  String agentApiKeyReplaces(String tail) {
+    return '会替换已保存的 Key（$tail）';
+  }
+
+  @override
+  String get agentApiKeyModel => '模型（可选）';
+
+  @override
+  String get agentApiKeyModelHint => '留空用服务的默认模型';
+
+  @override
+  String get agentApiKeySaving => '正在保存…';
+
+  @override
+  String agentApiKeySaveFailed(String reason) {
+    return '没能保存：$reason';
+  }
+
+  @override
+  String get agentBackendGroup => 'Agent 引擎';
+
+  @override
+  String get agentBackendDsh => 'DSH';
+
+  @override
+  String get agentBackendDshSubtitle => 'DSH Go 自带';
+
+  @override
+  String get agentBackendDetecting => '正在检测这台主机上的 Agent…';
+
+  @override
+  String get agentBackendReady => '可用';
+
+  @override
+  String get agentBackendNeedsLogin => '需要登录';
+
+  @override
+  String get agentBackendNotInstalled => '未安装';
+
+  @override
+  String get agentBackendInstallComponent => '点按安装组件';
+
+  @override
+  String get agentBackendInstalling => '正在安装…';
+
+  @override
+  String agentBackendInstallFailed(String detail) {
+    return '安装失败：$detail';
+  }
+
+  @override
+  String agentBackendInstalled(String name) {
+    return '$name 已就绪';
+  }
+
+  @override
+  String get agentBackendStale => '版本过旧';
+
+  @override
+  String get agentBackendAcp => 'ACP';
+
+  @override
+  String agentBackendHowToInstall(String name) {
+    return '在这台主机上安装 $name';
+  }
+
+  @override
+  String agentBackendLoginHint(String name) {
+    return '$name 还没登录。在主机上运行它登录一次，或者开始对话后按它的提示登录。';
+  }
+
+  @override
+  String get agentBackendBusy => '上一条还在处理，等它结束再发';
+
+  @override
+  String get agentBackendOffline => '和主机的连接断了，正在重连';
+
+  @override
+  String agentBackendStarting(String name) {
+    return '正在启动 $name…';
+  }
+
+  @override
+  String get agentBackendRunning => '运行中';
+
+  @override
+  String agentBackendPlaceholder(String name) {
+    return '发给 $name';
+  }
+
+  @override
+  String agentBackendEmptyHint(String name) {
+    return '对话在主机上由 $name 运行，离开这里它也会接着做完。';
+  }
+
+  @override
+  String get agentBackendHistory => '历史会话';
+
+  @override
+  String agentBackendHistoryTitle(String name) {
+    return '$name 的历史会话';
+  }
+
+  @override
+  String get agentBackendHistoryEmpty => '还没有能继续的会话';
+
+  @override
+  String get agentBackendHistoryFailed => '读不到历史会话';
+
+  @override
+  String get agentBackendDetectFailed => '检测失败，点按重试';
+
+  @override
+  String get agentBackendMore => '更多 Agent';
+
+  @override
+  String get agentBackendUseAnyway => '仍然使用';
+
+  @override
+  String get agentBackendBackToDsh => '回到 DSH 的对话';
+
+  @override
+  String agentLoginTitle(String name) {
+    return '登录 $name';
+  }
+
+  @override
+  String get agentLoginChecking => '正在查看登录状态…';
+
+  @override
+  String agentLoginSignedIn(String name) {
+    return '$name 已在这台主机上登录';
+  }
+
+  @override
+  String get agentLoginStarting => '正在获取登录码…';
+
+  @override
+  String get agentLoginEnterCode => '在浏览器里登录，然后输入这串代码';
+
+  @override
+  String get agentLoginTapToCopy => '点按复制';
+
+  @override
+  String get agentLoginOpenPage => '打开登录页';
+
+  @override
+  String agentLoginOnHost(String name) {
+    return '$name 要在主机上登录：在主机的终端里运行这条命令。';
+  }
+
+  @override
+  String get agentLoginBusy => '另一个登录还没结束';
+
+  @override
+  String get agentLoginExpired => '登录码过期了，再试一次吧';
+
+  @override
+  String get agentLoginFailed => '这次没能登录';
+
+  @override
+  String get agentSendSteer => '插话中';
+
+  @override
+  String get agentQueued => '排队中';
+
+  @override
+  String agentCompactedTokens(int before, int after) {
+    return '已压缩：$before → $after tokens';
+  }
+
+  @override
+  String get agentPlanReviewTitle => '计划待确认';
+
+  @override
+  String get agentPlanReviewExpand => '展开全部计划';
+
+  @override
+  String get agentPlanReviewCollapse => '收起';
+
+  @override
+  String get agentPlanReviewNoteHint => '想让它怎么改（可不填）';
+
+  @override
+  String get agentPlanReviewSendNote => '继续规划';
+
+  @override
+  String get agentAuthTitle => '需要登录';
+
+  @override
+  String get agentAuthOpenLink => '打开登录页';
+
+  @override
+  String get agentAuthInputHint => '粘贴到这里';
+
+  @override
+  String get agentAuthSubmit => '提交';
+
+  @override
+  String get agentLaneTitle => '子 Agent';
+
+  @override
+  String get agentLaneRunning => '进行中';
+
+  @override
+  String get agentLaneDone => '已完成';
+
+  @override
+  String get agentLaneFailed => '失败';
+
+  @override
+  String get agentLaneCancelled => '已停止';
+
+  @override
+  String get agentLaneUnknown => '等待开始';
+
+  @override
+  String agentLaneTools(int count) {
+    return '$count 次工具';
+  }
+
+  @override
+  String agentLaneTokens(int count) {
+    return '$count tokens';
+  }
+
+  @override
+  String get agentSlashNewHint => '开一段新对话，原来的留在主机上';
+
+  @override
+  String get agentSlashLoginHint => '登录这个 Agent 的账号';
+
+  @override
+  String get agentSlashClearLabel => '清空';
+
+  @override
+  String get agentSlashLoginLabel => '登录';
+
+  @override
+  String get agentSlashModeLabel => '模式';
+
+  @override
+  String get agentSlashModeHint => '切换这个 Agent 的工作模式';
+
+  @override
+  String get agentSlashInitLabel => '初始化';
+
+  @override
+  String get agentSlashInitHint => '让 Agent 读一遍项目，写下给自己的说明';
+
+  @override
+  String get agentSlashContextLabel => '上下文';
+
+  @override
+  String get agentSlashContextHint => '看看上下文用了多少';
+
+  @override
+  String get agentSlashStatusLabel => '会话';
+
+  @override
+  String get agentSlashStatusHint => '模型、账号和用量';
+
+  @override
+  String get agentHandoffTitle => '换个 Agent 接着做';
+
+  @override
+  String get agentHandoffHint => '把这次的进展带过去，你看过再发';
+
+  @override
+  String get agentHandoffIntro => '选一个接手的 Agent。会先给你看要带过去的内容，你确认后才发出去。';
+
+  @override
+  String get agentHandoffNone => '这台主机上还没有别的可用 Agent。';
+
+  @override
+  String agentHandoffTo(String name) {
+    return '交给 $name';
+  }
+
+  @override
+  String get agentHandoffPreview => '会作为第一条消息放进新对话的输入框，你可以改完再发。';
+
+  @override
+  String agentHandoffStart(String name) {
+    return '在 $name 里开始';
+  }
+
+  @override
+  String get agentHandoffBack => '换一个';
+
+  @override
+  String get agentHandoffFailed => '没取到这次会话的记录，稍后再试。';
+
+  @override
+  String agentHandoffLead(String source) {
+    return '我们之前在 $source 里做到一半，请接着做。下面是那边会话里原样记下的内容：';
+  }
+
+  @override
+  String get agentHandoffGoal => '目标：';
+
+  @override
+  String get agentHandoffAsked => '我提过的要求：';
+
+  @override
+  String get agentHandoffDone => '已完成：';
+
+  @override
+  String get agentHandoffTodo => '还没做：';
+
+  @override
+  String get agentHandoffFiles => '改过的文件：';
+
+  @override
+  String get agentHandoffChecks => '跑过的命令：';
+
+  @override
+  String agentHandoffExit(int code) {
+    return '退出码 $code';
+  }
+
+  @override
+  String get agentHandoffAsk => '先看看现在的状态，再告诉我你打算怎么继续。';
+
+  @override
+  String get agentControlModel => '模型';
+
+  @override
+  String get agentControlMode => '权限模式';
+
+  @override
+  String agentControlModeSemantics(String mode) {
+    return '权限模式：$mode';
+  }
+
+  @override
+  String get agentControlModeDefault => '改文件、跑命令前都先问你';
+
+  @override
+  String get agentControlModeAcceptEdits => '文件改动直接接受，其他操作仍会问你';
+
+  @override
+  String get agentControlModePlan => '只读，先拿出方案，你同意后再动手';
+
+  @override
+  String get agentControlModeAuto => '自己判断哪些操作可以直接做，拿不准再问你';
+
+  @override
+  String get agentControlModeDontAsk => '没有事先允许的操作一律拒绝，不再问你';
+
+  @override
+  String get agentControlModeBypass => '跳过所有权限确认，请谨慎使用';
+
+  @override
+  String get agentControlModeReadOnly => '只能读文件，跑命令和改动都要你同意';
+
+  @override
+  String get agentControlModeWorkspace => '可以改工作区，出工作区或联网要你同意';
+
+  @override
+  String get agentControlModeFullAccess => '不受沙箱限制，也不再请求同意，请谨慎使用';
+
+  @override
+  String get agentControlModeCodexPlan => '先调研和规划，沿用当前的权限';
+
+  @override
+  String get agentControlModeCustom => '沿用配置文件里的沙箱和审批设置';
+
+  @override
+  String get agentControlCompact => '压缩上下文';
+
+  @override
+  String get agentControlCompactHint => '把之前的对话总结成摘要，腾出空间';
+
+  @override
+  String get agentControlCompactTitle => '压缩上下文？';
+
+  @override
+  String get agentControlCompactBody => '之前的对话会换成一段摘要，之后模型只看得到这段摘要。';
+
+  @override
+  String get agentControlCompactConfirm => '压缩';
+
+  @override
+  String get agentControlCompacting => '正在压缩上下文…';
+
+  @override
+  String get agentControlLimits => '用量限制';
+
+  @override
+  String get agentControlWindowFiveHour => '5 小时';
+
+  @override
+  String get agentControlWindowWeekly => '7 天';
+
+  @override
+  String get agentControlWindowWeeklyOpus => '7 天 · Opus';
+
+  @override
+  String get agentControlWindowWeeklySonnet => '7 天 · Sonnet';
+
+  @override
+  String agentControlLimitResets(String time) {
+    return '重置于 $time';
+  }
+
+  @override
+  String agentControlLimitUsed(String window, String percent) {
+    return '$window额度已用 $percent';
+  }
+
+  @override
+  String agentControlLimitReached(String window) {
+    return '$window额度已用完';
+  }
+
+  @override
+  String get agentControlCost => '本会话花费';
+
+  @override
+  String get agentControlAccount => '账号';
+
+  @override
+  String get agentControlAccountLoading => '正在读取账号信息…';
+
+  @override
+  String get agentControlAccountUnavailable => '读不到账号信息';
+
+  @override
+  String get agentControlAccountOrganization => '组织';
+
+  @override
+  String get agentControlAccountPlan => '订阅';
+
+  @override
+  String get agentControlAccountProvider => '服务方';
+
+  @override
+  String get agentControlAccountSignIn => '登录方式';
+
+  @override
+  String get agentControlAccountApiKey => 'API Key 来源';
+
+  @override
+  String agentControlInit(String file) {
+    return '生成 $file';
+  }
+
+  @override
+  String get agentControlInitHint => '读一遍项目，写下构建方式和约定';
+
+  @override
+  String get agentControlTasks => '后台任务';
+
+  @override
+  String agentControlTasksRunning(int count) {
+    return '$count 个后台任务运行中';
+  }
+
+  @override
+  String agentControlTasksEnded(int count) {
+    return '$count 个后台任务已结束';
+  }
+
+  @override
+  String get agentControlTaskPending => '等待中';
+
+  @override
+  String agentControlGoalBudget(String used, String budget) {
+    return '已用 $used / $budget tokens';
+  }
+
+  @override
+  String get agentControlQueuedDropped => '未送达';
+
+  @override
+  String get agentControlResend => '重发';
+
+  @override
+  String get agentAccountViaKey => 'API Key';
+
+  @override
+  String agentAccountViaKeyNamed(String name) {
+    return 'API Key · $name';
+  }
+
+  @override
+  String get agentAccountViaAccount => '账号登录';
+
+  @override
+  String get agentContextSystemPrompt => '系统提示词';
+
+  @override
+  String get agentContextSystemTools => '系统工具';
+
+  @override
+  String get agentContextMcpTools => 'MCP 工具';
+
+  @override
+  String get agentContextCustomAgents => '自定义 Agent';
+
+  @override
+  String get agentContextMemoryFiles => '记忆文件';
+
+  @override
+  String get agentContextSkills => '技能';
+
+  @override
+  String get agentContextMessages => '消息';
+
+  @override
+  String get agentContextAutocompact => '自动压缩预留';
+
+  @override
+  String get agentContextFree => '剩余空间';
+
+  @override
+  String agentContextDeferred(String name) {
+    return '$name（按需加载）';
+  }
+
+  @override
+  String get agentCustomTitle => '自定义 Agent';
+
+  @override
+  String get agentCustomIntro => '任何支持 ACP 的命令行 agent 都能加进来，在这台主机上运行。';
+
+  @override
+  String get agentCustomEmpty => '还没有自定义 Agent';
+
+  @override
+  String get agentCustomAdd => '添加 Agent';
+
+  @override
+  String get agentCustomAdding => '正在添加…';
+
+  @override
+  String get agentCustomLoadFailed => '没能读取自定义 Agent';
+
+  @override
+  String get agentCustomPresets => '常用';
+
+  @override
+  String get agentCustomCommand => '命令';
+
+  @override
+  String get agentCustomCommandHelper => '在主机上运行，要先在主机上装好它。';
+
+  @override
+  String get agentCustomRuns => '将运行';
+
+  @override
+  String get agentCustomCopyCommand => '复制命令';
+
+  @override
+  String agentCustomRemoveTitle(String name) {
+    return '删除「$name」？';
+  }
+
+  @override
+  String get agentCustomRemoveBody => '只是从这台主机的 Agent 列表里拿掉，不会卸载程序。';
+
+  @override
+  String agentCustomRemoveFailed(String detail) {
+    return '没能删除：$detail';
+  }
+
+  @override
+  String get agentCustomEntryHint => '加一个支持 ACP 的命令行 agent';
+
+  @override
+  String get agentSettingsTitle => 'Agent 设置';
+
+  @override
+  String get agentSettingsEntryHint => '登录、API Key 和新对话默认值';
+
+  @override
+  String get agentSettingsSignInGroup => '账号与登录';
+
+  @override
+  String get agentSettingsSignIn => '登录';
+
+  @override
+  String get agentSettingsApi => 'API 配置';
+
+  @override
+  String agentSettingsKeysSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '已保存 $count 个 Key');
+    return '$_temp0';
+  }
+
+  @override
+  String get agentSettingsDefaults => '新对话默认值';
+
+  @override
+  String get agentSettingsDefaultsUnknown => '模型、思考深度和权限模式';
+
+  @override
+  String get agentSettingsDefaultsLater => '开一次对话后可选';
+
+  @override
+  String agentSettingsDefaultsHint(String name) {
+    return '只对之后新开的对话生效；「默认」就是用 $name 自己的设置。';
+  }
+
+  @override
+  String agentSettingsDefaultChoice(String name) {
+    return '用 $name 自己的设置';
+  }
+
+  @override
+  String get agentSettingsUpdate => '更新';
+
+  @override
+  String get agentSettingsUpdateHint => '这个版本太旧，更新到 DSH Go 适配的版本';
+
+  @override
+  String get agentSettingsUpdating => '正在更新…';
+
+  @override
+  String get agentSettingsInstall => '安装';
+
+  @override
+  String agentSettingsUpdateUnsupported(String name) {
+    return '这台主机上没法自动更新 $name';
+  }
+
+  @override
+  String get agentSettingsGone => '这台主机上已经没有这个 Agent';
+
+  @override
+  String get agentSettingsUnavailable => '这台主机跑不了外部 Agent';
+
+  @override
+  String get agentSignInAccount => '已用账号登录';
+
+  @override
+  String get agentSignInMissing => '还没登录';
+
+  @override
+  String get agentSignInUnknown => '需要时，对话里会提示登录';
+
+  @override
+  String get agentSignInMethods => '登录方式';
+
+  @override
+  String agentSignInRunOnHost(String command) {
+    return '在主机上运行 $command';
+  }
+
+  @override
+  String get agentSignInSwitchAccount => '换个账号';
+
+  @override
+  String get agentSignInSwitchCodex => '先退出现在的账号，再用浏览器登录新的';
+
+  @override
+  String get agentSignInSwitchTitle => '换个账号？';
+
+  @override
+  String agentSignInSwitchBody(String name) {
+    return '$name 会先退出现在的账号；新账号没登录完之前，主机上它就没有账号可用。';
+  }
+
+  @override
+  String get agentSignInSwitchConfirm => '换账号';
+
+  @override
+  String get agentSignInSwitchOnHost => '在主机的终端里运行这条命令，登录另一个账号。';
+
+  @override
+  String get agentSignInTerminal => '在主机的终端登录';
+
+  @override
+  String get agentSignInTerminalOnce => '登录一次，之后的对话都能用';
+
+  @override
+  String agentSignInTerminalHint(String name) {
+    return '$name 只能在主机上登录：在主机的终端里运行这条命令，按提示登录后再开始对话。';
+  }
+
+  @override
+  String get agentSignInDetails => '详细信息';
+
+  @override
+  String get agentSignInBackToAccount => '改回用账号';
+
+  @override
+  String agentSignInBackToAccountHint(String name) {
+    return '新开的对话用 $name 自己的登录';
+  }
+
+  @override
+  String get agentSignInUsesAccount => '之后新开的对话会用账号登录';
+
+  @override
+  String get agentApiKeysSaved => '已保存的 Key';
+
+  @override
+  String get agentApiKeysAdd => '添加 API Key';
+
+  @override
+  String get agentApiKeysEdit => '编辑 API Key';
+
+  @override
+  String agentApiKeysUses(String name) {
+    return '新开的对话用 $name';
+  }
+
+  @override
+  String get agentApiKeysLoadFailed => '读不到保存的 Key';
+
+  @override
+  String get agentApiKeysUnsupported => '这台主机还不支持 API Key，更新主机上的 DSH Go 后再试';
+
+  @override
+  String get agentWelcomeSubtitle => '在主机上运行，离开这里也会接着做完';
+
+  @override
+  String get agentWelcomeStarting => '正在启动…';
+
+  @override
+  String get agentSuggestExplain => '讲讲这个项目';
+
+  @override
+  String get agentSuggestExplainHint => '结构、入口和运行';
+
+  @override
+  String get agentSuggestExplainPrompt => '读一下当前目录里的项目，讲讲它是做什么的、代码怎么组织、入口在哪，以及怎么在本地跑起来。';
+
+  @override
+  String get agentSuggestFix => '找个 bug 修掉';
+
+  @override
+  String get agentSuggestFixHint => '复现、修好再验证';
+
+  @override
+  String get agentSuggestFixPrompt => '在这个项目里找一个真实存在的 bug：先说明怎么复现，再修好它，最后跑相关的测试或检查，确认已经修好。';
+
+  @override
+  String get agentSuggestTests => '补几个测试';
+
+  @override
+  String get agentSuggestTestsHint => '挑最缺测试的地方';
+
+  @override
+  String get agentSuggestTestsPrompt => '找出这个项目里最重要、又最缺测试的一处逻辑，给它补上测试并跑通。';
+
+  @override
+  String get agentSuggestChanges => '看看最近的改动';
+
+  @override
+  String get agentSuggestChangesHint => '提交和本地修改';
+
+  @override
+  String get agentSuggestChangesPrompt => '看看这个仓库最近的提交和还没提交的改动，概括一下在做什么，指出明显的问题。';
+
+  @override
   String get androidShellTitle => 'Android Shell';
 
   @override

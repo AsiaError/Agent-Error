@@ -1,0 +1,119 @@
+{
+  "agentBackendGroup": "Agent 引擎",
+  "agentBackendDsh": "DSH",
+  "agentBackendDshSubtitle": "DSH Go 自带",
+  "agentBackendDetecting": "正在检测这台主机上的 Agent…",
+  "agentBackendReady": "可用",
+  "agentBackendNeedsLogin": "需要登录",
+  "agentBackendNotInstalled": "未安装",
+  "agentBackendInstallComponent": "点按安装组件",
+  "agentBackendInstalling": "正在安装…",
+  "agentBackendInstallFailed": "安装失败：{detail}",
+  "@agentBackendInstallFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendInstalled": "{name} 已就绪",
+  "@agentBackendInstalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendStale": "版本过旧",
+  "agentBackendAcp": "ACP",
+  "agentBackendHowToInstall": "在这台主机上安装 {name}",
+  "@agentBackendHowToInstall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendLoginHint": "{name} 还没登录。在主机上运行它登录一次，或者开始对话后按它的提示登录。",
+  "@agentBackendLoginHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendBusy": "上一条还在处理，等它结束再发",
+  "agentBackendOffline": "和主机的连接断了，正在重连",
+  "agentBackendStarting": "正在启动 {name}…",
+  "@agentBackendStarting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendRunning": "运行中",
+  "agentBackendPlaceholder": "发给 {name}",
+  "@agentBackendPlaceholder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendEmptyHint": "对话在主机上由 {name} 运行，离开这里它也会接着做完。",
+  "@agentBackendEmptyHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendHistory": "历史会话",
+  "agentBackendHistoryTitle": "{name} 的历史会话",
+  "@agentBackendHistoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentBackendHistoryEmpty": "还没有能继续的会话",
+  "agentBackendHistoryFailed": "读不到历史会话",
+  "agentBackendDetectFailed": "检测失败，点按重试",
+  "agentBackendMore": "更多 Agent",
+  "agentBackendUseAnyway": "仍然使用",
+  "agentBackendBackToDsh": "回到 DSH 的对话",
+  "agentLoginTitle": "登录 {name}",
+  "@agentLoginTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentLoginChecking": "正在查看登录状态…",
+  "agentLoginSignedIn": "{name} 已在这台主机上登录",
+  "@agentLoginSignedIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentLoginStarting": "正在获取登录码…",
+  "agentLoginEnterCode": "在浏览器里登录，然后输入这串代码",
+  "agentLoginTapToCopy": "点按复制",
+  "agentLoginOpenPage": "打开登录页",
+  "agentLoginOnHost": "{name} 要在主机上登录：在主机的终端里运行这条命令。",
+  "@agentLoginOnHost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentLoginBusy": "另一个登录还没结束",
+  "agentLoginExpired": "登录码过期了，再试一次吧",
+  "agentLoginFailed": "这次没能登录"
+}
