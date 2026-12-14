@@ -44,6 +44,9 @@ concurrency:
 
 env:
   TZ: Asia/Shanghai
+  # Runners sit outside China: the Aliyun mirrors in settings.gradle.kts answer 502
+  # from there, so resolve from google() and mavenCentral() instead.
+  DSH_MAVEN_MIRRORS: '0'
   FLUTTER_VERSION: 3.47.7
   GRADLE_VERSION: 9.3.1
   GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false
