@@ -149,6 +149,19 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
         const SettingsOverview(),
+        if (!ref.watch(accountProvider.select((state) => state.signedIn)) && host.isLocal)
+          SettingsSection(
+            title: 'DeepSeek',
+            children: [
+              SettingsTile(
+                icon: AppIcons.profile,
+                tint: SettingsHues.ai,
+                title: 'Sign in with DeepSeek',
+                value: const Text('Sign in to DeepSeek'),
+                onTap: () => _push(context, const AccountPage()),
+              ),
+            ],
+          ),
         if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsBanner(),
         SettingsSection(
           title: l10n.engineProviderTitle,

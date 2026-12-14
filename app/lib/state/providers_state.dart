@@ -680,6 +680,25 @@ class ProviderActions {
       ..invalidate(modelCatalogProvider);
   }
 
+  /// Adds a model to an already connected provider without asking for its key
+  /// again. The provider credential remains untouched.
+  Future<void> addModel(CustomProvider provider, ProviderModelSpec model) async {
+    final backend = _backend;
+    final current = _snapshot?.byId(provider.id) ?? provider;
+    if (current.models.any((entry) => entry.id == model.id)) {
+      throw ProviderFailure(appL10n.stateProviderAlreadyAdded);
+    }
+    _ref.read(readListCredentialEpochProvider.notifier).advance();
+    await backend.update(
+      provider.id,
+      models: [...current.models, model],
+      expectedRevision: _snapshot?.revision,
+    );
+    _ref
+      ..invalidate(customProvidersProvider)
+      ..invalidate(modelCatalogProvider);
+  }
+
   /// Removes the route and, when no other route shares it, the key it named
   /// (the official page does the same for keys it manages).
   Future<void> delete(CustomProvider provider) async {
