@@ -276,7 +276,7 @@ object LastKnownGood {
 
     /**
      * DSH's writer lock (`dsh-atomic-write`): a sibling `<file>.lock` created exclusively,
-     * holding the writer's pid (and, from DSH Go's 0.3 patch, its boot/start identity);
+     * holding the writer's pid (and, from Agent Error's 0.3 patch, its boot/start identity);
      * a lock whose holder is gone is taken over.
      */
     private fun <T> withLock(

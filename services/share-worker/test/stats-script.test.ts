@@ -111,7 +111,7 @@ describe('stats.sh', () => {
     expect(seen.every((s) => s.path === `/client/v4/accounts/${ACCOUNT}/analytics_engine/sql` && s.auth === `Bearer ${TOKEN}`)).toBe(true);
     expect(out).not.toContain(TOKEN);
     const text = squash(out);
-    expect(text).toContain('DSH Go 统计 · 2026-10-24 – 2026-11-06（UTC+8）');
+    expect(text).toContain('Agent Error 统计 · 2026-10-24 – 2026-11-06（UTC+8）');
     // Downloads: clicks, people (distinct codes), per route, before the window left out.
     expect(text).toContain('2026-11-05 5 4 3 1 1 0.9.8×5');
     expect(text).toContain('2026-11-06 2 1 1 1 0 0.9.8×2');
@@ -161,7 +161,7 @@ describe('stats.sh', () => {
     });
     expect(code, out).toBe(0);
     expect(seen).toHaveLength(3);
-    expect(out).toContain('DSH Go 统计 · 2026-10-31 – 2026-11-06（UTC+8）');
+    expect(out).toContain('Agent Error 统计 · 2026-10-31 – 2026-11-06（UTC+8）');
     expect(out.match(/（没有数据）/g)).toHaveLength(3);
     expect(out).not.toContain(TOKEN);
   });
@@ -179,7 +179,7 @@ describe('stats.sh', () => {
     const { code, out } = await sh('stats.sh', [], { CF_TOKEN_FILE: join(dir, 'token'), CF_API_BASE: api });
     expect(code, out).toBe(1);
     expect(out).toContain(`downloads: HTTP ${status}: ${body.replaceAll('{table}', 'dshgo_downloads')}`);
-    expect(out).not.toContain('DSH Go 统计');
+    expect(out).not.toContain('Agent Error 统计');
     expect(out).not.toContain(TOKEN);
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every(({ sql }) => sql.includes('FROM dshgo_downloads\n'))).toBe(true);

@@ -20,7 +20,7 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
     file(keyProps.getProperty("storeFile")).exists()
 
 // Side-by-side builds:
-// - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "DSH Go 测试").
+// - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "Agent Error 测试").
 // - `--run`  (DSH_RUN_BUILD=1): public preview track (.run, "DSH Run", own icon tint & update feed).
 // Both install next to the released app with the same signing key.
 val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
@@ -56,7 +56,7 @@ abstract class VariantResources : DefaultTask() {
             drawableDir.resolve("ic_launcher_background.xml").writeText(
                 """
                 <?xml version="1.0" encoding="utf-8"?>
-                <!-- DSH Run adaptive launcher background: warm amber-coral gradient to distinguish from DSH Go's blue. -->
+                <!-- DSH Run adaptive launcher background: warm amber-coral gradient to distinguish from Agent Error's blue. -->
                 <vector xmlns:android="http://schemas.android.com/apk/res/android"
                     xmlns:aapt="http://schemas.android.com/aapt"
                     android:width="108dp"
@@ -121,8 +121,8 @@ android {
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {
             runBuild -> "DSH Run"
-            sideBuild -> "DSH Go 测试"
-            else -> "DSH Go"
+            sideBuild -> "Agent Error 测试"
+            else -> "Agent Error"
         }
         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
         minSdk = 26

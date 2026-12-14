@@ -204,7 +204,7 @@ class SafetyGateTest {
             assertEquals("own-app", refused(own.checkWrite(WriteKind.TAP, target(), SafetyRules.OWN_PACKAGE, null)))
             assertNull(own.checkRead(SafetyRules.OWN_PACKAGE, null))
             assertNull(own.checkOpen(SafetyRules.OWN_PACKAGE, null))
-            val screen = ScreenSnapshot("s1", "对话列表", "DSH Go", SafetyRules.OWN_PACKAGE)
+            val screen = ScreenSnapshot("s1", "对话列表", "Agent Error", SafetyRules.OWN_PACKAGE)
             assertSame(screen, own.filterScreen(screen))
             assertEquals("system-page", refused(own.checkWrite(WriteKind.TAP, target(), "com.android.settings", null)))
 

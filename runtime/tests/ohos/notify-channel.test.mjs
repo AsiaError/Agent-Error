@@ -400,7 +400,7 @@ test('missing or empty text uses public fallback only to meet the SDK nonempty c
   const f = fixture(t); f.attach();
   for (const empty of [undefined, null, '']) {
     assert.deepEqual(await f.call('show', { ...post, title: empty, text: empty, fullText: empty }), { value: null });
-    assert.deepEqual(clone(f.published.at(-1).content), { notificationContentType: 0, normal: { title: 'DSH Go', text: post.publicText } });
+    assert.deepEqual(clone(f.published.at(-1).content), { notificationContentType: 0, normal: { title: 'Agent Error', text: post.publicText } });
   }
   assert.deepEqual(await f.call('show', { ...post, title: '', text: '', fullText: '', publicText: '' }), { value: null });
   assert.equal(f.published.at(-1).content.normal.text, '有新的会话提醒');
@@ -539,7 +539,7 @@ test('a failed Dart reply leaves a truthful open-only notification and never ack
   await f.call('actionResult', { group: action.group, key: action.key, actionId: action.actionId, result: 'failed' });
   assert.equal(f.active.size, 1); assert.equal(f.published.length, 2);
   assert.deepEqual(f.published[1].actionButtons.map(button => button.title), ['打开应用处理']);
-  assert.deepEqual(f.published[1].content.normal, { title: 'DSH Go', text: '未能完成审批，请打开应用处理。' });
+  assert.deepEqual(f.published[1].content.normal, { title: 'Agent Error', text: '未能完成审批，请打开应用处理。' });
   await f.broadcast(data); assert.equal(f.actions.values.length, 1);
   await f.call('actionResult', { group: action.group, key: action.key, actionId: action.actionId, result: 'handled' });
   assert.equal(f.active.size, 1, 'a late duplicate ACK cannot clear the fallback entry');

@@ -18,7 +18,7 @@ const entry = {
 const docs = () => ({
   index: {
     format: 1,
-    title: { en: 'DSH Go' },
+    title: { en: 'Agent Error' },
     plugins: [{ name: '@scope/plugin', versions: [{ version: '1.2.3', source: { type: 'npm' } }] }],
   },
   sidecar: { schema: 1, generatedAt: '2026-10-30T00:00:00Z', plugins: { '@scope/plugin': structuredClone(entry) } },
@@ -208,7 +208,7 @@ describe('market routes', () => {
     const d = docs();
     const indexWithTaxonomy = {
       ...d.index,
-      title: { zh: 'DSH Go 插件市场', en: 'DSH Go plugins' },
+      title: { zh: 'Agent Error 插件市场', en: 'Agent Error plugins' },
       metadata: {
         categories: {
           usage: { title: { zh: '用量与费用', en: 'Usage & Cost' } },

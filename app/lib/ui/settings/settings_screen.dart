@@ -151,7 +151,7 @@ class SettingsScreen extends ConsumerWidget {
         const SettingsOverview(),
         if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsBanner(),
         SettingsSection(
-          title: l10n.hubGroupAi,
+          title: 'Provider',
           children: [
             SettingsTile(
               icon: AppIcons.providers,
@@ -159,6 +159,11 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.models),
               onTap: () => _push(context, const ProvidersPage()),
             ),
+          ],
+        ),
+        SettingsSection(
+          title: l10n.hubGroupAi,
+          children: [
             SettingsTile(
               icon: AppIcons.permissions,
               tint: SettingsHues.ai,

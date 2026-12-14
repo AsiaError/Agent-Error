@@ -174,7 +174,7 @@ test('441 running then waiting uses ordinary progress and done only retires live
   assert.equal(first.id, 0);
   assert.equal(first.label, 'dsh-chat:live');
   assert.deepEqual(clone(first.content), {
-    notificationContentType: 0, normal: { title: 'DSH Go', text: running.publicText },
+    notificationContentType: 0, normal: { title: 'Agent Error', text: running.publicText },
   });
   const tap = clone(f.agents[0]);
   assert.equal(tap.actionType, 1, 'SDK START_ABILITY');
@@ -200,7 +200,7 @@ test('441 running then waiting uses ordinary progress and done only retires live
   assert.equal(f.published[1].id, first.id);
   assert.equal(f.published[1].label, first.label);
   assert.deepEqual(clone(f.published[1].content), {
-    notificationContentType: 0, normal: { title: 'DSH Go', text: waiting.publicText },
+    notificationContentType: 0, normal: { title: 'Agent Error', text: waiting.publicText },
   });
   assert.equal(f.published[1].actionButtons, undefined, 'a live summary never approves a request');
 

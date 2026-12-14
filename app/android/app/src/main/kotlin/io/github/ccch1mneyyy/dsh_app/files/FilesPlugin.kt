@@ -341,7 +341,7 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         /** `Download/DSH-Go`: saved files, and the local engine's output folder (GuestSetup). No
          *  space: the agent types this path into shell commands. */
         private const val SUBDIR = "DSH-Go"
-        /** The folder before the app was called DSH Go; nothing is written there any more. */
+        /** The folder before the app was called Agent Error; nothing is written there any more. */
         private const val LEGACY_SUBDIR = "DSH"
         private const val STORAGE_REQUEST = 0x5d6
         private const val MAX_OUTPUTS = 500

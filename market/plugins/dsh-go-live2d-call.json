@@ -6,8 +6,8 @@
     "en": "DSH L2D Bridge"
   },
   "summary": {
-    "zh": "在同一部手机上连接 DSH Go 和 DSH L2D，将对话和本机语音识别接入通话。",
-    "en": "Connects DSH Go and DSH L2D on the same phone for calls and on-device speech recognition."
+    "zh": "在同一部手机上连接 Agent Error 和 DSH L2D，将对话和本机语音识别接入通话。",
+    "en": "Connects Agent Error and DSH L2D on the same phone for calls and on-device speech recognition."
   },
   "category": "communication",
   "tags": [

@@ -53,6 +53,12 @@ Future<void> _open(WidgetTester tester, FakeProviderBackend backend, {bool edit 
   await settle(tester);
   await tester.tap(find.text(edit ? 'open form' : '添加渠道'));
   await settle(tester);
+  if (!edit) {
+    await tester.ensureVisible(find.text('Custom endpoint'));
+    await settle(tester);
+    await tester.tap(find.text('Custom endpoint'));
+    await settle(tester);
+  }
   expect(find.byType(ProviderFormPage), findsOneWidget);
 }
 

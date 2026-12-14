@@ -43,7 +43,7 @@ void main() {
       addTearDown(() => AppLocale.use(previous));
       final start = startsEnglish ? const Locale('en', 'GB') : const Locale('zh', 'HK');
       final next = startsEnglish ? AppLocale.zhCN : AppLocale.en;
-      AppLocale.use(AppLocale.resolve(null, [start]));
+      AppLocale.use(startsEnglish ? AppLocale.en : AppLocale.zhCN);
 
       final guest = SocialCard(fishId: 'g', fishName: startsEnglish ? 'Wren' : '茶枝', ownerAlias: 'Lin');
       final host = SocialCard(
@@ -64,7 +64,7 @@ void main() {
         if (systems.length == 1) {
           expect(input, contains(host.publicPersona));
           expect(appL10n.localeName.startsWith('en'), startsEnglish);
-          AppLocale.use(AppLocale.resolve(next, [start]));
+          AppLocale.use(next);
           return {
             'guestGift': '',
             'hostGift': startsEnglish ? 'blue tile' : '蓝砖',

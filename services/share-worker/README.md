@@ -1,6 +1,6 @@
 # services/share-worker
 
-DSH Go 配套 Cloudflare Worker 服务：承载加密对话分享链接、官网首页静态托管、创意工坊（Workshop）API 与宠物/适配表市场发布目录。
+Agent Error 配套 Cloudflare Worker 服务：承载加密对话分享链接、官网首页静态托管、创意工坊（Workshop）API 与宠物/适配表市场发布目录。
 
 - 创意工坊 v1 数据合同：[docs/workshop-api.md](docs/workshop-api.md)（`app/lib/workshop/workshop_models.dart` 对齐此合同）
 - 分享与部署设计：[docs/design/sharing.md](../../docs/design/sharing.md)、[docs/design/workshop.md](../../docs/design/workshop.md)、[docs/ops/workshop-deploy.md](../../docs/ops/workshop-deploy.md)

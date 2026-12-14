@@ -33,12 +33,12 @@ Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) a
 }
 
 void main() {
-  testWidgets('the settings hub has a 模型 row in AI', (tester) async {
+  testWidgets('the settings hub leads with the 模型 row', (tester) async {
     await _pump(tester, const SettingsScreen(), providerOverrides(sampleBackend()));
     await tester.scrollUntilVisible(find.text('模型'), 200);
     await settle(tester);
-    final group = find.ancestor(of: find.text('模型'), matching: find.byType(Column));
-    expect(find.descendant(of: group, matching: find.text('权限')), findsWidgets);
+    // Providers sit in their own section above everything else.
+    expect(tester.getTopLeft(find.text('模型')).dy, lessThan(tester.getTopLeft(find.text('权限')).dy));
     await tester.tap(find.text('模型'));
     await settle(tester);
     expect(find.byType(ProvidersPage), findsOneWidget);
@@ -68,6 +68,12 @@ void main() {
       await tester.tap(find.byTooltip('返回'));
       await settle(tester);
       await tester.tap(find.text('添加渠道'));
+      await settle(tester);
+      // The picker offers known endpoints first; a custom one opens the form.
+      expect(find.text('Add provider'), findsOneWidget);
+      await tester.ensureVisible(find.text('Custom endpoint'));
+      await settle(tester);
+      await tester.tap(find.text('Custom endpoint'));
       await settle(tester);
       expect(find.byType(ProviderFormPage), findsOneWidget);
     });
