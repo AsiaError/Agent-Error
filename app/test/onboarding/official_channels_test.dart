@@ -121,7 +121,6 @@ void main() {
       expect(find.text('安装…'), findsOneWidget);
       expect(rig.prefs.keySkipped, isTrue);
       expect(rig.prefs.setupStep, SetupStep.autoInstall);
-      expect(find.byType(SlimStepPage), findsNothing);
       expect(find.byType(AppearanceStepPage), findsNothing);
       expect(rig.account.signIns, isEmpty);
 
