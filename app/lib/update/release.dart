@@ -135,8 +135,15 @@ class ReleaseInfo {
   ReleaseAsset? apkFor(ApkFlavor? flavor) => flavor == null ? null : apks[flavor];
 
   /// [flavor]'s patch from the installed APK hashing to [installed].
-  ReleasePatch? patchFor(ApkFlavor? flavor, String? installed) =>
-      installed == null ? null : patches[flavor]?.where((p) => p.from == installed).firstOrNull;
+  ReleasePatch? patchFor(ApkFlavor? flavor, String? installed) {
+    if (flavor == null || installed == null) return null;
+    final List<ReleasePatch>? candidates = patches[flavor];
+    if (candidates == null) return null;
+    for (final ReleasePatch patch in candidates) {
+      if (patch.from == installed) return patch;
+    }
+    return null;
+  }
 
   /// This release with [flavor]'s APK under [sha256] (one taken from
   /// `SHA256SUMS`, or kept from an earlier answer). Unchanged without that APK.
