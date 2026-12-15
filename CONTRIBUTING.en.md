@@ -1,6 +1,6 @@
 # Contributing
 
-[中文](CONTRIBUTING.md) · [Project overview](README.en.md)
+[中文](CONTRIBUTING.md) · [Project overview](https://github.com/AsiaError/Agent-Error)
 
 ## No external pull requests for now
 
@@ -24,7 +24,7 @@ For credential exposure, unauthorized access or actions, and other security issu
 
 ## Set up development
 
-Follow [README.en.md](README.en.md) to prepare the toolchain and runtime. Ordinary app development does not require the maintainer's signing key, beta-channel token or production deployment credentials.
+Follow [repository home](https://github.com/AsiaError/Agent-Error) to prepare the toolchain and runtime. Ordinary app development does not require the maintainer's signing key, beta-channel token or production deployment credentials.
 
 - Flutter/Dart: use the repository's Flutter version and the app's Dart SDK requirement.
 - Android: use JDK 17 and match the runtime ABI to the APK flavor.
@@ -48,7 +48,7 @@ Use one PR for one independently reviewable problem. Explain the old behavior, i
 
 Run these commands from the repository root. Select checks relevant to your change and record the commands and actual results in the PR. If a device, asset or dependency is unavailable, say what was not run and why.
 
-[CI](.github/workflows/ci.yml) runs these checks on PRs and `main`: a PR runs the general checks plus what it touches, a push to `main` runs everything, and `CI OK` is the result to read. CI has no devices or real accounts, so verify those separately.
+[CI](.github/workflows/ci.yml) runs these checks on PRs, `main` and `master`: a PR runs the general checks plus what it touches, a push to `main` runs everything, and `CI OK` is the result to read. CI has no devices or real accounts, so verify those separately.
 
 On a PR the Flutter tests run as bundles, one per directory (`app/tool/bundle_tests.py`): a directory's test files are compiled once and share a process, and the shared state is reset before each file. CI runs a file that fails in its bundle once more by itself, and that result is the one that counts; a file that passes alone and fails in its bundle is named in a CI warning, and belongs in `app/test/bundle_solo.txt`. `main` still runs every file by itself.
 
