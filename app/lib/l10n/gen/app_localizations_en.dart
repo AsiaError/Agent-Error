@@ -9750,6 +9750,15 @@ class L10nEn extends L10n {
   String get engineProviderModelId => 'Model ID';
 
   @override
+  String get engineProviderModelNameOptional => 'Model name (optional)';
+
+  @override
+  String get engineProviderModelNameHint => 'e.g. GPT-4.1';
+
+  @override
+  String get engineProviderModelIdHint => 'e.g. gpt-4.1-mini';
+
+  @override
   String get engineProviderSelectModels => 'Select models';
 
   @override
@@ -9783,7 +9792,7 @@ class L10nEn extends L10n {
   String get engineProviderConfiguredInWeb => 'Configured in Web';
 
   @override
-  String get engineProvidersTitle => 'Models';
+  String get engineProvidersTitle => 'Providers';
 
   @override
   String get engineProvidersNotConnected => 'Not connected to the engine';
@@ -9830,7 +9839,7 @@ class L10nEn extends L10n {
   String get engineProvidersSubscription => 'Subscriptions';
 
   @override
-  String get engineProvidersCustom => 'Custom';
+  String get engineProvidersCustom => 'Providers';
 
   @override
   String get engineProvidersCompatibleHint => 'OpenAI- and Anthropic-compatible services';
@@ -23878,7 +23887,7 @@ class L10nEn extends L10n {
   String get shellEngineLogs => 'Engine logs';
 
   @override
-  String get shellWelcomeMessage => 'The DeepSeek agent,\nin your pocket';
+  String get shellWelcomeMessage => 'Agent Error,\nthe automatic test and development agent\nin your mobile';
 
   @override
   String get shellGetStarted => 'Start';

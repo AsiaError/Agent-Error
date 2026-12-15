@@ -10,7 +10,7 @@ import 'package:dsh_app/ui/common/status_chip.dart';
 import 'package:dsh_app/ui/providers/provider_detail_page.dart';
 import 'package:dsh_app/ui/providers/provider_form_page.dart';
 import 'package:dsh_app/ui/providers/provider_models_page.dart';
-import 'package:dsh_app/ui/providers/provider_widgets.dart' show Monogram;
+import 'package:dsh_app/ui/providers/provider_widgets.dart' show Monogram, ProviderLogo;
 import 'package:dsh_app/ui/providers/providers_page.dart';
 import 'package:dsh_app/ui/settings/personalization_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -84,14 +84,11 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('添加渠道'));
       await settle(tester);
-      // The picker offers known endpoints first; a custom one opens the form.
-      expect(find.byKey(const ValueKey('provider-preset-openrouter')), findsOneWidget);
-      expect(find.text('OpenRouter'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('provider-preset-custom')));
-      await settle(tester);
-      await tester.tap(find.byKey(const ValueKey('provider-preset-custom')));
-      await settle(tester);
+      // New provider opens the real connection form directly; there is no
+      // intermediate preset/protocol picker.
       expect(find.byType(ProviderFormPage), findsOneWidget);
+      expect(find.text('https://api.openai.com/v1'), findsOneWidget);
+      expect(find.text('Model ID'), findsOneWidget);
     });
 
     testWidgets('a remote host: its own providers, DeepSeek from its catalog', (tester) async {
@@ -163,7 +160,7 @@ void main() {
       }
       // Every row leads with a 32 monogram tile 16 in; 「添加渠道」's glyph
       // shares the tiles' centre line.
-      final tiles = [for (final e in find.byType(Monogram).evaluate()) tester.getRect(find.byWidget(e.widget))];
+      final tiles = [for (final e in find.byType(ProviderLogo).evaluate()) tester.getRect(find.byWidget(e.widget))];
       expect(tiles, hasLength(4));
       for (final tile in tiles) {
         expect(tile.width, moreOrLessEquals(32, epsilon: 0.6));
@@ -174,7 +171,7 @@ void main() {
       );
       expect(add.center.dx, moreOrLessEquals(tiles.first.center.dx, epsilon: 0.6));
       expect(
-        [for (final e in find.byType(Monogram).evaluate()) Monogram.letterOf((e.widget as Monogram).name)],
+        [for (final e in find.byType(ProviderLogo).evaluate()) Monogram.letterOf((e.widget as ProviderLogo).name)],
         ['D', 'M', 'C', '家'],
       );
     });

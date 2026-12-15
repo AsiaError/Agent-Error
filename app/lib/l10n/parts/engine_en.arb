@@ -274,7 +274,7 @@
   "engineProviderMisconfigured": "Invalid config",
   "engineProviderInactive": "Not enabled",
   "engineProviderConfiguredInWeb": "Configured in Web",
-  "engineProvidersTitle": "Models",
+  "engineProvidersTitle": "Providers",
   "engineProvidersNotConnected": "Not connected to the engine",
   "engineProvidersStartEngine": "Start the engine to add providers",
   "engineProvidersUnsupported": "Custom providers aren’t available right now",
@@ -289,7 +289,7 @@
   "engineSubscriptionPlanNotEnabled": "This grant does not allow ChatGPT subscription models.",
   "engineSubscriptionRevocationUnconfirmed": "Signed out locally, but couldn’t confirm revocation with OpenAI.",
   "engineProvidersSubscription": "Subscriptions",
-  "engineProvidersCustom": "Custom",
+  "engineProvidersCustom": "Providers",
   "engineProvidersCompatibleHint": "OpenAI- and Anthropic-compatible services",
   "engineProvidersReadOnly": "Engine settings are read-only. Can’t add providers",
   "engineSubscriptionSignOutBody": "Its models will be removed from the model picker.",
@@ -389,5 +389,8 @@
   "enginePersonaSuffix": "Persona suffix",
   "enginePersonaFooter": "Added at the very start and end of the system prompt, from the next turn. Double braces reference a variable; a misspelt one fails the turn.",
   "engineActionCards": "Personalized recommendations",
-  "engineActionCardsHint": "Cards below answers"
+  "engineActionCardsHint": "Cards below answers",
+  "engineProviderModelNameOptional": "Model name (optional)",
+  "engineProviderModelNameHint": "e.g. GPT-4.1",
+  "engineProviderModelIdHint": "e.g. gpt-4.1-mini"
 }

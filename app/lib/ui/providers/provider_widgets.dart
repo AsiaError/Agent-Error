@@ -49,9 +49,55 @@ String modelSummary(BuildContext context, ProviderModelSpec model, {ModelDefault
   ].join(' · ');
 }
 
-/// Round monogram tile: the first letter of a name on a neutral disc. The
-/// one leading graphic of every channel row (32) and detail page (56): no
-/// brand colours, no logos.
+/// A compact provider badge. Known providers get a stable brand colour and
+/// mark; unknown providers still get a consistent initial instead of an empty
+/// placeholder.
+class ProviderLogo extends StatelessWidget {
+  const ProviderLogo(this.name, {super.key, this.size = 32, this.letter});
+
+  final String name;
+  final double size;
+  final String? letter;
+
+  static (Color, String) _brand(String name) {
+    final key = name.toLowerCase();
+    if (key.contains('openrouter')) return (const Color(0xff6b4eff), 'O');
+    if (key.contains('openai') || key == 'chatgpt') return (const Color(0xff111827), 'O');
+    if (key.contains('anthropic') || key == 'claude') return (const Color(0xffc46b3c), 'A');
+    if (key.contains('deepseek')) return (const Color(0xff4f7cff), 'D');
+    if (key.contains('google') || key.contains('gemini')) return (const Color(0xff4285f4), 'G');
+    if (key.contains('groq')) return (const Color(0xfff55036), 'G');
+    if (key.contains('mistral')) return (const Color(0xffff8a00), 'M');
+    if (key.contains('xai')) return (const Color(0xff111111), 'X');
+    if (key.contains('ollama')) return (const Color(0xff4b5563), 'O');
+    return (const Color(0xff64748b), Monogram.letterOf(name));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, mark) = _brand(name);
+    return Semantics(
+      label: name,
+      image: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: color, shape: const CircleBorder()),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(
+            child: Text(
+              letter ?? mark,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(fontSize: size * 0.43, height: 1, fontWeight: FontWeight.w700, color: Colors.white),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round monogram fallback for places that intentionally do not identify a
+/// provider brand.
 class Monogram extends StatelessWidget {
   const Monogram(this.name, {super.key, this.size = 32, this.letter});
 

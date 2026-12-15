@@ -29,7 +29,6 @@ import '../theme/theme.dart';
 import 'new_chat_defaults_card.dart';
 import 'provider_detail_page.dart';
 import 'provider_form_page.dart';
-import 'provider_presets.dart';
 import 'provider_widgets.dart';
 import 'subscription_page.dart';
 import 'subscription_sheet.dart';
@@ -119,12 +118,13 @@ class ProvidersPage extends ConsumerWidget {
                 _push(context, ProviderDetailPage(providerId: id));
               }
             },
-            onAdd: () async {
+            onAdd: () {
               if (!ref.read(providerListViewProvider).readOnly &&
                   identical(ref.read(customProvidersProvider).value, snapshot)) {
-                final preset = await showProviderPresetSheet(context);
-                if (!context.mounted) return;
-                _push(context, ProviderFormPage(preset: preset));
+                // A new provider starts with one clear, predictable form. Preset
+                // pickers hide the real connection fields and make the flow
+                // look like a different provider system than the engine uses.
+                _push(context, const ProviderFormPage());
               }
             },
           ),
@@ -188,7 +188,7 @@ class _OfficialAccounts extends ConsumerWidget {
     if (conn != null && !conn.isLocal) {
       final ready = catalogHasDeepSeek(ref.watch(modelCatalogProvider).value);
       row = ListPageRow(
-        leading: const Monogram('DeepSeek'),
+        leading: const ProviderLogo('DeepSeek'),
         title: 'DeepSeek',
         subtitle: ready ? l10n.engineFieldConfigured : l10n.engineProvidersNotConfiguredHere,
         trailing: ProviderDot(ready ? StatusTone.ok : StatusTone.idle),
@@ -206,7 +206,7 @@ class _OfficialAccounts extends ConsumerWidget {
         _ => (l10n.engineProvidersSignInOrKey, StatusTone.idle),
       };
       row = ListPageRow(
-        leading: const Monogram('DeepSeek'),
+        leading: const ProviderLogo('DeepSeek'),
         title: 'DeepSeek',
         subtitle: subtitle,
         trailing: ProviderDot(tone),
@@ -261,7 +261,7 @@ class _SubscriptionRow extends ConsumerWidget {
     if (status.signedIn || signOutPending) {
       final account = status.account?.trim();
       return ListPageRow(
-        leading: leading,
+        leading: ProviderLogo(title, letter: subscriptionLetter(subscription)),
         title: title,
         subtitle: signOutPending
             ? l10n.engineSubscriptionSignOutFailed(l10n.commonRetry)
@@ -413,7 +413,7 @@ class _ProviderRow extends StatelessWidget {
     return Semantics(
       label: '${provider.name}，${view.label}',
       child: ListPageRow(
-        leading: Monogram(provider.name),
+        leading: ProviderLogo(provider.name),
         title: provider.name,
         subtitle: health != ProviderHealth.ready
             ? view.label

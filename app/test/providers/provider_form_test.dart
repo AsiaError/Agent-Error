@@ -7,7 +7,6 @@ import 'dart:async';
 
 import 'package:dsh_app/phone/operator/phone_operator_credentials.dart';
 import 'package:dsh_app/state/providers_state.dart';
-import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/common/sheet_title_bar.dart';
 import 'package:dsh_app/ui/providers/provider_form_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsMetrics;
@@ -858,7 +857,7 @@ void main() {
     const tol = 0.6;
 
     for (final scale in [1.0, 1.3]) {
-      testWidgets('fields, protocol capsule and the pinned button share one column (text ×$scale)', (tester) async {
+      testWidgets('fields and the pinned button share one column (text ×$scale)', (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await _open(tester, FakeProviderBackend(), height: 1600);
@@ -874,27 +873,11 @@ void main() {
           tester.getRect(_field('名称')),
           tester.getRect(_field('Base URL')),
           tester.getRect(_field('API Key')),
-          tester.getRect(find.byType(SegmentedPill<ProviderApi>)),
+          tester.getRect(_field('模型 ID')),
+          tester.getRect(_field('模型名称（可选）')),
         ]) {
           expect(rect.left - card.left, moreOrLessEquals(SettingsMetrics.inset, epsilon: tol));
           expect(card.right - rect.right, moreOrLessEquals(SettingsMetrics.inset, epsilon: tol));
-        }
-
-        // The protocol capsule's three segments are equal and fit unscaled.
-        final segments = [
-          for (final label in ['OpenAI', 'Anthropic', 'Responses'])
-            tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(Expanded)).first),
-        ];
-        expect(segments[0].width, moreOrLessEquals(segments[1].width, epsilon: tol));
-        expect(segments[1].width, moreOrLessEquals(segments[2].width, epsilon: tol));
-        for (final label in ['OpenAI', 'Anthropic', 'Responses']) {
-          final fitted = find.ancestor(of: find.text(label), matching: find.byType(FittedBox)).first;
-          final inner = tester.getSize(find.text(label));
-          // One line always; at the default size nothing is shrunk to fit.
-          expect(inner.height, lessThan(30 * scale));
-          if (scale == 1.0) {
-            expect(tester.getSize(fitted).width, greaterThanOrEqualTo(inner.width - tol), reason: '$label not shrunk');
-          }
         }
 
         // The pinned button: 16 from both edges, like the cards.

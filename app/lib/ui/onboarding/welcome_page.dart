@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../shell/brand_mark.dart';
 import 'onboarding_scaffold.dart';
 
 /// A single, localized first-launch welcome. Installation starts only after
@@ -18,6 +19,8 @@ class WelcomePage extends StatelessWidget {
       showRuntime: false,
       children: [
         const Spacer(),
+        const Center(child: BrandMark(size: 72)),
+        const SizedBox(height: 28),
         Text(
           l10n.shellWelcomeMessage,
           textAlign: TextAlign.center,

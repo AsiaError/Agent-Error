@@ -274,7 +274,7 @@
   "engineProviderMisconfigured": "配置有误",
   "engineProviderInactive": "未启用",
   "engineProviderConfiguredInWeb": "网页版配置",
-  "engineProvidersTitle": "模型",
+  "engineProvidersTitle": "提供商",
   "engineProvidersNotConnected": "没有连上引擎",
   "engineProvidersStartEngine": "引擎运行后可添加渠道",
   "engineProvidersUnsupported": "暂时读不到自定义渠道",
@@ -289,7 +289,7 @@
   "engineSubscriptionPlanNotEnabled": "此授权无法使用 ChatGPT 订阅模型。",
   "engineSubscriptionRevocationUnconfirmed": "本机已退出，但未能确认 OpenAI 是否已撤销授权。",
   "engineProvidersSubscription": "订阅",
-  "engineProvidersCustom": "自定义",
+  "engineProvidersCustom": "提供商",
   "engineProvidersCompatibleHint": "OpenAI、Anthropic 兼容的服务",
   "engineProvidersReadOnly": "引擎设置是只读的，无法添加",
   "engineSubscriptionSignOutBody": "它的模型会从模型选择里移除。",
@@ -734,5 +734,8 @@
   "enginePersonaSuffix": "人设后缀",
   "enginePersonaFooter": "加在系统提示词的最前和最后，下一轮对话生效。可以用双花括号引用变量，变量名写错这一轮会失败。",
   "engineActionCards": "个性化推荐",
-  "engineActionCardsHint": "回答下方给出推荐卡片"
+  "engineActionCardsHint": "回答下方给出推荐卡片",
+  "engineProviderModelNameOptional": "模型名称（可选）",
+  "engineProviderModelNameHint": "比如：GPT-4.1",
+  "engineProviderModelIdHint": "比如：gpt-4.1-mini"
 }

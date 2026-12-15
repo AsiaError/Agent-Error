@@ -9255,6 +9255,15 @@ class L10nZh extends L10n {
   String get engineProviderModelId => '模型 ID';
 
   @override
+  String get engineProviderModelNameOptional => '模型名称（可选）';
+
+  @override
+  String get engineProviderModelNameHint => '比如：GPT-4.1';
+
+  @override
+  String get engineProviderModelIdHint => '比如：gpt-4.1-mini';
+
+  @override
   String get engineProviderSelectModels => '选择模型';
 
   @override
@@ -9288,7 +9297,7 @@ class L10nZh extends L10n {
   String get engineProviderConfiguredInWeb => '网页版配置';
 
   @override
-  String get engineProvidersTitle => '模型';
+  String get engineProvidersTitle => '提供商';
 
   @override
   String get engineProvidersNotConnected => '没有连上引擎';
@@ -9334,7 +9343,7 @@ class L10nZh extends L10n {
   String get engineProvidersSubscription => '订阅';
 
   @override
-  String get engineProvidersCustom => '自定义';
+  String get engineProvidersCustom => '提供商';
 
   @override
   String get engineProvidersCompatibleHint => 'OpenAI、Anthropic 兼容的服务';
@@ -22671,7 +22680,7 @@ class L10nZh extends L10n {
   String get shellEngineLogs => '引擎日志';
 
   @override
-  String get shellWelcomeMessage => '把 DeepSeek 智能体\n装进口袋';
+  String get shellWelcomeMessage => 'Agent Error，\n你的自动化测试与开发智能体\n就在手机里';
 
   @override
   String get shellGetStarted => '开始';

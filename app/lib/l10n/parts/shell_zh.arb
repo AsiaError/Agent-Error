@@ -66,7 +66,7 @@
     }
   },
   "shellEngineLogs": "引擎日志",
-  "shellWelcomeMessage": "把 DeepSeek 智能体\n装进口袋",
+  "shellWelcomeMessage": "Agent Error，\n你的自动化测试与开发智能体\n就在手机里",
   "shellGetStarted": "开始",
   "shellOfficialChannelsTitle": "认准官方下载渠道",
   "shellOfficialChannelsMessage": "近期出现冒充 Agent Error 的盗版网站和改版安装包，存在投毒风险。请仅通过下方唯一官方渠道下载，切勿从第三方获取。",

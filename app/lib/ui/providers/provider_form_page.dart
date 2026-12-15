@@ -45,14 +45,6 @@ ProviderModelSpec _withModelDefaults(ProviderModelSpec spec) => ProviderModelSpe
       : {...spec.extra, 'reasoningEfforts': _newModelEfforts},
 );
 
-/// Protocol choices, in the adapter's order. 「兼容」 lives in the field label
-/// so all three labels fit one capsule without shrinking.
-const _protocols = [
-  PillSegment(ProviderApi.openaiCompletions, 'OpenAI'),
-  PillSegment(ProviderApi.anthropicMessages, 'Anthropic'),
-  PillSegment(ProviderApi.openaiResponses, 'Responses'),
-];
-
 /// Pops with the provider id once saved.
 class ProviderFormPage extends ConsumerStatefulWidget {
   const ProviderFormPage({super.key, this.existing, this.preset});
@@ -68,7 +60,7 @@ class ProviderFormPage extends ConsumerStatefulWidget {
 }
 
 /// The fields that can carry an error, in page order.
-enum _F { baseUrl, key, headers, models }
+enum _F { baseUrl, key, model, headers, models }
 
 class _HeaderDraft {
   _HeaderDraft(this.name, this.value, {this.locked = false});
@@ -81,8 +73,16 @@ class _HeaderDraft {
 
 class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldPaste<ProviderFormPage> {
   late final _name = TextEditingController(text: widget.existing?.displayName ?? widget.preset?.label ?? '');
-  late final _baseUrl = TextEditingController(text: widget.existing?.baseUrl ?? widget.preset?.baseUrl ?? '');
+  late final _baseUrl = TextEditingController(
+    text: widget.existing?.baseUrl ?? widget.preset?.baseUrl ?? 'https://api.openai.com/v1',
+  );
   final _key = TextEditingController();
+  late final _modelId = TextEditingController(
+    text: widget.existing?.models.length == 1 ? widget.existing!.models.single.id : '',
+  );
+  late final _modelName = TextEditingController(
+    text: widget.existing?.models.length == 1 ? widget.existing!.models.single.name ?? '' : '',
+  );
   late ProviderApi _api = widget.existing?.api ?? widget.preset?.api ?? ProviderApi.openaiCompletions;
   late List<ProviderModelSpec> _models = [...?widget.existing?.models];
   late final _headers = [
@@ -156,7 +156,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _formError = null;
   });
 
-  late final Listenable _edits = Listenable.merge([_name, _baseUrl, _key]);
+  late final Listenable _edits = Listenable.merge([_name, _baseUrl, _key, _modelId, _modelName]);
   late String _clean;
 
   String _signature() => jsonEncode([
@@ -165,6 +165,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _key.text,
     _api.name,
     _headersSignature(),
+    _modelId.text,
+    _modelName.text,
     [for (final model in _models) model.toJson()],
   ]);
 
@@ -179,6 +181,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _name.dispose();
     _baseUrl.dispose();
     _key.dispose();
+    _modelId.dispose();
+    _modelName.dispose();
     super.dispose();
   }
 
@@ -321,21 +325,41 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   Future<void> _save() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final key = normalizeProviderKey(_key.text);
+    final modelId = _modelId.text.trim();
+    final modelError = modelId.isNotEmpty && modelId.contains(RegExp(r'\s'))
+        ? appL10n.stateProviderModelSpaces
+        : (modelId.isEmpty && _models.isEmpty ? context.l10n.engineProviderNeedModel : null);
     final errors = <_F, String>{
       _F.baseUrl: ?baseUrlError(_baseUrl.text),
       _F.key: ?providerKeyError(key, required: !_isEdit),
+      _F.model: ?modelError,
       _F.headers: ?_headersError(),
-      if (_models.isEmpty) _F.models: context.l10n.engineProviderNeedModel,
+      if (_models.isEmpty && modelId.isEmpty) _F.models: context.l10n.engineProviderNeedModel,
     };
     setState(() => _formError = null);
     _showErrors(errors);
     if (errors.isNotEmpty) return;
+    var models = [..._models];
+    if (modelId.isNotEmpty) {
+      final spec = ProviderModelSpec(
+        id: modelId,
+        name: _modelName.text.trim().isEmpty ? null : _modelName.text.trim(),
+        input: _newModelInput,
+        extra: {'reasoningEfforts': _newModelEfforts},
+      );
+      final index = models.indexWhere((model) => model.id == modelId);
+      if (index < 0) {
+        models = [...models, spec];
+      } else {
+        models[index] = spec;
+      }
+    }
     final draft = ProviderDraft(
       name: _name.text,
       api: _api,
       baseUrl: _baseUrlForRequest(_baseUrl.text, _api),
       apiKey: key,
-      models: _models,
+      models: models,
       headers: _headersForRequest(),
     );
     setState(() => _saving = true);
@@ -404,14 +428,6 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         decoration: InputDecoration(hintText: l10n.engineProviderNameHint),
                       ),
                     ),
-                    FormFieldBlock(
-                      label: l10n.engineProviderCompatibleProtocol,
-                      child: SegmentedPill<ProviderApi>(
-                        segments: _protocols,
-                        selected: _api,
-                        onChanged: busy ? null : (v) => setState(() => _api = v),
-                      ),
-                    ),
                   ],
                 ),
               ],
@@ -433,8 +449,12 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         // Android adds a password variation when suggestions are disabled.
                         enableSuggestions: true,
                         textInputAction: TextInputAction.next,
-                        onChanged: (_) {
+                        onChanged: (value) {
                           if (_baseUrlNote != null) setState(() => _baseUrlNote = null);
+                          if (!_isEdit) {
+                            final host = Uri.tryParse(value.trim()).host.toLowerCase();
+                            _api = host.contains('anthropic') ? ProviderApi.anthropicMessages : ProviderApi.openaiCompletions;
+                          }
                           _edited(_F.baseUrl);
                         },
                         decoration: InputDecoration(
@@ -467,6 +487,31 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                             onPressed: () => setState(() => _obscure = !_obscure),
                           ),
                         ),
+                      ),
+                    ),
+                    FormFieldBlock(
+                      key: _fieldKeys[_F.model],
+                      label: l10n.engineProviderModelId,
+                      error: _errors[_F.model],
+                      child: TextField(
+                        controller: _modelId,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) => _edited(_F.model),
+                        decoration: InputDecoration(
+                          hintText: l10n.engineProviderModelIdHint,
+                          error: _errors[_F.model] == null ? null : const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                    FormFieldBlock(
+                      label: l10n.engineProviderModelNameOptional,
+                      child: TextField(
+                        controller: _modelName,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) => _edited(_F.model),
+                        decoration: InputDecoration(hintText: l10n.engineProviderModelNameHint),
                       ),
                     ),
                   ],

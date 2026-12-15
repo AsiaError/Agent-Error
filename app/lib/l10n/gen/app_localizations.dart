@@ -17316,6 +17316,15 @@ abstract class L10n {
   /// **'模型 ID'**
   String get engineProviderModelId;
 
+  /// No description provided for @engineProviderModelNameOptional.
+  String get engineProviderModelNameOptional;
+
+  /// No description provided for @engineProviderModelNameHint.
+  String get engineProviderModelNameHint;
+
+  /// No description provided for @engineProviderModelIdHint.
+  String get engineProviderModelIdHint;
+
   /// No description provided for @engineProviderSelectModels.
   ///
   /// In zh, this message translates to:
