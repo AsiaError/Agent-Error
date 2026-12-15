@@ -42,6 +42,10 @@ jobs:
           for pattern in "mapUsage" "toStreamChunks" "toPiContext" "PiAiAdapter" "streamWithSnapshot" "observedPiUsage" "usageEvidence" "retryPolicy"; do
             grep -n -B 5 -A 8 "$pattern" "$file" || true
           done
+          echo "--- CURRENT TO-STREAM CHUNK IMPLEMENTATION ---"
+          sed -n '1708,1815p' "$file"
+          echo "--- CURRENT PI-AI STREAM IMPLEMENTATION ---"
+          sed -n '2250,2385p' "$file"
           python3 -I runtime/lib/rtbuild.py patch-dsh \
             --prefix "$RUNNER_TEMP/dsh-prefix" \
             --dsh-version 0.3.0-rc.1 --target android \
