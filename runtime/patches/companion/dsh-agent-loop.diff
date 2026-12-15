@@ -299,9 +299,10 @@
  			} catch (error) {
  				this.throwError(error);
  			}
-@@ -868,7 +1040,8 @@
+@@ -868,8 +1041,9 @@
  		const { assembly } = decision;
  		let firstAttempt = true;
+ 		let requestRetries = 0;
  		while (true) {
 -			const { config, preparedCall } = await this.prepareRequest(turn, step, decision.selection, signal);
 +			const recallOrigin = await dshGoRecall.admitLoop(this.loopCtx, this, decision.recall, signal);
