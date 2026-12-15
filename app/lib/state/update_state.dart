@@ -718,10 +718,16 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   /// [offer] (the same APK as on screen) with the digest on screen when it
   /// names none itself.
   ReleaseInfo? _keepDigest(ReleaseInfo? offer) {
+    final currentOffer = offer;
+    if (currentOffer == null) return null;
+
     final flavor = state.flavor;
+    if (flavor == null) return currentOffer;
+
     final known = state.asset?.sha256;
-    if (offer == null || flavor == null || known == null || offer.apkFor(flavor)?.sha256 != null) return offer;
-    return offer.withApkSha256(flavor, known);
+    if (known == null || currentOffer.apkFor(flavor)?.sha256 != null) return currentOffer;
+
+    return currentOffer.withApkSha256(flavor, known);
   }
 
   /// The offer on screen now names another digest for the same version and
