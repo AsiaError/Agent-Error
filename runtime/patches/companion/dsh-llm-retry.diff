@@ -3,6 +3,6 @@
 # for a wait longer than the local backoff cap; accept provider waits up to five minutes.
 --- a/node_modules/@deepseek-ai/dsh-llm-retry/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-llm-retry/lib/index.js
-@@ -1,1 +1,1 @@
--			if (failure.providerRetryAfterMs > policy.maxDelayMs) {
-+			if (failure.providerRetryAfterMs > 300000) {
+@@ -178,1 +178,1 @@
+-		if (failure.providerRetryAfterMs !== void 0 && Number.isFinite(failure.providerRetryAfterMs) && failure.providerRetryAfterMs > 0) if (failure.providerRetryAfterMs > policy.maxDelayMs) {
++		if (failure.providerRetryAfterMs !== void 0 && Number.isFinite(failure.providerRetryAfterMs) && failure.providerRetryAfterMs > 0) if (failure.providerRetryAfterMs > 300000) {
