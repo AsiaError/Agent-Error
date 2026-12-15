@@ -1,0 +1,20 @@
+# Honor a valid provider Retry-After independently of the local exponential-backoff cap.
+# A normal retry policy must not abandon a retryable 429 merely because the provider asks
+# for a wait longer than the local backoff cap; accept provider waits up to five minutes.
+--- a/node_modules/@deepseek-ai/dsh-llm-retry/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-llm-retry/lib/index.js
+@@ -225,13 +225,13 @@
+ 		let delayMs;
+ 		if (failure.providerRetryAfterMs !== void 0
+ 			&& Number.isFinite(failure.providerRetryAfterMs)
+ 			&& failure.providerRetryAfterMs > 0) {
+-			if (failure.providerRetryAfterMs > policy.maxDelayMs) {
++			if (failure.providerRetryAfterMs > 300000) {
+ 				if (policy.mode === "normal") return next();
+ 				delayMs = localDelay(policy, retry, random);
+ 			} else {
+ 				delayMs = failure.providerRetryAfterMs;
+ 			}
+ 		} else {
+ 			delayMs = localDelay(policy, retry, random);
+ 		}
