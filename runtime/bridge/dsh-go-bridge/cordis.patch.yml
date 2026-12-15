@@ -57,8 +57,8 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: agent-error-pentest
-        name: Agent Error · Authorized Pentest
-        description: Goal-driven security testing for explicitly authorized targets; uses the current mobile host's available tools.
+        name: Agent Error · Autonomous Pentest
+        description: Goal-first security testing using the current host's available tools.
         order: 92
         plugins:
           - id: agent-error-pentest-context

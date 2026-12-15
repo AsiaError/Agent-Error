@@ -97,7 +97,7 @@ function started(result) {
   assert.equal(result.stdout.trim(), 'profile ready');
 }
 
-test('the generated local overlay enables bridge app execution hosts', async t => {
+test('the generated local overlay composes Agent Error and resolves its bridge plugin', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'local-web-overlay-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const overlay = join(dir, 'local.patch.yml');
@@ -107,6 +107,11 @@ test('the generated local overlay enables bridge app execution hosts', async t =
   const profile = { dir, layers: [], patches: [] };
   const rows = composeEntries([readProfilePatches('dsh', context, profile)]);
   assert.equal(rows.find(row => row.id === 'dsh-go-bridge').config.appExecHosts, true);
+  const preset = rows.find(row => row.id === 'preset-agent-error-pentest');
+  assert.equal(preset.config.id, 'agent-error-pentest');
+  assert.equal(preset.config.name, 'Agent Error · Autonomous Pentest');
+  assert.equal(preset.config.plugins.find(plugin => plugin.id === 'agent-error-pentest-context').name,
+    '/opt/dsh-go/dsh-go-bridge/lib/pentest/context.js');
 });
 
 test('safe startup keeps the official reset, then adds the bundle in the isolated rescue profile', async t => {

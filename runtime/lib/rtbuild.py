@@ -1014,7 +1014,9 @@ def bridge_shared_rows():
         rows = patch.read().split("    # --- shared rows ---\n", 1)[1]
     # Local runtimes load the bridge by path; it is not a profile dependency.
     return rows.replace("name: dsh-go-bridge/companion/full-context",
-                        "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE)
+                        "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE).replace(
+                        "name: dsh-go-bridge/pentest/context",
+                        "name: %s/lib/pentest/context.js" % DSH_GO_BRIDGE)
 
 
 def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridge=False):
