@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+
+const prefix = process.env.DSH_PREFIX;
+
+test('normal provider retry honors Retry-After beyond the local backoff cap', {
+  skip: !prefix && 'Set DSH_PREFIX to the verified runtime package prefix',
+}, async () => {
+  const source = await readFile(join(resolve(prefix),
+    'node_modules/@deepseek-ai/dsh-llm-retry/lib/index.js'), 'utf8');
+
+  // Retry-After is a provider instruction, not a local exponential-backoff
+  // delay. The latter defaults to 10 seconds; valid provider windows up to
+  // five minutes must still be scheduled in normal mode.
+  assert.match(source, /failure\.providerRetryAfterMs > 300000/);
+  assert.doesNotMatch(source,
+    /failure\.providerRetryAfterMs > policy\.maxDelayMs\)\s*\{\s*if \(policy\.mode === ["']normal["']\) return next\(\)/);
+});
