@@ -33,8 +33,12 @@ jobs:
           set -euo pipefail
           patches="$RUNNER_TEMP/retry-patches"
           mkdir -p "$patches/companion"
+          cp runtime/patches/companion/dsh-llm-pi-ai.diff "$patches/companion/"
           cp runtime/patches/companion/dsh-llm-retry.diff "$patches/companion/"
-          echo 'companion/dsh-llm-retry.diff' > "$patches/series"
+          cp runtime/patches/companion/zz-retry-policy-pi-ai.diff "$patches/companion/"
+          echo "companion/dsh-llm-pi-ai.diff" > "$patches/series"
+          echo "companion/dsh-llm-retry.diff" >> "$patches/series"
+          echo "companion/zz-retry-policy-pi-ai.diff" >> "$patches/series"
           echo '{"patches":{}}' > "$patches/pins.json"
           python3 -I runtime/lib/rtbuild.py patch-dsh \
             --prefix "$RUNNER_TEMP/dsh-prefix" \
