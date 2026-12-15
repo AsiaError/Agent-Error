@@ -106,7 +106,7 @@
 +		&& Object.entries(delta).every(([key, value]) => value == null || key === "role" && value === "assistant" || key === "content" && value === "");
 +	if (evidence.clean && choice.finish_reason === "stop") evidence.stop = "stop";
 +}
- function mapUsage(usage, evidence) {
+ function mapUsage(usage) {
 @@ -1813,3 +1910,3 @@
  */
 -async function* toStreamChunks(events, contextWindow, callerSignal, requestedModel, prefixDigest, lastResponse, usageEvidence) {
