@@ -11,8 +11,8 @@
     "companion/dsh-agent-loop.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
-          "after": "ab5efaa35abd734ab8b1a3734333e13c1f86c9b5eef05f69e32f3239a4ba8df9",
-          "before": "a122ca5e3a40adc60599c059fc3a82b163844abbd7e0850caa0be5df32f956b2"
+          "after": "62e7a7b17ccd868ddea10cf1b4d522fa931d29f61b7509219aac53722f51a627",
+          "before": "d667e7b474fc9285cbecbb5e074174a75e5a2ed582ca99d525ccd4b7719e04f0"
         }
       }
     },
