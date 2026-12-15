@@ -18,3 +18,12 @@ test('normal provider retry honors Retry-After beyond the local backoff cap', {
   assert.doesNotMatch(source,
     /failure\.providerRetryAfterMs > policy\.maxDelayMs\)\s*\{\s*if \(policy\.mode === ["']normal["']\) return next\(\)/);
 });
+
+test('custom pi-ai provider routes receive a longer bounded retry default', {
+  skip: !prefix && 'Set DSH_PREFIX to the verified runtime package prefix',
+}, async () => {
+  const source = await readFile(join(resolve(prefix),
+    'node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js'), 'utf8');
+  assert.match(source,
+    /retryPolicy: resolveRetryPolicy\(retryPolicy \?\? \{ mode: ["']normal["'], maxRetries: 8, backoff: \{ initialDelayMs: 1000, maxDelayMs: 300000, jitterRatio: 0\.2 \} \}/);
+});
