@@ -34,8 +34,8 @@ jobs:
           patches="$RUNNER_TEMP/retry-patches"
           mkdir -p "$patches/companion"
           cp runtime/patches/companion/dsh-llm-retry.diff "$patches/companion/"
-          printf '%s\\n' 'companion/dsh-llm-retry.diff' > "$patches/series"
-          printf '%s\\n' '{"patches":{}}' > "$patches/pins.json"
+          echo 'companion/dsh-llm-retry.diff' > "$patches/series"
+          echo '{"patches":{}}' > "$patches/pins.json"
           python3 -I runtime/lib/rtbuild.py patch-dsh \
             --prefix "$RUNNER_TEMP/dsh-prefix" \
             --dsh-version 0.3.0-rc.1 --target android \
