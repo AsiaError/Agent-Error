@@ -1639,14 +1639,6 @@
           "after": "da0f1a8fca2de892cebe062722f2a07af28fff54bd123a2da8e997437e725717"
         }
       }
-    },
-    "companion/zz-retry-policy-pi-ai.diff": {
-      "0.3.0-rc.1": {
-        "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "before": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768",
-          "after": "4854667f9d3574d6dc70249c660f72c68fe672fff006ef9192609c9e19cc52e2"
-        }
-      }
     }
   },
   "schema": 2,
@@ -1771,8 +1763,7 @@
       "companion/dsh-storage-json.diff",
       "companion/dsh-web-deepseek-api.diff",
       "companion/dsh-llm-pi-ai.diff",
-      "companion/dsh-llm-retry.diff",
-      "companion/zz-retry-policy-pi-ai.diff"
+      "companion/dsh-llm-retry.diff"
     ],
     "ohos": [
       "cordis.diff",
@@ -1926,8 +1917,7 @@
       "ohos/dsh-plugin-manager.diff",
       "ohos/dsh-deepseek-chat-import.diff",
       "ohos/dsh-file-reference-local.diff",
-      "companion/dsh-llm-retry.diff",
-      "companion/zz-retry-policy-pi-ai.diff"
+      "companion/dsh-llm-retry.diff"
     ]
   }
 }
