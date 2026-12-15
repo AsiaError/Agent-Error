@@ -460,6 +460,8 @@ PYEOF
   # -- DSH --
   local prefix="$work/dsh-prefix"
   install_dsh "$npm_cpu" "$prefix"
+  log "Retry diagnostics (pre-patch)"
+  grep -n -C 2 -E "providerRetryAfterMs|retryPolicy: resolveRetryPolicy" "$prefix/node_modules/@deepseek-ai/dsh-llm-retry/lib/index.js" "$prefix/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js" || true
   log "patching DSH (runtime/patches, pinned for $DSH_VERSION)"
   local patch_record_args=()
   if [[ "${DSH_PATCH_RECORD:-0}" == "1" ]]; then patch_record_args+=(--record); fi
