@@ -10,15 +10,7 @@
 +import { SseDecoder as CompanionSseDecoder } from "@earendil-works/pi-ai/utils/sse";
 +import { parseJsonWithRepair as companionParseJson } from "@earendil-works/pi-ai/utils/json-parse";
  import { launchEnvironmentOf } from "@deepseek-ai/dsh-launch-environment";
-@@ -1530,9 +1530,103 @@
- function mapUsage(usage) {
- 	return {
- 		inputTokens: usage.input,
- 		outputTokens: usage.output,
- 		totalTokens: usage.totalTokens,
- 		...usage.cacheRead > 0 ? { cacheReadTokens: usage.cacheRead } : {},
- 		...usage.cacheWrite > 0 ? { cacheWriteTokens: usage.cacheWrite } : {}
- 	};
+@@ -1613,2 +1616,96 @@
  }
 +// SDKs can infer an empty stop at EOF or discard unsupported output blocks.
 +// Only an explicit, content-free provider completion can pace a later look.
@@ -114,6 +106,7 @@
 +		&& Object.entries(delta).every(([key, value]) => value == null || key === "role" && value === "assistant" || key === "content" && value === "");
 +	if (evidence.clean && choice.finish_reason === "stop") evidence.stop = "stop";
 +}
+ function mapUsage(usage, evidence) {
 @@ -1813,3 +1910,3 @@
  */
 -async function* toStreamChunks(events, contextWindow, callerSignal, requestedModel, prefixDigest, lastResponse, usageEvidence) {
