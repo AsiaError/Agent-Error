@@ -1,4 +1,4 @@
-# A PR runs what it touches; a push to main runs everything, which also catches
+# A PR runs what it touches; a push to main or master runs everything, which also catches
 # whatever the path filters below miss. `CI OK` is the one result to look at.
 # External PRs are closed by pr-gate.yml and spend no runner here.
 # A PR from a pro/ work branch only runs Flutter analyze: its slices land through
@@ -9,14 +9,14 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # A newer push to a pull request supersedes its older run. On main every run
+  # A newer push to a pull request supersedes its older run. On main/master every run
   # finishes: cancelling there meant a burst of pushes left main with no result.
   # A queued main run is still replaced by a newer queued one.
   group: ci-${{ github.event.pull_request.number || github.ref }}
