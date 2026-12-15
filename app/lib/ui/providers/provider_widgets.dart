@@ -2,6 +2,7 @@
 // glyph, and the form's field anatomy.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/providers_state.dart';
@@ -32,7 +33,7 @@ String providerSummary(CustomProvider provider, ProviderHealth health) {
   if (health != ProviderHealth.ready) return ProviderHealthView.of(health).label;
   final count = provider.models.length;
   return [
-    if (provider.api case final api?) protocolLabel(api) else appL10n.engineProviderConfiguredInWeb,
+    appL10n.engineProviderConfiguredInWeb,
     if (count > 0) appL10n.engineProviderModels(count),
   ].join(' · ');
 }
@@ -49,9 +50,8 @@ String modelSummary(BuildContext context, ProviderModelSpec model, {ModelDefault
   ].join(' · ');
 }
 
-/// A compact provider badge. Known providers get a stable brand colour and
-/// mark; unknown providers still get a consistent initial instead of an empty
-/// placeholder.
+/// A compact provider mark. Known providers use bundled brand artwork; unknown
+/// or custom endpoints retain a readable monogram fallback.
 class ProviderLogo extends StatelessWidget {
   const ProviderLogo(this.name, {super.key, this.size = 32, this.letter});
 
@@ -59,39 +59,49 @@ class ProviderLogo extends StatelessWidget {
   final double size;
   final String? letter;
 
-  static (Color, String) _brand(String name) {
+  static (Color, String, String?) _brand(String name) {
     final key = name.toLowerCase();
-    if (key.contains('openrouter')) return (const Color(0xff6b4eff), 'O');
-    if (key.contains('openai') || key == 'chatgpt') return (const Color(0xff111827), 'O');
-    if (key.contains('anthropic') || key == 'claude') return (const Color(0xffc46b3c), 'A');
-    if (key.contains('deepseek')) return (const Color(0xff4f7cff), 'D');
-    if (key.contains('google') || key.contains('gemini')) return (const Color(0xff4285f4), 'G');
-    if (key.contains('groq')) return (const Color(0xfff55036), 'G');
-    if (key.contains('mistral')) return (const Color(0xffff8a00), 'M');
-    if (key.contains('xai')) return (const Color(0xff111111), 'X');
-    if (key.contains('ollama')) return (const Color(0xff4b5563), 'O');
-    return (const Color(0xff64748b), Monogram.letterOf(name));
+    if (key.contains('openrouter')) return (const Color(0xff6b4eff), 'O', 'openrouter');
+    if (key.contains('openai') || key == 'chatgpt') return (const Color(0xff111827), 'O', 'openai');
+    if (key.contains('anthropic') || key == 'claude') return (const Color(0xffc46b3c), 'A', 'anthropic');
+    if (key.contains('deepseek')) return (const Color(0xff4f7cff), 'D', 'deepseek');
+    if (key.contains('google') || key.contains('gemini')) return (const Color(0xff4285f4), 'G', 'google');
+    if (key.contains('groq')) return (const Color(0xfff55036), 'G', 'groq');
+    if (key.contains('mistral')) return (const Color(0xffff8a00), 'M', null);
+    if (key.contains('xai')) return (const Color(0xff111111), 'X', 'x');
+    if (key.contains('ollama')) return (const Color(0xff4b5563), 'O', 'ollama');
+    if (key.contains('lm studio') || key.contains('lmstudio')) return (const Color(0xff4b5563), 'L', 'lmstudio');
+    return (const Color(0xff64748b), Monogram.letterOf(name), null);
   }
 
   @override
   Widget build(BuildContext context) {
-    final (color, mark) = _brand(name);
+    final (color, mark, asset) = _brand(name);
     return Semantics(
       label: name,
       image: true,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(color: color, shape: const CircleBorder()),
-        child: SizedBox.square(
-          dimension: size,
-          child: Center(
-            child: Text(
-              letter ?? mark,
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(fontSize: size * 0.43, height: 1, fontWeight: FontWeight.w700, color: Colors.white),
+      child: asset == null
+          ? DecoratedBox(
+              decoration: ShapeDecoration(color: color, shape: const CircleBorder()),
+              child: SizedBox.square(
+                dimension: size,
+                child: Center(
+                  child: Text(
+                    letter ?? mark,
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(fontSize: size * 0.43, height: 1, fontWeight: FontWeight.w700, color: Colors.white),
+                  ),
+                ),
+              ),
+            )
+          : SizedBox.square(
+              dimension: size,
+              child: SvgPicture.asset(
+                'assets/providers/$asset.svg',
+                semanticsLabel: name,
+                colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

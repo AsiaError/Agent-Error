@@ -42,6 +42,7 @@ dependencies:
   clock: ^1.1.3
 
   flutter_riverpod: ^3.4.3
+  flutter_svg: ^2.3.2
   shared_preferences: ^2.5.6
   shared_preferences_platform_interface: ^2.4.2
   sqlite3: ^3.9.1
@@ -166,6 +167,7 @@ flutter:
           style: italic
 
   assets:
+    - assets/providers/
     - assets/licenses/streaming-asr-model-APACHE-2.0.txt
     # Full upstream WebRTC Android release notices, shown by LicenseRegistry.
     - assets/licenses/webrtc-150.7871.04.md

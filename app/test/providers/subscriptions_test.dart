@@ -203,9 +203,9 @@ void main() {
         modelCatalogProvider.overrideWith((ref) async => _codexCatalog),
         accountBrowserProvider.overrideWithValue(browser),
       ]);
-      final officialCard = find.widgetWithText(ListPageCard, appL10n.engineProvidersOfficial);
+      final officialCard = find.widgetWithText(ListPageCard, 'Sign in your AI');
       final rows = find.descendant(of: officialCard, matching: find.byType(ListPageRow));
-      expect(tester.widgetList<ListPageRow>(rows).map((row) => row.title), ['DeepSeek', 'OpenAI']);
+      expect(tester.widgetList<ListPageRow>(rows).map((row) => row.title), ['DeepSeek', 'Gemini', 'OpenAI']);
       expect(find.text('OpenAI'), findsOneWidget, reason: 'not repeated as a custom channel');
       expect(find.text('ChatGPT 官方订阅'), findsOneWidget);
       final legacyCard = find.widgetWithText(ListPageCard, appL10n.engineProvidersSubscription);

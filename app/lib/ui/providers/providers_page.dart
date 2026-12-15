@@ -29,6 +29,7 @@ import '../theme/theme.dart';
 import 'new_chat_defaults_card.dart';
 import 'provider_detail_page.dart';
 import 'provider_form_page.dart';
+import 'provider_presets.dart';
 import 'provider_widgets.dart';
 import 'subscription_page.dart';
 import 'subscription_sheet.dart';
@@ -128,6 +129,11 @@ class ProvidersPage extends ConsumerWidget {
               }
             },
           ),
+        _ProviderDirectory(
+          snapshot: snapshot,
+          readOnly: view.readOnly,
+          onOpen: (preset) => _push(context, ProviderFormPage(preset: preset)),
+        ),
       ],
     );
   }
@@ -173,7 +179,8 @@ bool _officialModelsReady(AsyncValue<ModelCatalog?> catalog) {
 }
 
 /// DeepSeek uses the app's account / API key locally and the catalog remotely.
-/// OpenAI is only added when the local bridge offers official ChatGPT sign-in.
+/// Gemini is visible here as a direct setup entry, while ChatGPT uses the
+/// engine's official sign-in bridge when available.
 class _OfficialAccounts extends ConsumerWidget {
   const _OfficialAccounts({required this.openAi, required this.openAiReady});
 
@@ -217,8 +224,59 @@ class _OfficialAccounts extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: ListPageCard(
-        title: l10n.engineProvidersOfficial,
-        children: [row, if (openAi case final status?) _SubscriptionRow(status: status, ready: openAiReady)],
+        title: 'Sign in your AI',
+        children: [
+          row,
+          ListPageRow(
+            leading: const ProviderLogo('Google Gemini'),
+            title: 'Gemini',
+            subtitle: 'Set up Gemini API access',
+            chevron: true,
+            onTap: () {
+              final preset = providerPresets.firstWhere((preset) => preset.id == 'google');
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProviderFormPage(preset: preset)));
+            },
+          ),
+          if (openAi case final status?) _SubscriptionRow(status: status, ready: openAiReady),
+        ],
+      ),
+    );
+  }
+}
+
+/// The complete built-in provider directory. It is part of the page itself;
+/// New provider opens a blank form and never routes through this list.
+class _ProviderDirectory extends StatelessWidget {
+  const _ProviderDirectory({required this.snapshot, required this.readOnly, required this.onOpen});
+
+  final ProvidersSnapshot? snapshot;
+  final bool readOnly;
+  final ValueChanged<ProviderPreset> onOpen;
+
+  bool _configured(ProviderPreset preset) {
+    final target = Uri.tryParse(preset.baseUrl)?.host.toLowerCase();
+    if (target == null || target.isEmpty) return false;
+    return snapshot?.providers.any((provider) => Uri.tryParse(provider.baseUrl)?.host.toLowerCase() == target) ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canOpen = !readOnly && (snapshot?.writable ?? false);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: ListPageCard(
+        title: 'All providers',
+        children: [
+          for (final preset in providerPresets)
+            ListPageRow(
+              leading: ProviderLogo(preset.label),
+              title: preset.label,
+              subtitle: _configured(preset) ? 'Configured' : (preset.note ?? preset.baseUrl),
+              trailing: _configured(preset) ? const ProviderDot(StatusTone.ok) : null,
+              chevron: canOpen && !_configured(preset),
+              onTap: canOpen && !_configured(preset) ? () => onOpen(preset) : null,
+            ),
+        ],
       ),
     );
   }
@@ -418,7 +476,7 @@ class _ProviderRow extends StatelessWidget {
         subtitle: health != ProviderHealth.ready
             ? view.label
             : [
-                if (provider.api case final api?) protocolLabel(api) else context.l10n.engineProviderConfiguredInWeb,
+                context.l10n.engineProviderConfiguredInWeb,
                 if (provider.models > 0) context.l10n.engineProviderModels(provider.models),
               ].join(' · '),
         subtitleColor: switch (health) {

@@ -21,14 +21,6 @@ import 'provider_form_page.dart';
 import 'provider_model_page.dart';
 import 'provider_widgets.dart';
 
-/// Short protocol name for the hero's figures.
-String _protocolShort(ProviderApi? api) => switch (api) {
-  ProviderApi.openaiCompletions => 'OpenAI',
-  ProviderApi.anthropicMessages => 'Anthropic',
-  ProviderApi.openaiResponses => 'Responses',
-  null => '—',
-};
-
 class ProviderDetailPage extends ConsumerStatefulWidget {
   const ProviderDetailPage({super.key, required this.providerId});
 
@@ -215,7 +207,7 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
         ),
         stats: [
           ('${provider.models.length}', l10n.engineModelTitle),
-          (_protocolShort(provider.api), l10n.engineProviderProtocol),
+          (provider.host.isEmpty ? '—' : provider.host, 'Endpoint'),
         ],
       ),
       slivers: [

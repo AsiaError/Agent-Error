@@ -52,7 +52,7 @@ class ProviderFormPage extends ConsumerStatefulWidget {
   /// Null to add a new provider.
   final CustomProvider? existing;
 
-  /// A known endpoint chosen in the picker: fills the protocol and Base URL.
+  /// A known endpoint opened from the provider directory: fills the endpoint.
   final ProviderPreset? preset;
 
   @override
@@ -232,7 +232,22 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
+    _applyKnownEndpointForKey(text);
     _edited(_F.key);
+  }
+
+  /// OpenRouter keys are unambiguous. Correcting the endpoint here prevents a
+  /// valid OpenRouter model from being sent to the default api.openai.com host.
+  void _applyKnownEndpointForKey(String raw) {
+    if (_isEdit) return;
+    final key = normalizeProviderKey(raw);
+    if (!key.startsWith('sk-or-v1-')) return;
+    final current = Uri.tryParse(_baseUrl.text.trim())?.host.toLowerCase() ?? '';
+    if (current.isEmpty || current == 'api.openai.com') {
+      _baseUrl.text = 'https://openrouter.ai/api/v1';
+      if (_name.text.trim().isEmpty || _name.text.trim() == 'OpenAI') _name.text = 'OpenRouter';
+      _api = ProviderApi.openaiCompletions;
+    }
   }
 
   Future<void> _discover() async {
@@ -477,7 +492,10 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         enableSuggestions: false,
                         enableIMEPersonalizedLearning: false,
                         keyboardType: TextInputType.visiblePassword,
-                        onChanged: (_) => _edited(_F.key),
+                        onChanged: (value) {
+                          _applyKnownEndpointForKey(value);
+                          _edited(_F.key);
+                        },
                         decoration: InputDecoration(
                           hintText: keyStored ? '••••••••' : (widget.preset?.keyHint ?? 'sk-…'),
                           error: _errors[_F.key] == null ? null : const SizedBox.shrink(),

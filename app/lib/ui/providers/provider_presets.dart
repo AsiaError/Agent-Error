@@ -1,4 +1,4 @@
-// Known endpoints: one tap fills the protocol and Base URL, the user adds the
+// Known endpoints: one tap fills the Base URL, the user adds the
 // key and picks models. Nothing here stores a credential or talks to the
 // network; discovery still runs against the real endpoint in the form.
 
@@ -66,7 +66,7 @@ const providerPresets = <ProviderPreset>[
     label: 'Google Gemini',
     api: ProviderApi.openaiCompletions,
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    note: 'OpenAI-compatible endpoint',
+    note: 'Google Gemini API endpoint',
   ),
   ProviderPreset(
     id: 'xai',
