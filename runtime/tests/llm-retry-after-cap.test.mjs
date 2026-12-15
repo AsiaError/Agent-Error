@@ -24,7 +24,11 @@ test('custom pi-ai provider routes do not inject an automatic retry storm', {
 }, async () => {
   const source = await readFile(join(resolve(prefix),
     'node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js'), 'utf8');
+  const runtime = await readFile(join(resolve(prefix),
+    'node_modules/@deepseek-ai/dsh-llm/lib/index.js'), 'utf8');
   assert.match(source,
-    /retryPolicy: resolveRetryPolicy\(retryPolicy, `llm-pi-ai: provider \"\$\{provider\}\" retryPolicy`\)/);
+    /retryPolicy: resolveRetryPolicy\(retryPolicy \?\? \{ mode: \"normal\", maxRetries: 0 \}, `llm-pi-ai: provider \"\$\{provider\}\" retryPolicy`\)/);
+  assert.doesNotMatch(source, /retryPolicy: resolveRetryPolicy\(retryPolicy, /);
   assert.doesNotMatch(source, /retryPolicy \?\? \{[^}]*maxRetries: 8/);
+  assert.match(runtime, /providerRetryPolicy\(provider\) \?\? resolveRetryPolicy\(\{ mode: \"normal\", maxRetries: 0 \}/);
 });

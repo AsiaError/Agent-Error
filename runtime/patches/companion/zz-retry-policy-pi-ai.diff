@@ -1,0 +1,7 @@
+# Default provider routes to one physical request; explicit retryPolicy remains authoritative.
+# This prevents implicit 429/server retry storms while preserving deliberate per-provider policy.
+--- a/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
+@@ -1234,1 +1234,1 @@
+-			retryPolicy: resolveRetryPolicy(retryPolicy, `llm-pi-ai: provider "${provider}" retryPolicy`),
++			retryPolicy: resolveRetryPolicy(retryPolicy ?? { mode: "normal", maxRetries: 0 }, `llm-pi-ai: provider "${provider}" retryPolicy`),

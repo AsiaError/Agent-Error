@@ -102,6 +102,7 @@ dsh-client-ui-sidebar-documentpreview.diff
 companion/dsh-fs-local.diff
 companion/dsh-fs-sandbox.diff
 companion/dsh-llm.diff
+companion/zz-retry-policy-dsh-llm.diff
 companion/dsh-session.diff
 companion/dsh-session-store.diff
 companion/dsh-session-data-persisted.diff
@@ -120,6 +121,7 @@ companion/dsh-storage-json.diff
 companion/dsh-web-deepseek-api.diff
 companion/dsh-llm-pi-ai.diff
 companion/dsh-llm-retry.diff
+companion/zz-retry-policy-pi-ai.diff
 # HarmonyOS-only overlays (pins.json targetSets.ohos), after the whole common chain.
 ohos/node-addon-system.diff
 ohos/node-addon-native-custom-loader.diff
