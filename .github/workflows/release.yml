@@ -20,6 +20,7 @@ name: Release
 on:
   push:
     branches:
+      - master
       - main
       - pro/dshgo-social5-worker/S66-plugin-bin-equivalence
     paths: [VERSION]
