@@ -160,6 +160,23 @@ integration('actual ReactLoop retry and next tool step each obtain fresh admissi
   assert.notEqual(first.stepId, nextStep.stepId);
 });
 
+integration('actual ReactLoop bounds a retry listener that never recovers', async (t) => {
+  let retryDecisions = 0;
+  const f = await fixture(t, { transport: () => new Response(JSON.stringify({
+    error: { type: 'rate_limit_error', message: 'Synthetic persistent failure' },
+  }), { status: 429 }) });
+  f.ctx.on('agent/request-error', () => { retryDecisions++; return { kind: 'retry' }; });
+  const { agent } = await boundAgent(f, 'bounded-retry');
+  const message = f.input('Keep this request durable after repeated failure.');
+  agent.followup(message);
+  await agent.whenIdle();
+  assert.equal(f.requests.length, 4); // initial request plus the three agent-level retries
+  assert.equal(retryDecisions, 4); // the fourth decision is rejected by the loop budget
+  assert.equal(eventsOf(f, agent.session).filter(event => event.type === 'user/message' && event.data.id === message.id).length, 1);
+  assert.equal(agent.inbox.nextTurn.length, 0);
+  assert.equal(eventsOf(f, agent.session).at(-1)?.type, 'turn/end');
+});
+
 integration('actual direct DeepSeek stale-file retry crosses the physical gate twice', async (t) => {
   const images = imageDependencies();
   const f = await fixture(t, { ...images, transport: (_request, count) => count === 1

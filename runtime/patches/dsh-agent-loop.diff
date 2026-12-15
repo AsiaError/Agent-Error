@@ -155,6 +155,19 @@
  		if (decision.kind === "reject") return decision;
  		return {
  			...decision,
+@@ -852,4 +852,5 @@
+ 		const { assembly } = decision;
+ 		let firstAttempt = true;
++		let requestRetries = 0;
+ 		while (true) {
+ 			const { config, preparedCall } = await this.prepareRequest(turn, step, decision.selection, signal);
+@@ -940,4 +941,6 @@
+ 					}, () => Promise.resolve(void 0));
+ 					signal.throwIfAborted();
+ 					if (action?.kind !== "retry") throw LlmError.fromFailure(finish.failure);
++					if (requestRetries >= 3) throw LlmError.fromFailure(finish.failure);
++					requestRetries++;
+ 					continue;
 @@ -1220,7 +1240,11 @@
  async function raceAbort(operation, signal, id) {
  	const toAbortError = () => signal.reason instanceof Error ? signal.reason : new Error(`agent "${id}" creation aborted`, { cause: signal.reason });
