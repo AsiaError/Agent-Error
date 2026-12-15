@@ -11,8 +11,8 @@
     "companion/dsh-agent-loop.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
-          "after": "85b1f64193db33e5db47a5ad51d3f46f0ebc5f4667319fd944f73f7fb17618b7",
-          "before": "a69d617ef20419cb5f4c77af0192e2aa8847b5c0b6b112d5927f13c5c64f6354"
+          "after": "86198eff649531ab2fff325278819efaf6bc3e7c90710e35907dfbb807e7f2ca",
+          "before": "d82a38590eb3bf8b884bda36aab5bdf09a34e7ef0c9a99cda1c98c2ddc1daebd"
         }
       }
     },
@@ -1295,8 +1295,8 @@
     "ohos/dsh-agent-loop.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
-          "after": "38a79e3af92b02744bfa351b8d43e98267af32f600b4be5d99d38aef90a7d41e",
-          "before": "ab5efaa35abd734ab8b1a3734333e13c1f86c9b5eef05f69e32f3239a4ba8df9"
+          "after": "3821f079357c8a49bcfe03dfcbf610ebacf3f0a06f3d0b67ea1c9cd1014165ff",
+          "before": "86198eff649531ab2fff325278819efaf6bc3e7c90710e35907dfbb807e7f2ca"
         }
       }
     },
@@ -1395,8 +1395,8 @@
     "ohos/dsh-llm-pi-ai.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "b7d71663915660cbe97edce7bfae31e6a0bcc4f297c607898edd55090edcc191",
-          "before": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768"
+          "after": "4323ccc45279ce174e1bcd74b69fa19949bccdbe3a34c038b25f35042a5f551f",
+          "before": "f465b7ffaf7f297d4a2ba35d9452d96d3ece214544193ed8112f73da3958a0a3"
         }
       }
     },

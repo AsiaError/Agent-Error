@@ -16,10 +16,17 @@ for (const name of ['@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-llm-pi-ai', '@eare
   assert.equal(JSON.parse(await readFile(join(prefix, 'node_modules', name, 'package.json'), 'utf8')).version,
     lock.packages['node_modules/' + name].version, name + ' must match the current runtime lock');
 }
+// Later patches in the same series (the retry policy) rewrite these files, so the
+// installed source is the last recorded `after` for each path, not an intermediate one.
+const finalSource = new Map();
+for (const patch of pins.targetSets.android) {
+  for (const [relative, identity] of Object.entries(pins.patches[patch]?.['0.3.0-rc.1'] ?? {}))
+    finalSource.set(relative, identity.after);
+}
 for (const patch of ['companion/dsh-llm.diff', 'companion/dsh-llm-pi-ai.diff', 'pi-ai.diff']) {
-  for (const [relative, identity] of Object.entries(pins.patches[patch]['0.3.0-rc.1'])) {
+  for (const relative of Object.keys(pins.patches[patch]['0.3.0-rc.1'])) {
     assert.equal(createHash('sha256').update(await readFile(join(prefix, relative))).digest('hex'),
-      identity.after, 'complete active producer source: ' + relative);
+      finalSource.get(relative), 'complete active producer source: ' + relative);
   }
 }
 
