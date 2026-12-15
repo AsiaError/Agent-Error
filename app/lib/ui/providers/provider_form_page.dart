@@ -452,7 +452,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         onChanged: (value) {
                           if (_baseUrlNote != null) setState(() => _baseUrlNote = null);
                           if (!_isEdit) {
-                            final host = Uri.tryParse(value.trim()).host.toLowerCase();
+                            final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
                             _api = host.contains('anthropic') ? ProviderApi.anthropicMessages : ProviderApi.openaiCompletions;
                           }
                           _edited(_F.baseUrl);
