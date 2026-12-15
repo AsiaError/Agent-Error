@@ -141,8 +141,11 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: runtime/.cache
-          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
-          restore-keys: runtime-downloads-v1-
+          # Seed a fresh immutable snapshot once; retain v1 downloads as a fallback.
+          key: runtime-downloads-v2-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: |
+            runtime-downloads-v2-
+            runtime-downloads-v1-
 
       - name: Build the arm64 runtime
         run: bash runtime/build-runtime.sh arm64-v8a
