@@ -461,8 +461,10 @@ PYEOF
   local prefix="$work/dsh-prefix"
   install_dsh "$npm_cpu" "$prefix"
   log "patching DSH (runtime/patches, pinned for $DSH_VERSION)"
+  local patch_record_args=()
+  if [[ "${DSH_PATCH_RECORD:-0}" == "1" ]]; then patch_record_args+=(--record); fi
   "${PY[@]}" patch-dsh --prefix "$prefix" --dsh-version "$DSH_VERSION" --target android --patches "$HERE/patches" \
-    --out "$work/dsh-patches.json" --target-report "$work/dsh-patch-target.json" >&2
+    "${patch_record_args[@]}" --out "$work/dsh-patches.json" --target-report "$work/dsh-patch-target.json" >&2
   local bridge="$work/dsh-go-bridge"
   install_bridge "$npm_cpu" "$work/bridge-prefix" "$bridge"
   local bridge_version
