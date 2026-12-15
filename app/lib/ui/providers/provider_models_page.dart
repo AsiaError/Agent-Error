@@ -157,7 +157,7 @@ class _NewModelDialogState extends State<_NewModelDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           DropdownButtonFormField<String>(
-            value: _providerId,
+            initialValue: _providerId,
             decoration: InputDecoration(labelText: l10n.engineProviderTitle),
             items: [for (final provider in widget.providers) DropdownMenuItem(value: provider.id, child: Text(provider.displayName))],
             onChanged: (id) => setState(() {
