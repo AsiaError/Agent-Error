@@ -1,11 +1,10 @@
-name: Temporary DSH retry patch pin audit
+name: Temporary DSH full patch-chain audit
 
 on:
   push:
     branches: [master]
     paths:
       - .github/workflows/temporary-dsh-patch-pin-audit.yml
-      - runtime/patches/companion/dsh-llm-pi-ai.diff
 
 permissions:
   contents: read
@@ -13,7 +12,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -29,36 +28,18 @@ jobs:
           npm ci --prefix "$prefix" --cpu=arm64 --os=linux --libc=glibc \
             --registry=https://registry.npmmirror.com --ignore-scripts \
             --no-audit --no-fund --update-notifier=false --loglevel=warn
-      - name: Review and record only the missing retry patch pin
+      - name: Apply the complete Android patch chain and record candidate pins
         run: |
           set -euo pipefail
-          patches="$RUNNER_TEMP/retry-patches"
-          mkdir -p "$patches/companion"
-          cp runtime/patches/dsh-llm-pi-ai.diff "$patches/"
-          cp runtime/patches/companion/dsh-llm-pi-ai.diff "$patches/companion/"
-          cp runtime/patches/companion/dsh-llm-retry.diff "$patches/companion/"
-          cp runtime/patches/companion/zz-retry-policy-pi-ai.diff "$patches/companion/"
-          echo "dsh-llm-pi-ai.diff" > "$patches/series"
-          echo "companion/dsh-llm-pi-ai.diff" >> "$patches/series"
-          echo "companion/dsh-llm-retry.diff" >> "$patches/series"
-          echo "companion/zz-retry-policy-pi-ai.diff" >> "$patches/series"
-          echo '{"patches":{}}' > "$patches/pins.json"
-          file="$RUNNER_TEMP/dsh-prefix/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js"
-          echo "--- UPSTREAM PI-AI ANCHORS ---"
-          for pattern in "mapUsage" "toStreamChunks" "toPiContext" "PiAiAdapter" "streamWithSnapshot" "observedPiUsage" "usageEvidence" "retryPolicy"; do
-            grep -n -B 5 -A 8 "$pattern" "$file" || true
-          done
-          echo "--- CURRENT TO-STREAM CHUNK IMPLEMENTATION ---"
-          sed -n '1708,1815p' "$file"
-          echo "--- CURRENT PI-AI STREAM IMPLEMENTATION ---"
-          sed -n '2250,2385p' "$file"
+          patches="$RUNNER_TEMP/full-patches"
+          cp -a runtime/patches "$patches"
           python3 -I runtime/lib/rtbuild.py patch-dsh \
             --prefix "$RUNNER_TEMP/dsh-prefix" \
             --dsh-version 0.3.0-rc.1 --target android \
             --patches "$patches" --record \
             --out "$RUNNER_TEMP/dsh-patches.json" \
             --target-report "$RUNNER_TEMP/dsh-target.json"
-          echo '--- REVIEWED PATCH PIN ---'
+          echo '--- COMPLETE ANDROID PATCH PINS ---'
           cat "$patches/pins.json"
           echo '--- PATCH INPUT RECORD ---'
           cat "$RUNNER_TEMP/dsh-patches.json"
