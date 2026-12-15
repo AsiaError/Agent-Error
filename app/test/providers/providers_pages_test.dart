@@ -35,6 +35,15 @@ Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) a
 }
 
 void main() {
+  testWidgets('Settings exposes Provider directly', (tester) async {
+    await _pump(tester, const SettingsScreen(), providerOverrides(sampleBackend()));
+    await tester.scrollUntilVisible(find.text(appL10n.engineProviderTitle), 200);
+    await settle(tester);
+    await tester.tap(find.text(appL10n.engineProviderTitle));
+    await settle(tester);
+    expect(find.byType(ProvidersPage), findsOneWidget);
+  });
+
   testWidgets('Profile leads to Provider and its top-right Model manager', (tester) async {
     await _pump(tester, const SettingsScreen(), providerOverrides(sampleBackend()));
     await tester.scrollUntilVisible(find.text('个性化'), 200);

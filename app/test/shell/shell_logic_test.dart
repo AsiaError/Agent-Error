@@ -62,7 +62,7 @@ void main() {
       );
     });
 
-    test('an app upgrade with an older rootfs goes straight to setup after channels notice', () {
+    test('an app upgrade with an older rootfs goes straight to setup without an interstitial', () {
       expect(
         initialOnboardingStep(
           status: _status(RuntimePhase.notInstalled, installed: 'r0-old'),

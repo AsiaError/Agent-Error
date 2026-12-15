@@ -3,21 +3,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// First-run flags that outlive a single launch.
 ///
-/// - [welcomeSeen]: the user tapped "开始" once. If the process dies mid-unpack, the
-///   next launch resumes at the setup screen instead of showing the welcome again.
-/// - [officialChannelsSeen]: the user acknowledged the official download channels
-///   and anti-tampering notice once (fresh installs after welcome, and existing
-///   installs on their first launch after upgrading).
-/// - [keySkipped]: the user chose "稍后设置" on the API key step. We don't nag on
-///   every launch after that (they may have configured the key inside DSH's own
-///   Web UI); settings shows the key as missing instead.
+/// - [welcomeSeen]: the user started the app once. If the process dies during
+///   installation, the next launch resumes installation instead of Welcome.
+/// - [officialChannelsSeen]: legacy acknowledgement flag retained for stored
+///   preferences; the notice is no longer part of first-launch routing.
+/// - [keySkipped]: the API-key prompt was skipped (including by the simplified
+///   Welcome flow). Settings remains available to configure a provider later.
 /// - [localDeclined]: the app runs without the on-device runtime: first run
 ///   went to a remote host instead (「远程主机」) or straight to 酒馆
 ///   (「和角色聊天」), or it was uninstalled in settings. A launch without the runtime then goes straight home; any
 ///   install clears it.
-/// - [setupStep]: first run picked 「本机」 and is setting up while the runtime
-///   unpacks; the page to come back to after the app was killed. Cleared once
-///   first run reaches home (or goes to a remote host instead).
+/// - [setupStep]: first-run installation state to return to after the app was
+///   killed. Cleared once first run reaches home (or goes to a remote host).
 class OnboardingPrefs {
   const OnboardingPrefs({
     this.loaded = false,
@@ -52,8 +49,11 @@ class OnboardingPrefs {
   );
 }
 
-/// The first-run pages that run while the runtime unpacks, in order.
+/// The first-run setup states persisted across a process restart.
 enum SetupStep {
+  /// Install the on-device runtime without optional setup questions.
+  autoInstall,
+
   /// 要精简一点吗 (精简模式).
   slim,
 

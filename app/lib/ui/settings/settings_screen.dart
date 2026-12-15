@@ -46,6 +46,7 @@ import '../phone/system_actions_page.dart';
 import '../plugins/plugins_screen.dart';
 import '../plugins/seats/plugin_settings_tiles.dart';
 import '../plugins/seats/seat_probe.dart';
+import '../providers/providers_page.dart';
 import '../remote/host_status.dart';
 import '../remote/remote_screen.dart';
 import '../shell/brand_mark.dart';
@@ -178,6 +179,13 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.personalization),
               value: text(prefs),
               onTap: () => _push(context, const PersonalizationPage()),
+            ),
+            SettingsTile(
+              icon: AppIcons.providers,
+              tint: SettingsHues.ai,
+              title: l10n.engineProviderTitle,
+              subtitle: l10n.engineProvidersCompatibleHint,
+              onTap: () => _push(context, const ProvidersPage()),
             ),
           ],
         ),

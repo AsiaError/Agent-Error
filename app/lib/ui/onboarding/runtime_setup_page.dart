@@ -46,6 +46,7 @@ class RuntimeSetupPage extends ConsumerStatefulWidget {
     this.onLocal,
     this.onTavern,
     this.waiting = false,
+    this.simpleProgress = false,
     this.leading,
   });
 
@@ -69,6 +70,9 @@ class RuntimeSetupPage extends ConsumerStatefulWidget {
   /// Set up while unpacking and done with it: the progress says it will go
   /// on by itself (and, when it can, that a notification will say so).
   final bool waiting;
+
+  /// A minimal horizontal progress line for the welcome-to-home install.
+  final bool simpleProgress;
 
   /// Top-left key (the back key when opened from settings).
   final Widget? leading;
@@ -130,7 +134,7 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
   }
 
   void _primeNotifications(RuntimeProgressEvent? progress) {
-    if (progress == null || _notifyPrimed) return;
+    if (widget.simpleProgress || progress == null || _notifyPrimed) return;
     // Reading the status creates the notification channels, which is what
     // raises Android 13's permission prompt: let it come while this page
     // waits rather than over the connect step.
@@ -161,6 +165,9 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
     if (view == _SetupView.done) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleFinish());
     }
+    if (widget.simpleProgress && view != _SetupView.failed) {
+      return _simpleProgress(context, state, view);
+    }
     // Choosing → installing slides forward like a step of its own.
     return OnboardingSwitcher(
       child: view == _SetupView.choose
@@ -172,6 +179,30 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
               onTavern: widget.onTavern,
             )
           : KeyedSubtree(key: const ValueKey('progress'), child: _progress(context, state, view)),
+    );
+  }
+
+  Widget _simpleProgress(BuildContext context, LocalRuntimeState state, _SetupView view) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final fraction = switch (view) {
+      _SetupView.done => 1.0,
+      _SetupView.installing => state.progress?.fraction,
+      _SetupView.waiting || _SetupView.choose || _SetupView.failed => null,
+    };
+    final title = view == _SetupView.done ? l10n.shellRuntimeReady : '${l10n.commonInstall}…';
+    return OnboardingScaffold(
+      showRuntime: false,
+      children: [
+        const Spacer(flex: 3),
+        Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
+        const SizedBox(height: 20),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(value: fraction, minHeight: 4),
+        ),
+        const Spacer(flex: 3),
+      ],
     );
   }
 

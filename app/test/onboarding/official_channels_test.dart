@@ -1,7 +1,6 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/state/notify_state.dart' show launchNoticeShownProvider;
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/star_prompt.dart' show starLinkOpenerProvider;
@@ -39,56 +38,51 @@ void main() {
 
   tearDown(() => AppLocale.use(AppLocale.zhCN));
 
-  group('initialOnboardingStep with officialChannelsSeen', () {
+  group('initialOnboardingStep with simplified welcome setup', () {
     const fresh = OnboardingPrefs(loaded: true);
     const welcomeOnly = OnboardingPrefs(loaded: true, welcomeSeen: true);
     const seenAll = OnboardingPrefs(loaded: true, welcomeSeen: true, officialChannelsSeen: true);
 
-    test('fresh install starts at welcome, interrupted notice resumes at officialChannels', () {
+    test('fresh install starts at Welcome; existing installs do not see the notice interstitial', () {
       expect(initialOnboardingStep(status: missingStatus, hasApiKey: false, prefs: fresh), OnboardingStep.welcome);
-      expect(
-        initialOnboardingStep(status: missingStatus, hasApiKey: false, prefs: welcomeOnly),
-        OnboardingStep.officialChannels,
-      );
+      expect(initialOnboardingStep(status: missingStatus, hasApiKey: false, prefs: welcomeOnly), OnboardingStep.runtime);
       expect(initialOnboardingStep(status: missingStatus, hasApiKey: false, prefs: seenAll), OnboardingStep.runtime);
     });
 
-    test('upgrading existing users see officialChannels once across local, remote, rootfs upgrade and setup resume', () {
-      expect(
-        initialOnboardingStep(status: stoppedStatus, hasApiKey: true, prefs: welcomeOnly),
-        OnboardingStep.officialChannels,
-      );
+    test('existing user states go straight to setup, home, or the saved step', () {
+      expect(initialOnboardingStep(status: stoppedStatus, hasApiKey: true, prefs: welcomeOnly), isNull);
       expect(
         initialOnboardingStep(
           status: missingStatus,
           hasApiKey: false,
           prefs: welcomeOnly.copyWith(localDeclined: true),
         ),
-        OnboardingStep.officialChannels,
+        isNull,
       );
       const olderRootfs = RuntimeStatus(
         phase: RuntimePhase.notInstalled,
         bundledVersion: bundled,
         installedVersion: 'r4-old',
       );
-      expect(
-        initialOnboardingStep(status: olderRootfs, hasApiKey: true, prefs: welcomeOnly),
-        OnboardingStep.officialChannels,
-      );
+      expect(initialOnboardingStep(status: olderRootfs, hasApiKey: true, prefs: welcomeOnly), OnboardingStep.runtime);
       expect(
         initialOnboardingStep(
           status: missingStatus,
           hasApiKey: false,
           prefs: welcomeOnly.copyWith(setupStep: SetupStep.appearance),
         ),
-        OnboardingStep.officialChannels,
+        OnboardingStep.appearance,
       );
     });
 
-    test('an unpack already underway stays on runtime instead of hiding progress', () {
+    test('minimal install resumes its simple progress screen after interruption', () {
       expect(
-        initialOnboardingStep(status: installingStatus, hasApiKey: false, prefs: welcomeOnly),
-        OnboardingStep.runtime,
+        initialOnboardingStep(
+          status: installingStatus,
+          hasApiKey: false,
+          prefs: welcomeOnly.copyWith(keySkipped: true, setupStep: SetupStep.autoInstall),
+        ),
+        OnboardingStep.autoInstall,
       );
     });
   });
@@ -112,61 +106,57 @@ void main() {
     expect(reloaded.read(onboardingPrefsProvider).officialChannelsSeen, isTrue);
   });
 
-  group('RootGate official channels transitions', () {
-    testWidgets('fresh install: welcome -> officialChannels -> runtime setup', (tester) async {
+  group('RootGate simplified first-launch transitions', () {
+    testWidgets('fresh install: Welcome → automatic install progress → home', (tester) async {
       final rig = await pumpGate(tester, prefs: const OnboardingPrefs(loaded: true));
       expect(find.byType(WelcomePage), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, '开始'));
+      await tester.tap(find.byKey(const ValueKey('welcome-start')));
       await frames(tester);
-      expect(find.byType(OfficialChannelsPage), findsOneWidget);
+      expect(find.byType(OfficialChannelsPage), findsNothing);
       expect(find.byType(OnboardingStepBar), findsNothing);
       expect(rig.prefs.welcomeSeen, isTrue);
-      expect(rig.prefs.officialChannelsSeen, isFalse);
-
-      await tester.tap(find.byKey(const ValueKey('official-channels-continue')));
-      await frames(tester);
       expect(find.byType(RuntimeSetupPage), findsOneWidget);
-      expect(rig.prefs.officialChannelsSeen, isTrue);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('安装…'), findsOneWidget);
+      expect(rig.prefs.keySkipped, isTrue);
+      expect(rig.prefs.setupStep, SetupStep.autoInstall);
+      expect(find.byType(SlimStepPage), findsNothing);
+      expect(find.byType(AppearanceStepPage), findsNothing);
+      expect(rig.account.signIns, isEmpty);
+
+      rig.runtime.finish();
+      await frames(tester, 16);
+      expect(find.text('home'), findsOneWidget);
+      expect(rig.prefs.setupStep, isNull);
+      expect(rig.runtime.calls, contains('start'));
     });
 
-    testWidgets('upgrading local user sees notice once, then lands home and auto-starts engine', (tester) async {
+    testWidgets('upgrading local user bypasses Official Channels and lands home', (tester) async {
       final rig = await pumpGate(
         tester,
         runtime: const LocalRuntimeState(loaded: true, status: stoppedStatus),
         prefs: const OnboardingPrefs(loaded: true, welcomeSeen: true),
         settings: const AppSettings(loaded: true, apiKey: 'sk-test', autoStartLocal: true),
       );
-      expect(find.byType(OfficialChannelsPage), findsOneWidget);
-      expect(find.text('home'), findsNothing);
-      expect(find.byType(OnboardingStepBar), findsNothing);
-      expect(rig.runtime.calls, isEmpty);
-
-      await tester.tap(find.byKey(const ValueKey('official-channels-continue')));
-      await frames(tester);
+      expect(find.byType(OfficialChannelsPage), findsNothing);
       expect(find.text('home'), findsOneWidget);
-      expect(rig.prefs.officialChannelsSeen, isTrue);
-      expect(rig.container.read(launchNoticeShownProvider), isTrue);
+      expect(find.byType(OnboardingStepBar), findsNothing);
       expect(rig.runtime.calls, ['start']);
     });
 
-    testWidgets('upgrading remote/tavern user sees notice once, then lands home without installing', (tester) async {
+    testWidgets('remote/tavern user lands home without an interstitial or local install', (tester) async {
       final rig = await pumpGate(
         tester,
         runtime: const LocalRuntimeState(loaded: true, status: missingStatus),
         prefs: const OnboardingPrefs(loaded: true, welcomeSeen: true, localDeclined: true),
       );
-      expect(find.byType(OfficialChannelsPage), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('official-channels-continue')));
-      await frames(tester);
+      expect(find.byType(OfficialChannelsPage), findsNothing);
       expect(find.text('home'), findsOneWidget);
-      expect(rig.prefs.officialChannelsSeen, isTrue);
-      expect(rig.container.read(launchNoticeShownProvider), isTrue);
       expect(rig.runtime.calls, isEmpty);
     });
 
-    testWidgets('upgrading user with older rootfs proceeds to runtime upgrade after notice', (tester) async {
+    testWidgets('older rootfs proceeds directly to runtime upgrade', (tester) async {
       const olderRootfs = RuntimeStatus(
         phase: RuntimePhase.notInstalled,
         bundledVersion: bundled,
@@ -178,30 +168,21 @@ void main() {
         prefs: const OnboardingPrefs(loaded: true, welcomeSeen: true),
         settings: const AppSettings(loaded: true, apiKey: 'sk-test'),
       );
-      expect(find.byType(OfficialChannelsPage), findsOneWidget);
-      expect(rig.runtime.calls, isEmpty);
-
-      await tester.tap(find.byKey(const ValueKey('official-channels-continue')));
-      await frames(tester);
+      expect(find.byType(OfficialChannelsPage), findsNothing);
       expect(find.byType(RuntimeSetupPage), findsOneWidget);
       expect(find.text('DSH 在哪里运行？'), findsNothing);
       expect(rig.runtime.calls, ['install']);
     });
 
-    testWidgets('upgrading mid-parallel-setup keeps setupStep and resumes it after notice', (tester) async {
+    testWidgets('existing in-progress setup resumes its saved step without an interstitial', (tester) async {
       final rig = await pumpGate(
         tester,
         runtime: const LocalRuntimeState(loaded: true, status: missingStatus),
         prefs: const OnboardingPrefs(loaded: true, welcomeSeen: true, setupStep: SetupStep.appearance),
       );
-      expect(find.byType(OfficialChannelsPage), findsOneWidget);
-      expect(rig.prefs.setupStep, SetupStep.appearance);
-
-      await tester.tap(find.byKey(const ValueKey('official-channels-continue')));
-      await frames(tester);
+      expect(find.byType(OfficialChannelsPage), findsNothing);
       expect(find.byType(AppearanceStepPage), findsOneWidget);
       expect(rig.prefs.setupStep, SetupStep.appearance);
-      expect(rig.prefs.officialChannelsSeen, isTrue);
     });
   });
 

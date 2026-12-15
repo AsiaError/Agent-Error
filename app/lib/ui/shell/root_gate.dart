@@ -37,10 +37,7 @@ import 'usage_upgrade_notice.dart';
 /// Where a launch should start, given what is installed and configured.
 ///
 /// - Truly fresh install (nothing installed, not declined, no resumed setup,
-///   and welcome unseen) → welcome, followed by the official-channels notice.
-/// - Official-channels notice unseen (fresh install after welcome, or an
-///   existing install launching after upgrading to this release), unless an
-///   unpack is already underway → official channels notice.
+///   and welcome unseen) → one welcome, then automatic local installation.
 /// - First run on this phone, set up while the runtime unpacked
 ///   ([OnboardingPrefs.setupStep]) and not over yet → back to that page; the
 ///   connection page only while nothing is connected, the waiting page only
@@ -68,15 +65,13 @@ OnboardingStep? initialOnboardingStep({
   final freshWelcome =
       needsRuntime && !prefs.localDeclined && prefs.setupStep == null && runtimeStepAsks(status) && !prefs.welcomeSeen;
   if (freshWelcome) return OnboardingStep.welcome;
-  if (!prefs.officialChannelsSeen && status.phase != RuntimePhase.installing) {
-    return OnboardingStep.officialChannels;
-  }
   // Only a first install (nothing older to upgrade) that was not given up for
   // a remote host.
   if (prefs.setupStep case final resume?
       when !prefs.localDeclined && (installedCurrent || status.installedVersion == null)) {
     final connected = hasApiKey || hasCustomProvider || prefs.keySkipped;
     return switch (resume) {
+      SetupStep.autoInstall => OnboardingStep.autoInstall,
       SetupStep.slim => OnboardingStep.slim,
       SetupStep.appearance => OnboardingStep.appearance,
       SetupStep.access => OnboardingStep.access,
@@ -140,6 +135,7 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   /// The engine was asked to start for it, once.
   bool _besideEngine = false;
+  bool _welcomeInstallStarted = false;
 
   ProviderContainer get _container => ProviderScope.containerOf(context, listen: false);
 
@@ -150,26 +146,6 @@ class _RootGateState extends ConsumerState<RootGate> {
       _setupUsage = null;
     }
     setState(() => _step = step);
-  }
-
-  void _afterOfficialChannels() {
-    unawaited(_prefs.markOfficialChannelsSeen());
-    final settings = ref.read(settingsProvider);
-    final status = ref.read(localRuntimeProvider).status;
-    final prefs = ref.read(onboardingPrefsProvider).copyWith(officialChannelsSeen: true);
-    _chooseRuntime = runtimeStepAsks(status);
-    final next = initialOnboardingStep(
-      status: status,
-      hasApiKey: settings.hasApiKey,
-      hasCustomProvider: settings.customProviderIds.isNotEmpty,
-      prefs: prefs,
-    );
-    if (_chooseRuntime && next != null) ref.read(localFootprintProvider);
-    if (next == null) {
-      ref.read(launchNoticeShownProvider.notifier).set(true);
-    }
-    _goTo(next);
-    if (prefs.setupStep != null) _resumeBeside(prefs.setupStep, status);
   }
 
   void _afterRuntime() {
@@ -192,14 +168,33 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   OnboardingPrefsController get _prefs => ref.read(onboardingPrefsProvider.notifier);
 
+  /// Welcome's single action: install the local runtime and skip optional
+  /// appearance, permissions, usage-notice and API-key prompts.
+  Future<void> _beginWelcomeInstall() async {
+    if (_welcomeInstallStarted) return;
+    _welcomeInstallStarted = true;
+    _beside = true;
+    _chooseRuntime = false;
+    // Persist the skip before the resumable step so an interrupted install
+    // cannot unexpectedly reopen the API-key questionnaire.
+    await _prefs.setKeySkipped(true);
+    await _prefs.setSetupStep(SetupStep.autoInstall);
+    await _prefs.markWelcomeSeen();
+    if (!mounted) return;
+    _goTo(OnboardingStep.autoInstall);
+    _startUnpack(requestNotifications: false);
+  }
+
   /// The unpack, through the one entry (a second request is the first one).
-  void _startUnpack() {
+  void _startUnpack({bool requestNotifications = true}) {
     // Time left is estimated from the first progress report on.
     ref.read(installEtaProvider);
     unawaited(ref.read(runtimeInstallProvider.notifier).install());
-    // Android 13 asks about notifications once the channels exist: now, as the
-    // unpack (and its notification) starts, not over a later step.
-    unawaited(ref.read(notifyChannelProvider).status().then<void>((_) {}, onError: (_) {}));
+    if (requestNotifications) {
+      // Android 13 asks about notifications once the channels exist: now, as
+      // unpack (and its notification) starts, not over a later step.
+      unawaited(ref.read(notifyChannelProvider).status().then<void>((_) {}, onError: (_) {}));
+    }
   }
 
   /// The engine for the sign-in (and a custom provider's save), as soon as
@@ -337,6 +332,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   void _resumeBeside(SetupStep? saved, RuntimeStatus status) {
     if (saved == null) return;
     _beside = switch (_step) {
+      OnboardingStep.autoInstall ||
       OnboardingStep.slim ||
       OnboardingStep.appearance ||
       OnboardingStep.access ||
@@ -350,7 +346,7 @@ class _RootGateState extends ConsumerState<RootGate> {
       if (!_beside) return unawaited(_prefs.setSetupStep(null));
       switch (setupRuntimeOf(status)) {
         case SetupRuntime.absent:
-          _startUnpack();
+          _startUnpack(requestNotifications: _step != OnboardingStep.autoInstall);
         case SetupRuntime.ready when _step != OnboardingStep.finishing:
           _startEngineBeside();
         case _:
@@ -434,9 +430,7 @@ class _RootGateState extends ConsumerState<RootGate> {
         _chooseRuntime = runtimeStepAsks(runtime.status);
         // The choice shows what installing costs: read it before it opens.
         if (_chooseRuntime && _step != null) ref.read(localFootprintProvider);
-        if (_step != OnboardingStep.officialChannels) {
-          _resumeBeside(prefs.setupStep, runtime.status);
-        }
+        _resumeBeside(prefs.setupStep, runtime.status);
       }
       if (_step case final step?) {
         child = OnboardingFlow(
@@ -450,13 +444,7 @@ class _RootGateState extends ConsumerState<RootGate> {
           onAccessDone: _afterAccess,
           onFinished: _afterFinishing,
           onRemote: _useRemote,
-          onWelcomeDone: () {
-            unawaited(ref.read(onboardingPrefsProvider.notifier).markWelcomeSeen());
-            _chooseRuntime = runtimeStepAsks(ref.read(localRuntimeProvider).status);
-            final seen = ref.read(onboardingPrefsProvider).officialChannelsSeen;
-            _goTo(seen ? OnboardingStep.runtime : OnboardingStep.officialChannels);
-          },
-          onOfficialChannelsDone: _afterOfficialChannels,
+          onWelcomeDone: () => unawaited(_beginWelcomeInstall()),
           onRuntimeDone: _afterRuntime,
           onKeyDone: _afterKey,
         );

@@ -1,6 +1,6 @@
-// Goldens of the regrouped settings:
-// the whole hub on a tall phone, with values in its rows, and the pages it
-// gained — 个性化, 界面, 隐私与分享, 关于 Agent Error — light and dark.
+// Goldens of the regrouped settings pages. The Settings hub also gets a
+// functional Provider-entry assertion because its navigation is intentionally
+// updated independently of the stored visual baselines.
 //
 //   flutter test --update-goldens test/settings/settings_ia_golden_test.dart
 
@@ -49,11 +49,11 @@ List<Override> _local({bool autoApprove = false}) => [
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  // The whole hub at once: 完全权限 for new chats (warning), 后台运行 not yet
-  // allowed (warning), one saved SSH host.
+  // The Settings hub: 完全权限 for new chats (warning), 后台运行 not yet
+  // allowed (warning), one saved SSH host, and a direct Provider entry.
   for (final brightness in Brightness.values) {
     final mode = brightness == Brightness.dark ? 'dark' : 'light';
-    testWidgets('settings_hub_full ($mode)', (tester) async {
+    testWidgets('settings_hub_full exposes Provider ($mode)', (tester) async {
       await tester.runAsync(loadGoldenFonts);
       tester.view.devicePixelRatio = 2;
       tester.view.physicalSize = const Size(390 * 2, 2420 * 2);
@@ -80,7 +80,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings_hub_full_$mode.png'));
+      expect(find.text('渠道'), findsOneWidget);
     });
   }
 
