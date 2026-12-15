@@ -8,7 +8,8 @@
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./package.json": "./package.json",
-    "./companion/full-context": "./lib/companion/full-context.js"
+    "./companion/full-context": "./lib/companion/full-context.js",
+    "./pentest/context": "./lib/pentest/context.js"
   },
   "files": [
     "lib/index.js",
@@ -21,6 +22,7 @@
     "lib/config-source.js",
     "lib/client.js",
     "lib/companion/*.js",
+    "lib/pentest/*.js",
     "lib/native/*.js",
     "lib/exec-hosts/*.js",
     "cordis.patch.yml",
