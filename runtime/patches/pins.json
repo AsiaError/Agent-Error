@@ -251,7 +251,7 @@
     "dsh-agent-loop.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
-          "after": "b4445543c4a4a29b5d0612e140c571bbe6035713db8f77ea773ccf5569ff7895",
+          "after": "d667e7b474fc9285cbecbb5e074174a75e5a2ed582ca99d525ccd4b7719e04f0",
           "before": "07e844c0740a06bda2e6d5decab2fa65326d8b4e4bfd14ebe5f4dfa7300018e6"
         },
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/types/inbox.d.ts": {

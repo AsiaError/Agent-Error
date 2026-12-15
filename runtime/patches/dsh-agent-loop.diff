@@ -168,6 +168,28 @@
 +					if (requestRetries >= 3) throw LlmError.fromFailure(finish.failure);
 +					requestRetries++;
  					continue;
+@@ -983,1 +983,19 @@
+-					for (const context of result.additionalContexts) this.inbox.splice("next-step", this.inbox.nextStep.length, 0, [context]);
++					const failures = result.results?.flatMap((item, index) => {
++						if (item?.result?.isError !== true) return [];
++						const call = toolCalls[index];
++						const normalize = (value) => {
++							if (typeof value !== "string") return JSON.stringify(value);
++							try { return JSON.stringify(JSON.parse(value)); } catch { return value; }
++						};
++						const signature = `${call?.name ?? "unknown"}\n${normalize(call?.arguments ?? "")}\n${normalize(item.result)}`;
++						return [{ signature, terminal: /permission|policy|forbidden|not allowed|denied/i.test(signature) }];
++					});
++					if (failures?.length) {
++						this.dshGoToolFailures ??= new Map();
++						for (const failure of failures) {
++							const count = (this.dshGoToolFailures.get(failure.signature) ?? 0) + 1;
++							this.dshGoToolFailures.set(failure.signature, count);
++							if (failure.terminal || count >= 3) throw new Error(`tool failure blocked after ${count} identical attempt(s): ${failure.signature}`);
++						}
++					} else this.dshGoToolFailures?.clear();
++					for (const context of result.additionalContexts) this.inbox.splice("next-step", this.inbox.nextStep.length, 0, [context]);
+
 @@ -1220,7 +1240,11 @@
  async function raceAbort(operation, signal, id) {
  	const toAbortError = () => signal.reason instanceof Error ? signal.reason : new Error(`agent "${id}" creation aborted`, { cause: signal.reason });
@@ -230,6 +252,7 @@
  					assertLive();
  					const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id);
  					assertLive();
+
 --- a/node_modules/@deepseek-ai/dsh-agent-loop/lib/types/inbox.d.ts
 +++ b/node_modules/@deepseek-ai/dsh-agent-loop/lib/types/inbox.d.ts
 @@ -69,20 +69,20 @@
