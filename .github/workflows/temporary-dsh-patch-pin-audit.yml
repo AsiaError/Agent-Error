@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - .github/workflows/temporary-dsh-patch-pin-audit.yml
+      - runtime/patches/companion/dsh-llm-pi-ai.diff
 
 permissions:
   contents: read
