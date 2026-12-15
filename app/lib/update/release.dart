@@ -26,7 +26,7 @@ enum ApkFlavor {
 /// No build number: GitHub rewrites `+` in asset names.
 String apkAssetName(AppVersion version, ApkFlavor flavor) => 'agent-error-${version.name}-${flavor.name}.apk';
 
-final _apkAssetPattern = RegExp(r'^(?:agent-error|dsh-go)-(.+)-(arm64|x64)\.apk;
+final _apkAssetPattern = RegExp(r'^(?:agent-error|dsh-go)-(.+)-(arm64|x64)\.apk$');
 
 /// What a manifest may name a file: it becomes a path in the download
 /// directory, so nothing that climbs out of it.
