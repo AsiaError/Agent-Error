@@ -10,11 +10,9 @@
 # marks the release as a pre-release (0.0.2-beta.1 style versions are marked
 # automatically).
 #
-# Signing: with the ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD secrets the APK is signed with the
-# project key. Without them the release build falls back to the debug key: it
-# installs, but an install signed by one key cannot be updated by the other, so
-# a real release should have the secrets set.
+# Signing: every published APK must use the one stable release keystore.
+# Missing signing secrets are a hard failure; a debug-signed APK must never be
+# published because Android will reject it as an update to the production app.
 name: Release
 
 on:
@@ -176,7 +174,7 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Sign with the project key when the secrets are set
+      - name: Configure the mandatory release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -184,10 +182,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${KEYSTORE_BASE64:-}" ]; then
-            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is debug-signed."
-            exit 0
-          fi
+          : "${KEYSTORE_BASE64:?missing ANDROID_KEYSTORE_BASE64; refusing to publish a debug-signed release}"
           : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
           : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
           : "${KEY_PASSWORD:?missing ANDROID_KEY_PASSWORD}"
@@ -231,43 +226,33 @@ jobs:
           tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" --build-number "$code" \
             -- --dart-define=DSH_UPDATE_MIRROR=
 
-      - name: Name the assets
+      - name: Verify the release signer and generate assets
         id: assets
         env:
           VERSION_NAME: ${{ needs.version.outputs.version }}
           BUILD_NUMBER: ${{ steps.apk.outputs.build_number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DSH_RELEASE_REPO: ${{ github.repository }}
+          DSH_RELEASE_PREFIX: agent-error
         run: |
           set -euo pipefail
-          out=app/build/app/outputs/flutter-apk
-          apk="agent-error-$VERSION_NAME-arm64.apk"
-          mv "$out/app-arm64-release.apk" "$out/$apk"
-          (cd "$out" && sha256sum "$apk" > SHA256SUMS)
-          python3 - "$out/$apk" "$out/update.json" <<'PY'
-          import hashlib, json, os, pathlib, sys
-          apk, dest = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-          version, code = os.environ['VERSION_NAME'], os.environ['BUILD_NUMBER']
-          repo, tag = os.environ['GITHUB_REPOSITORY'], f'v{version}'
-          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-          dest.write_text(json.dumps({
-              'schema': 1,
-              'version': f'{version}+{code}',
-              'tag': tag,
-              'title': f'Agent Error {version}',
-              'notes': '',
-              'page': f'https://github.com/{repo}/releases/tag/{tag}',
-              'assets': {'arm64': {
-                  'name': apk.name,
-                  'url': f'https://github.com/{repo}/releases/download/{tag}/{apk.name}',
-                  'size': apk.stat().st_size,
-                  'sha256': digest,
-              }},
-          }, indent=2) + '\n')
-          PY
+          apk=app/build/app/outputs/flutter-apk/app-arm64-release.apk
+          apksigner=$(find "$ANDROID_HOME/build-tools" -path '*/apksigner' -type f | sort -V | tail -1)
+          test -x "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/apksigner.txt"
+          ! grep -q 'CN=Android Debug' "$RUNNER_TEMP/apksigner.txt"
+          out="$RUNNER_TEMP/release-assets"
+          rm -rf "$out"
+          mkdir -p "$out"
+          python3 tooling/release_assets.py --version "$VERSION_NAME+$BUILD_NUMBER" --out "$out" --delta-from 3 arm64="$apk"
+          test -s "$out/update.json"
+          test -s "$out/SHA256SUMS"
+          grep -q 'agent-error-' "$out/SHA256SUMS"
           {
-            echo "apk=$apk"
             echo "out=$out"
+            echo "apk=agent-error-$VERSION_NAME-arm64.apk"
           } >> "$GITHUB_OUTPUT"
-          cat "$out/SHA256SUMS"
+          cat "$out/update.json"
 
       - name: Remove the signing key
         if: always()
@@ -296,8 +281,10 @@ jobs:
           flags=()
           case "$VERSION_NAME" in *-*) flags+=(--prerelease) ;; esac
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
+          mapfile -t assets < <(find "$OUT" -maxdepth 1 -type f ! -name 'update.json' ! -name 'SHA256SUMS' -printf '%p\n' | sort)
+          test "${#assets[@]}" -ge 1
           gh release create "v$VERSION_NAME" \
-            "$OUT/$APK" "$OUT/SHA256SUMS" "$OUT/update.json" \
+            "${assets[@]}" "$OUT/SHA256SUMS" "$OUT/update.json" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Agent Error $VERSION_NAME" \

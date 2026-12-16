@@ -42,9 +42,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FLAVORS = ("arm64", "x64")
 FLAVOR_ABI = {"arm64": "arm64-v8a", "x64": "x86_64"}
 CHANNEL_PACKAGES = {"release": "io.github.ccch1mneyyy.dsh_app", "run": "io.github.ccch1mneyyy.dsh_app.run"}
-CHANNEL_PREFIX = {"release": "dsh-go", "run": "dsh-run"}
+# The defaults preserve the original project tooling; a fork/rebrand must set
+# these in CI so generated names and historical-release downloads agree.
+CHANNEL_PREFIX = {"release": os.environ.get("DSH_RELEASE_PREFIX", "dsh-go"), "run": "dsh-run"}
 CHANNEL_TITLE = {"release": "Agent Error", "run": "DSH Run"}
-REPO = "ccch1mneyyy/dsh-go"
+REPO = os.environ.get("DSH_RELEASE_REPO", "ccch1mneyyy/dsh-go")
 VERSION_RE = re.compile(r"^(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+(\d+))?$")
 BADGING_RE = re.compile(r"^package: .*?\bversionCode='(\d*)' versionName='([^']*)'", re.MULTILINE)
 PACKAGE_RE = re.compile(r"^package: .*?\bname='([^']*)'", re.MULTILINE)
@@ -179,7 +181,7 @@ def listed(sums: pathlib.Path, name: str) -> str | None:
 def published_apk(tag: str, cache: pathlib.Path) -> pathlib.Path:
     """[tag]'s arm64 APK from its GitHub release, kept in [cache], as the
     release's SHA256SUMS says it is."""
-    name = f"dsh-go-{tag.removeprefix('v')}-arm64.apk"
+    name = f"{CHANNEL_PREFIX['release']}-{tag.removeprefix('v')}-arm64.apk"
     apk, sums = cache / tag / name, cache / tag / "SHA256SUMS"
     if not (apk.is_file() and listed(sums, name) == sha256(apk)):
         gh("release", "download", tag, "--pattern", name, "--pattern", "SHA256SUMS", "--dir", str(cache / tag), "--clobber")

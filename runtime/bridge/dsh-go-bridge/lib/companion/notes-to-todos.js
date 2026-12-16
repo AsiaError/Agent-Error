@@ -17,6 +17,16 @@ const duration = start => Math.max(0, Math.ceil(performance.now() - start));
 const claimOf = (record, value) => ({taskId: record.taskId, taskRev: value.taskRev,
   stepKey: value.stepKey, attemptId: value.attemptId, reserveMs: value.reserveMs,
   deadlineAtMs: record.revisions.find(revision => revision.taskRev === value.taskRev)?.agreement?.deadlineAtMs ?? null});
+const SAFE_RECOVERY_LIMIT = 3;
+const SAFE_RECOVERY_DELAYS_MS = [1000, 2000, 4000];
+const SAFE_RECOVERY_CODES = new Set([
+  'EAGAIN', 'EBUSY', 'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE',
+  'FS_BUSY', 'FS_UNAVAILABLE', 'FS_IO', 'EXEC_HOST_APP_OFFLINE',
+  'EXEC_HOST_SSH_CONNECT_FAILED', 'EXEC_HOST_SSH_CHANNEL_CLOSED',
+]);
+const recoveryCode = error => error?.code ?? error?.cause?.code;
+export const safeBackgroundRecovery = error => SAFE_RECOVERY_CODES.has(recoveryCode(error));
+export const safeBackgroundRecoveryDelay = attempt => SAFE_RECOVERY_DELAYS_MS[attempt] ?? null;
 const inputFailure = error => error?.code === 'FS_STALE_VERSION' ? 'input_changed'
   : error?.code === 'FS_TOO_LARGE' ? 'input_too_large' : error?.code === 'FS_NOT_TEXT' ? 'input_not_text' : 'input_unavailable';
 
@@ -34,6 +44,7 @@ function deadlineTimer(controller, atMs) {
 
 export function createNotesToTodosRunner({ctx, store, execution}) {
   const queue = new Set(), foregrounds = new Map();
+  const recoveryAttempts = new Map(), recoveryTimers = new Map();
   let closed = false, drain = null, active = null;
   const fs = ctx.get('fs');
   const required = ['dshGoListNotes', 'dshGoReadNote', 'dshGoNotesPublicationSupport',
@@ -77,6 +88,7 @@ export function createNotesToTodosRunner({ctx, store, execution}) {
       });
       if (step(store.stored(id), key, rev).finishedAtMs === null)
         await store.finishStep(claim, {state: 'done', reason: null, result: result ?? null, elapsedMs: duration(start)});
+      recoveryAttempts.delete(`${id}:${rev}:${key}`);
       return result;
     } catch (caught) {
       const error = signal.aborted && signal.reason instanceof NotesTaskError ? signal.reason : caught;
@@ -111,8 +123,25 @@ export function createNotesToTodosRunner({ctx, store, execution}) {
         await store.finishStep(claim, {state, reason: state === 'done' ? null
           : error.notesReason ?? (key === 'model' ? 'model_unconfirmed' : 'step_unavailable'),
           result: completion, elapsedMs: duration(start)});
-        if (state === 'waiting' && latest.taskRev === rev && !latest.cancelRequested && !closed)
+        if (state === 'waiting' && latest.taskRev === rev && !latest.cancelRequested && !closed) {
           await store.wait(id, rev, error.notesReason ?? 'step_unavailable');
+          // Only read/select work is replayable. A model request, staging operation,
+          // or publication is never retried here: its physical boundary may be
+          // uncertain even when the transport reports a transient error.
+          const retryableRead = ['selectInputs', 'readInputs'].includes(key) && safeBackgroundRecovery(error);
+          const recoveryKey = `${id}:${rev}:${key}`;
+          const attempt = recoveryAttempts.get(recoveryKey) ?? 0;
+          const delay = retryableRead && attempt < SAFE_RECOVERY_LIMIT ? safeBackgroundRecoveryDelay(attempt) : null;
+          if (delay !== null) {
+            recoveryAttempts.set(recoveryKey, attempt + 1);
+            const timer = setTimeout(() => {
+              recoveryTimers.delete(recoveryKey);
+              if (!closed && !store.stopping) store.wake(id);
+            }, delay);
+            timer.unref?.();
+            recoveryTimers.set(recoveryKey, timer);
+          }
+        }
       }
       throw error;
     } finally { clearTimeout(timeout); }
@@ -350,11 +379,13 @@ export function createNotesToTodosRunner({ctx, store, execution}) {
     });
   }
   return {wake, foreground, foregroundActive, async stop() {
-    closed = true; queue.clear(); active?.controller.abort(new NotesTaskError('task_owner_stopping'));
+    closed = true; queue.clear();
+    for (const timer of recoveryTimers.values()) clearTimeout(timer);
+    recoveryTimers.clear(); recoveryAttempts.clear();
+    active?.controller.abort(new NotesTaskError('task_owner_stopping'));
     for (const [id, held] of foregrounds) {
       if (active?.foreground !== held) held.finish();
     }
     await drain;
   }};
 }
-
