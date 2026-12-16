@@ -37,7 +37,10 @@ on:
         description: Build an unsigned CI artifact without publishing a GitHub Release
         required: false
         default: false
-        type: boolean
+        type: choice
+        options:
+          - false
+          - true
 
 permissions:
   contents: write
