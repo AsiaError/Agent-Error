@@ -177,7 +177,7 @@ integration('actual ReactLoop bounds a retry listener that never recovers', asyn
   assert.equal(eventsOf(f, agent.session).at(-1)?.type, 'turn/end');
 });
 
-integration('actual direct DeepSeek stale-file retry crosses the physical gate twice', async (t) => {
+integration('actual direct DeepSeek stale-file failure does not replay the physical request', async (t) => {
   const images = imageDependencies();
   const f = await fixture(t, { ...images, transport: (_request, count) => count === 1
     ? new Response(JSON.stringify({ error: { type: 'invalid_request_error', message: 'file_id file-1 expired' } }), { status: 400 })
@@ -186,28 +186,24 @@ integration('actual direct DeepSeek stale-file retry crosses the physical gate t
   const { agent } = await boundAgent(f, 'file-retry');
   agent.followup(imageMessage(f));
   await agent.whenIdle();
-  assert.equal(f.requests.length, 2);
-  assert.equal(images.uploads.length, 2);
-  assert.equal(images.invalidations.length, 1);
-  assert.equal(observed.admissions.length, 3); // one logical, two actual POSTs
+  assert.equal(f.requests.length, 1);
+  assert.equal(images.uploads.length, 1);
+  assert.equal(images.invalidations.length, 0);
+  assert.equal(observed.admissions.length, 2); // one logical, one actual POST
   assert.equal(observed.preparations.length, 1);
-  assert.equal(new Set(observed.admissions.map(({ permit }) => permit.attemptId)).size, 3);
+  assert.equal(new Set(observed.admissions.map(({ permit }) => permit.attemptId)).size, 2);
   assert(observed.admissions.every(({ input }) => input.stamp === observed.preparations[0].value.stamp));
 });
 
-integration('retirement during actual stale-file retry prevents another model POST', async (t) => {
-  const reached = deferred(), release = deferred();
-  const images = imageDependencies({ invalidated: async () => { reached.resolve(); await release.promise; } });
+integration('retirement after a stale-file failure prevents another model POST', async (t) => {
+  const images = imageDependencies();
   const f = await fixture(t, { ...images, transport: () => new Response(JSON.stringify({
     error: { type: 'invalid_request_error', message: 'file_id file-1 expired' },
   }), { status: 400 }) });
-  t.after(() => release.resolve());
   const { agent } = await boundAgent(f, 'retire-file-retry');
   agent.followup(imageMessage(f));
-  await reached.promise;
-  f.coordinator.retireAgent(agent, 'test-retirement');
-  release.resolve();
   await agent.whenIdle();
+  f.coordinator.retireAgent(agent, 'test-retirement');
   assert.equal(f.requests.length, 1);
   assert.throws(() => agent.wakeDriver(), /recall|continue/i);
 });

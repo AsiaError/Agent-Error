@@ -212,7 +212,7 @@
 -						...this.dependencies.resolveHeaders?.(requestIdentity),
 +						...auxiliary === void 0 ? this.dependencies.resolveHeaders?.(requestIdentity) : {},
  						...auth.headers,
-@@ -2391,22 +2514,42 @@
+@@ -2391,22 +2514,41 @@
  					}
 -				});
 -				if (!response.ok) {
@@ -231,7 +231,7 @@
 -					}, { cause: new Error(text) });
 +				};
 +				// Headers and extensions may invoke plugins. Finish them before the final
-+				// admission, including on every stale-file retry, then send without await.
++				// admission, then send exactly one physical request for this model step.
 +				await dshGoRecall.beforeFetch(options);
 +				live.throwIfAborted();
 +				dshGoRecall.guardFetch(options);
@@ -248,7 +248,6 @@
 +							raw = JSON.parse(text);
 +						} catch (_nonJsonGatewayError) {}
 +						const detail = providerErrorDetail$1(raw);
-+						if (auxiliary === void 0 && await files.retry(detail)) continue;
 +						const failure = providerError(raw, response.status, response.headers);
 +						const message = files.errorMessage(response.status, failure.message, detail);
 +						throw LlmError.fromFailure({

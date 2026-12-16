@@ -168,17 +168,25 @@
 +					if (requestRetries >= 3) throw LlmError.fromFailure(finish.failure);
 +					requestRetries++;
  					continue;
-@@ -983,1 +983,19 @@
+@@ -983,1 +983,31 @@
 -					for (const context of result.additionalContexts) this.inbox.splice("next-step", this.inbox.nextStep.length, 0, [context]);
++					const failureState = (value) => {
++						if (value === null || value === void 0 || typeof value !== "object") return false;
++						if (Array.isArray(value)) return value.some(failureState);
++						const terminalStates = new Set(["failed", "failure", "unknown", "cancelled", "canceled", "timeout", "timed_out", "not_run"]);
++						return Object.entries(value).some(([key, entry]) =>
++							((key === "result" || key === "status" || key === "outcome" || key === "state") && terminalStates.has(String(entry).toLowerCase())) || failureState(entry));
++					};
 +					const failures = result.results?.flatMap((item, index) => {
-+						if (item?.result?.isError !== true) return [];
++						if (item?.result?.isError !== true && !failureState(item?.result?.meta)) return [];
 +						const call = toolCalls[index];
 +						const normalize = (value) => {
 +							if (typeof value !== "string") return JSON.stringify(value);
 +							try { return JSON.stringify(JSON.parse(value)); } catch { return value; }
 +						};
-+						const signature = `${call?.name ?? "unknown"}\n${normalize(call?.arguments ?? "")}\n${normalize(item.result)}`;
-+						return [{ signature, terminal: /permission|policy|forbidden|not allowed|denied/i.test(signature) }];
++						const signature = `${turn}\n${call?.name ?? "unknown"}\n${normalize(call?.arguments ?? "")}`;
++						const detail = `${normalize(item.result)}\n${normalize(item.result?.meta)}`;
++						return [{ signature, terminal: /permission|policy|forbidden|not allowed|denied/i.test(detail) }];
 +					});
 +					let blocked = false;
 +					if (failures?.length) {
@@ -191,9 +199,8 @@
 +					} else this.dshGoToolFailures?.clear();
 +					for (const context of result.additionalContexts) this.inbox.splice("next-step", this.inbox.nextStep.length, 0, [context]);
 +					// A repeated or policy-denied tool failure is already a committed
-+					// model-visible result. End this turn cleanly instead of throwing a
-+					// generic agent error or replaying a side-effecting command.
-+					return result.concluded || blocked ? { kind: "completed" } : null;
++					// model-visible result. End as blocked, never as a false success.
++					return result.concluded ? { kind: "completed" } : blocked ? { kind: "blocked" } : null;
 
 @@ -1220,7 +1240,11 @@
  async function raceAbort(operation, signal, id) {
