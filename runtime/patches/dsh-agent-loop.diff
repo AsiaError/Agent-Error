@@ -177,6 +177,13 @@
 +						return Object.entries(value).some(([key, entry]) =>
 +							((key === "result" || key === "status" || key === "outcome" || key === "state") && terminalStates.has(String(entry).toLowerCase())) || failureState(entry));
 +					};
++					const policyFailure = (value) => {
++						if (value === null || value === void 0) return false;
++						if (typeof value === "string") return /permission|policy|forbidden|not allowed|denied/i.test(value);
++						if (Array.isArray(value)) return value.some(policyFailure);
++						if (typeof value !== "object") return false;
++						return Object.entries(value).some(([key, entry]) => key === "denied" ? entry === true : policyFailure(entry));
++					};
 +					const failures = result.results?.flatMap((item, index) => {
 +						if (item?.result?.isError !== true && !failureState(item?.result?.meta)) return [];
 +						const call = toolCalls[index];
@@ -185,8 +192,7 @@
 +							try { return JSON.stringify(JSON.parse(value)); } catch { return value; }
 +						};
 +						const signature = `${turn}\n${call?.name ?? "unknown"}\n${normalize(call?.arguments ?? "")}`;
-+						const detail = `${normalize(item.result)}\n${normalize(item.result?.meta)}`;
-+						return [{ signature, terminal: /permission|policy|forbidden|not allowed|denied/i.test(detail) }];
++						return [{ signature, terminal: policyFailure(item.result) }];
 +					});
 +					let blocked = false;
 +					if (failures?.length) {
