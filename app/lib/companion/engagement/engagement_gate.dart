@@ -50,7 +50,7 @@ class EngagementGate {
     );
   }
 
-  GateResult authorize(EngagementAction action, {EngagementTier tier = EngagementTier.readOnly, String actor = 'agent'}) {
+  GateResult authorize(EngagementAction action, {required EngagementTier tier, String actor = 'agent'}) {
     final fingerprint = action.fingerprint;
     final verdict = EngagementScope(engagement: engagement, now: now).evaluate(action);
     if (!verdict.inScope) {

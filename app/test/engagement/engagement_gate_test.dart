@@ -34,7 +34,7 @@ void main() {
   test('an in-scope read-only action is allowed and recorded', () {
     final audit = EngagementAuditLog();
     final gate = EngagementGate(engagement: _engagement(), audit: audit, now: _now);
-    final result = gate.authorize(_action());
+    final result = gate.authorize(_action(), tier: EngagementTier.readOnly);
     expect(result.decision, GateDecision.allow);
     expect(audit.length, 1);
     expect(audit.entries.single.decision, 'allow');
@@ -43,7 +43,7 @@ void main() {
   test('an out-of-scope action is denied and recorded as such', () {
     final audit = EngagementAuditLog();
     final gate = EngagementGate(engagement: _engagement(), audit: audit, now: _now);
-    final result = gate.authorize(_action(target: 'other.example.com'));
+    final result = gate.authorize(_action(target: 'other.example.com'), tier: EngagementTier.readOnly);
     expect(result.decision, GateDecision.deny);
     expect(result.reason, 'out_of_scope:other.example.com');
     expect(audit.entries.single.decision, 'deny');
@@ -51,7 +51,7 @@ void main() {
 
   test('an engagement without authorization denies everything', () {
     final gate = EngagementGate(engagement: _engagement(authorizationRef: ''), audit: EngagementAuditLog(), now: _now);
-    expect(gate.authorize(_action()).decision, GateDecision.deny);
+    expect(gate.authorize(_action(), tier: EngagementTier.readOnly).decision, GateDecision.deny);
   });
 
   test('an intrusive action is refused on a read-only engagement', () {
@@ -117,8 +117,8 @@ void main() {
   test('every decision lands in the audit chain and the chain verifies', () {
     final audit = EngagementAuditLog();
     final gate = EngagementGate(engagement: _engagement(), audit: audit, now: _now);
-    gate.authorize(_action());
-    gate.authorize(_action(target: 'other.example.com'));
+    gate.authorize(_action(), tier: EngagementTier.readOnly);
+    gate.authorize(_action(target: 'other.example.com'), tier: EngagementTier.readOnly);
     gate.approve('bash\u0000exploit\u0000app.example.com\u0000443');
     expect(audit.length, 3);
     expect(audit.verify(), isTrue);
