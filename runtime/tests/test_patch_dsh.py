@@ -109,6 +109,18 @@ class PatchDsh(unittest.TestCase):
             rtbuild.validate_required_plugin_syntax(self.prefix)
         self.assertIn("failed Node syntax validation", str(failure.exception))
 
+    def test_parser_rejects_undeclared_hunk_body_lines(self):
+        malformed = """--- a/node_modules/@x/web/lib/index.js
++++ b/node_modules/@x/web/lib/index.js
+@@ -1,1 +1,1 @@
+-old
++new
++undeclared
+"""
+        with self.assertRaises(ValueError) as failure:
+            rtbuild.parse_unified_diff(malformed)
+        self.assertIn("undeclared body lines", str(failure.exception))
+
     def test_repeated_file_sections_record_one_complete_hash_transition(self):
         # Package consolidation keeps old sections in order, including a file revisited later.
         first = ORIGINAL.replace("\t\tawait route.handler(req, res);\n",

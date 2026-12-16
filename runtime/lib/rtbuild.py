@@ -362,6 +362,8 @@ def parse_unified_diff(text, created=None):
                     i += 1
             if left_old or left_new:
                 raise ValueError("hunk line counts do not match its header in %s" % cur[0])
+            if i < len(lines) and lines[i][:1] in (" ", "+"):
+                raise ValueError("hunk has undeclared body lines after its header counts in %s" % cur[0])
             cur[1].append(("".join(old), "".join(new)))
             continue
         i += 1

@@ -11,7 +11,7 @@
     "companion/dsh-agent-loop.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
-          "after": "274ff5c6713d027373763da49dcf5eb68da7d529c03a3a47af95ca2dc287bc11",
+          "after": "9ee7394bb6774f15adc8b15e82e4d41d8e18d3934cb4e1c1c332a049161a2e2d",
           "before": "ec094f2e7ca2e0fc96da917977940f52ee9bb2aa731b0984cb50b16a4c98adc7"
         }
       }
@@ -275,7 +275,7 @@
     "dsh-agent-loop.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
-          "after": "ec094f2e7ca2e0fc96da917977940f52ee9bb2aa731b0984cb50b16a4c98adc7",
+          "after": "290d8e20b529fd3433268380f42b8109a630af53bdcf340035754760d7b8cb27",
           "before": "07e844c0740a06bda2e6d5decab2fa65326d8b4e4bfd14ebe5f4dfa7300018e6"
         },
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/types/inbox.d.ts": {
