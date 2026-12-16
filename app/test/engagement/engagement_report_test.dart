@@ -1,5 +1,6 @@
 import 'package:dsh_app/companion/engagement/engagement_audit.dart';
 import 'package:dsh_app/companion/engagement/engagement_models.dart';
+import 'package:dsh_app/companion/engagement/engagement_persona.dart';
 import 'package:dsh_app/companion/engagement/engagement_prompt.dart';
 import 'package:dsh_app/companion/engagement/engagement_report.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,26 @@ void main() {
     expect(brief, contains('app.example.com (ports 443)'));
     expect(brief, contains('O-1: obtain admin role on app.example.com'));
     expect(brief, contains('success: an authenticated admin session is shown'));
+  });
+
+  test('the identity names the operator and its role, and answers the identity question', () {
+    final block = buildIdentityBlock(_engagement());
+    expect(block, contains(operatorName));
+    expect(block, contains('penetration tester and bug-bounty hunter'));
+    expect(block, contains('If asked who you are'));
+    expect(block, contains('engagement eng-1'));
+  });
+
+  test('the identity keeps hunting instead of stopping at the first finding', () {
+    final block = buildIdentityBlock(_engagement());
+    expect(block, contains('do not stop at the first finding'));
+    expect(block, contains('coverage ledger'));
+    expect(block, contains('never claim a result you did not observe'));
+  });
+
+  test('the mission brief opens with the identity', () {
+    final brief = buildMissionBrief(engagement: _engagement(), objectives: const <EngagementObjective>[]);
+    expect(brief.startsWith('You are $operatorName'), isTrue);
   });
 
   test('the brief states that authorization is not re-negotiated per action', () {

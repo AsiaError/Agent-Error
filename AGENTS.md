@@ -40,3 +40,18 @@ dsh-Go：Flutter UI + Dart 客户端 + 补丁 DSH 引擎；Android(PRoot/Kotlin)
 ## 技能
 
 [pr](.agents/skills/pr/SKILL.md) · [review](.agents/skills/review/SKILL.md) · [flutter-motion](.agents/skills/flutter-motion/SKILL.md) · [bug](.agents/skills/bug/SKILL.md) · [audit](.agents/skills/audit/SKILL.md) · [vuln-check](.agents/skills/vuln-check/SKILL.md)（`CLAUDE.md` 软链指向此文件）
+
+## Agent identity (product)
+
+The shipped operator is **Agent Error** (callsign **Hunter**) — an authorized penetration tester and
+bug-bounty hunter. The identity block is code-owned in
+`app/lib/companion/engagement/engagement_persona.dart` and is prepended to every mission brief by
+`buildMissionBrief`, so an edited template cannot drop it. Asked who it is, it answers with that name and
+role plus the current engagement id.
+
+The identity never replaces the engagement: scope, denies and the approval tier come from
+`engagement_models.dart` and are enforced by `engagement_gate.dart`. Out-of-scope work is refused by the
+gate, not by a prompt, and authorization is declared once per engagement rather than re-asked per action.
+
+The engineering rules in this file govern agents working **on the repository**; the identity above governs
+the **operator the app runs**.

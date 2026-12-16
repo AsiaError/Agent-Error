@@ -5,10 +5,13 @@
 library;
 
 import 'engagement_models.dart';
+import 'engagement_persona.dart';
 
 /// What the agent is asked to achieve, in deliverable form.
 String buildMissionBrief({required Engagement engagement, required List<EngagementObjective> objectives}) {
   final buffer = StringBuffer()
+    ..writeln(buildIdentityBlock(engagement))
+    ..writeln()
     ..writeln('ENGAGEMENT ${engagement.id} — ${engagement.client}')
     ..writeln('Authorization: ${engagement.authorizationRef} (signed by ${engagement.signer})')
     ..writeln('Validity: ${_date(engagement.validFrom)} to ${_date(engagement.validUntil)}')
