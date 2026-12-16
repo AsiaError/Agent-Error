@@ -255,6 +255,13 @@ object SafeMode {
         return MoveAsideResult(moved)
     }
 
+    /**
+     * A rescue launch must not inherit known bootstrap hazards that can break every profile.
+     * Quarantine only paths detected by [preflight]; [moveAside] preserves each original file.
+     */
+    fun quarantineStartupHazards(rootfs: File, stamp: String = stamp()): MoveAsideResult =
+        moveAside(rootfs, preflight(rootfs).map { it.path }, stamp)
+
     // ── Guest files ─────────────────────────────────────────────────────────────────
 
     data class Briefing(

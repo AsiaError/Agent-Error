@@ -59,6 +59,27 @@ class SafeTawcPreflightTest {
         assertTrue(SafeMode.preflight(root).isEmpty())
     }
 
+    @Test fun automaticSafeStartQuarantinesEveryDetectedBootstrapHazardWithoutDeletingFiles() {
+        val contents = linkedMapOf(
+            "/root/.dsh/cordis.patch.yml" to "- id: fixture\n  disabled: true\n",
+            "/root/.dsh/.env" to "PATH=/bad\n",
+            "/root/.env" to "NODE_OPTIONS=--trace-warnings\n",
+        )
+        contents.forEach { (path, text) ->
+            SafeMode.guestFile(root, path).apply { parentFile!!.mkdirs(); writeText(text) }
+        }
+
+        val result = SafeMode.quarantineStartupHazards(root, "auto-test")
+
+        assertNull(result.failure)
+        assertEquals(contents.keys.map { it to "$it.off-auto-test" }, result.moved)
+        contents.forEach { (path, text) ->
+            assertFalse(SafeMode.guestFile(root, path).exists())
+            assertEquals(text, SafeMode.guestFile(root, "$path.off-auto-test").readText())
+        }
+        assertTrue(SafeMode.preflight(root).isEmpty())
+    }
+
     @Test fun tokenContentsKeepTheExistingHomeProxyAndTrivialPatchRules() {
         val patch = linked("/root/.dsh/cordis.patch.yml", "# unchanged\n[]\n", "1")
         val homeEnv = linked("/root/.dsh/.env", "HTTP_PROXY=http://proxy.invalid\n", "2")

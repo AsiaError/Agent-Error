@@ -751,6 +751,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 workspaceRecovery.applyEnvironment(env)
                 PerformancePolicy.applyEngineEnvironment(app, env, manifest.launchArgv, manifest.launchEnv)
                 if (safe) {
+                    val quarantined = SafeMode.quarantineStartupHazards(installer.rootfs)
+                    recordMovedAside(quarantined.moved)
+                    quarantined.failure?.let { throw it }
                     SafeMode.prepare(installer.rootfs, briefing())
                     env.putAll(SafeMode.GUEST_ENV)
                     bootProfile = null
@@ -1123,11 +1126,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 checkRecoveryWrite(mainProfileOnly = false)
                 val outcome = SafeMode.moveAside(installer.rootfs, paths, SafeMode.stamp())
                 val moved = outcome.moved
-                if (moved.isNotEmpty()) {
-                    val record = JSONArray(movedAside() + moved.map { (from, to) -> "$from → $to" })
-                    prefs.edit().putString(K_MOVED, record.toString()).apply()
-                    moved.forEach { (from, to) -> log("[dsh-app] moved $from aside to $to", "system") }
-                }
+                recordMovedAside(moved)
                 outcome.failure?.let { throw it }
                 main.post { onDone(moved.map { (from, to) -> mapOf("from" to from, "to" to to) }, null) }
             } catch (e: Throwable) {
@@ -1152,6 +1151,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         List(array.length()) { array.getString(it) }
     } catch (_: Exception) {
         emptyList()
+    }
+
+    private fun recordMovedAside(moved: List<Pair<String, String>>) {
+        if (moved.isEmpty()) return
+        val record = JSONArray(movedAside() + moved.map { (from, to) -> "$from → $to" })
+        prefs.edit().putString(K_MOVED, record.toString()).apply()
+        moved.forEach { (from, to) -> log("[dsh-app] moved $from aside to $to", "system") }
     }
 
     private fun briefing(): SafeMode.Briefing {
