@@ -379,6 +379,27 @@ def apply_hunks(data, hunks, label):
     return data
 
 
+def validate_required_plugin_syntax(prefix):
+    """Fail the build if the required agent-loop entry point is not valid Node source.
+
+    This is intentionally done after the complete common/companion patch chain.  Hash
+    pins prove provenance, but they do not protect against a bad generated artifact or
+    a release accidentally reusing an incomplete runtime prefix.  Safe mode uses the
+    same bundled artifact, so accepting it here would make recovery impossible too.
+    """
+    entry = os.path.join(prefix, "node_modules", "@deepseek-ai", "dsh-agent-loop", "lib", "index.js")
+    if not os.path.isfile(entry):
+        raise SystemExit("required plugin entry point is missing: %s" % entry)
+    node = shutil.which("node")
+    if node is None:
+        raise SystemExit("cannot validate required plugin syntax: node is not available")
+    result = subprocess.run([node, "--check", entry], stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        raise SystemExit("required plugin agent-loop failed Node syntax validation: %s" % detail)
+
+
 def patch_names(patches):
     """Read the explicit application order; every .diff must occur exactly once."""
     series = os.path.join(patches, "series")
@@ -535,6 +556,8 @@ def cmd_patch_dsh(args):
         if args.record:
             pins["patches"].setdefault(name, {})[args.dsh_version] = observed
         applied.append(name)
+    if any(name.endswith("dsh-agent-loop.diff") for name in names):
+        validate_required_plugin_syntax(args.prefix)
     if args.record:
         pins["schema"] = 2
         pins["targetSets"] = {target: select_dsh_patches(pins, args.patches, target)[0]
@@ -2009,4 +2032,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

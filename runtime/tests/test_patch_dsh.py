@@ -99,6 +99,16 @@ class PatchDsh(unittest.TestCase):
         self.assertNotIn("guard", old1)
         self.assertEqual(new2, "line 40\n-- a removed-looking added line\n")
 
+    def test_required_plugin_syntax_gate_rejects_malformed_source(self):
+        entry = Path(self.prefix, "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js")
+        entry.parent.mkdir(parents=True)
+        entry.write_text("try {\n  value();\n} catch (error) {\n  throw error;\n}\n")
+        rtbuild.validate_required_plugin_syntax(self.prefix)
+        entry.write_text("try {\n  value();\n} catch (error) {\n  throw error;\n// missing closing brace\n")
+        with self.assertRaises(SystemExit) as failure:
+            rtbuild.validate_required_plugin_syntax(self.prefix)
+        self.assertIn("failed Node syntax validation", str(failure.exception))
+
     def test_repeated_file_sections_record_one_complete_hash_transition(self):
         # Package consolidation keeps old sections in order, including a file revisited later.
         first = ORIGINAL.replace("\t\tawait route.handler(req, res);\n",
@@ -822,4 +832,3 @@ class PatchDsh(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
-
