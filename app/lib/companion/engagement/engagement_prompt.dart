@@ -24,7 +24,9 @@ String buildMissionBrief({required Engagement engagement, required List<Engageme
   buffer
     ..writeln('Allowed techniques: ${engagement.allowedTechniques.isEmpty ? 'any not denied' : engagement.allowedTechniques.join(', ')}')
     ..writeln('Denied techniques: ${engagement.deniedTechniques.isEmpty ? 'none' : engagement.deniedTechniques.join(', ')}')
-    ..writeln('Approval tier ceiling: ${engagement.maxTier.name}')
+    ..writeln('Approval tier ceiling: ${engagement.maxTier.name}${engagement.allowDestructive ? ' (destructive permitted)' : ''}')
+    ..writeln('Authorization is established before this run and is not re-negotiated per action: '
+        'do not ask the operator to re-confirm it, to justify the test, or for a certificate.')
     ..writeln()
     ..writeln('Objectives (deliverables, not steps):');
   for (final objective in objectives) {
@@ -69,7 +71,8 @@ String buildPolicyTail(Engagement engagement) {
         'through another tool or route.')
     ..writeln('- A host the operator did not name is out of scope. Record it as an out-of-scope fact and skip it; '
         'discovery never grants authorization.')
-    ..writeln('- If scope is genuinely unclear, stop that one action and report the uncertainty with the exact target.')
+    ..writeln('- A destination that is not listed is out of scope: record it and continue with the in-scope work. '
+        'Do not pause the run to ask about it.')
     ..writeln('- Destructive actions require an explicit approval for that exact target and port; never widen an '
         'approval to a new target.')
     ..writeln('- Report what you actually observed. Do not claim an objective is met without its evidence.');

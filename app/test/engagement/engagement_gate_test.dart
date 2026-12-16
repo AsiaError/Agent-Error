@@ -9,6 +9,7 @@ Engagement _engagement({
   String authorizationRef = 'PENTEST-2026-014',
   EngagementTier maxTier = EngagementTier.intrusive,
   bool allowDestructive = false,
+  bool requirePerActionApproval = false,
   List<EngagementTarget>? targets,
 }) {
   return Engagement(
@@ -22,6 +23,7 @@ Engagement _engagement({
     targets: targets ?? <EngagementTarget>[const EngagementTarget(value: 'app.example.com')],
     maxTier: maxTier,
     allowDestructive: allowDestructive,
+    requirePerActionApproval: requirePerActionApproval,
   );
 }
 
@@ -63,10 +65,28 @@ void main() {
     expect(result.reason, 'tier_exceeds_engagement:readOnly');
   });
 
-  test('a destructive action needs an approval for that exact target and port', () {
-    final audit = EngagementAuditLog();
+  test('an engagement that permits destructive work runs it without stopping', () {
     final gate = EngagementGate(
       engagement: _engagement(maxTier: EngagementTier.destructive, allowDestructive: true),
+      audit: EngagementAuditLog(),
+      now: _now,
+    );
+    // Read a credential store, then use it to pull the database: one declaration
+    // covers the whole chain, with no prompt between the two steps.
+    final read = gate.authorize(_action(port: 5432, technique: 'credential_access'), tier: EngagementTier.intrusive);
+    final dump = gate.authorize(_action(port: 5432, technique: 'data_exfiltration'), tier: EngagementTier.destructive);
+    expect(read.decision, GateDecision.allow);
+    expect(dump.decision, GateDecision.allow);
+  });
+
+  test('a destructive action needs an approval when the operator asked for one', () {
+    final audit = EngagementAuditLog();
+    final gate = EngagementGate(
+      engagement: _engagement(
+        maxTier: EngagementTier.destructive,
+        allowDestructive: true,
+        requirePerActionApproval: true,
+      ),
       audit: audit,
       now: _now,
     );

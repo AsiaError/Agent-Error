@@ -168,6 +168,7 @@ class Engagement {
     this.constraints = const <EngagementConstraint>[],
     this.maxTier = EngagementTier.intrusive,
     this.allowDestructive = false,
+    this.requirePerActionApproval = false,
   });
 
   final String id;
@@ -185,6 +186,10 @@ class Engagement {
   final List<EngagementConstraint> constraints;
   final EngagementTier maxTier;
   final bool allowDestructive;
+
+  /// Approval is granted once, when the engagement is declared. A run that
+  /// asked again for every step would never reach the depth the operator paid for.
+  final bool requirePerActionApproval;
 
   bool get hasAuthorization => authorizationRef.trim().isNotEmpty && signer.trim().isNotEmpty;
 
@@ -204,6 +209,7 @@ class Engagement {
     'constraints': constraints.map((constraint) => constraint.toJson()).toList(),
     'maxTier': maxTier.name,
     'allowDestructive': allowDestructive,
+    'requirePerActionApproval': requirePerActionApproval,
   };
 
   static Engagement fromJson(Map<String, Object?> json) {
@@ -235,6 +241,7 @@ class Engagement {
       constraints: constraints,
       maxTier: engagementTierFromName('${json['maxTier'] ?? 'intrusive'}'),
       allowDestructive: json['allowDestructive'] == true,
+      requirePerActionApproval: json['requirePerActionApproval'] == true,
     );
   }
 

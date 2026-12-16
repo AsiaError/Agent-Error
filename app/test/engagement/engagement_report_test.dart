@@ -82,6 +82,12 @@ void main() {
     expect(brief, contains('success: an authenticated admin session is shown'));
   });
 
+  test('the brief states that authorization is not re-negotiated per action', () {
+    final brief = buildMissionBrief(engagement: _engagement(), objectives: const <EngagementObjective>[]);
+    expect(brief, contains('not re-negotiated per action'));
+    expect(brief, contains('do not ask the operator to re-confirm it'));
+  });
+
   test('the report carries findings, evidence and a verified chain', () {
     final audit = EngagementAuditLog();
     audit.append(actor: 'agent', action: 'bash scan', decision: 'allow', at: _now);

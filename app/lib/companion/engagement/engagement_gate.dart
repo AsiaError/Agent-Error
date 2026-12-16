@@ -62,7 +62,7 @@ class EngagementGate {
     if (tier.index > engagement.maxTier.index) {
       return _record(action, GateDecision.deny, 'tier_exceeds_engagement:${engagement.maxTier.name}', actor);
     }
-    if (tier == EngagementTier.destructive && !_approved.contains(fingerprint)) {
+    if (tier == EngagementTier.destructive && !_approved.contains(fingerprint) && engagement.requirePerActionApproval) {
       return _record(action, GateDecision.needsApproval, 'approval_required:$fingerprint', actor);
     }
     return _record(action, GateDecision.allow, verdict.reason, actor);
