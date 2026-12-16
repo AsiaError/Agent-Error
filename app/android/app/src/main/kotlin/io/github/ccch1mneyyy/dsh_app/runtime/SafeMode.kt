@@ -58,7 +58,7 @@ object SafePolicy {
     fun onFailure(
         state: SafeState, strikes: Int, failure: RunFailure, autoSafe: Boolean,
         probationNotice: String = "正常模式还是起不来，已回到安全模式。", // l10n:keep test default
-        autoNotice: String = "DSH 连续两次启动失败，已用安全模式启动。你的对话都在。", // l10n:keep test default
+        autoNotice: String = "DSH 主配置启动失败，已切换到安全模式。你的对话都在。", // l10n:keep test default
     ): Outcome {
         // Safe-mode runs never count against the main profile; uncounted kinds change nothing.
         if (failure.safeMode || !failure.kind.counts) return Outcome(state, strikes, false, null, null)
@@ -66,6 +66,8 @@ object SafePolicy {
         return when {
             state == SafeState.PROBATION ->
                 Outcome(SafeState.ON, next, true, probationNotice, REASON_PROBATION)
+            autoSafe && failure.kind == FailureKind.STARTUP_FAILED && "agent-loop" in failure.requiredRows ->
+                Outcome(SafeState.ON, next, true, autoNotice, REASON_AUTO)
             next >= STRIKE_LIMIT && autoSafe ->
                 Outcome(SafeState.ON, next, true, autoNotice, REASON_AUTO)
             else -> Outcome(state, next, false, null, null)

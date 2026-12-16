@@ -7,8 +7,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SafePolicyTest {
-    private fun failure(kind: FailureKind = FailureKind.STARTUP_FAILED, safe: Boolean = false) = RunFailure(
-        kind, 1, 1L, safe, null, emptyList(), emptyList(), diagnostics = null, upSeconds = null,
+    private fun failure(
+        kind: FailureKind = FailureKind.STARTUP_FAILED,
+        safe: Boolean = false,
+        requiredRows: List<String> = emptyList(),
+    ) = RunFailure(
+        kind, 1, 1L, safe, null, requiredRows, emptyList(), diagnostics = null, upSeconds = null,
     )
 
     @Test fun startRequestModes() {
@@ -46,6 +50,26 @@ class SafePolicyTest {
         assertEquals(SafeState.ON, second.state)
         assertTrue(second.restartSafe)
         assertFalse(SafePolicy.onFailure(SafeState.OFF, 1, failure(), false).restartSafe)
+    }
+
+    @Test fun requiredAgentLoopStartupFailureImmediatelyFallsBackOnceWhenEnabled() {
+        val result = SafePolicy.onFailure(
+            SafeState.OFF, 0, failure(requiredRows = listOf("agent-loop")), true,
+        )
+        assertEquals(SafeState.ON, result.state)
+        assertEquals(1, result.strikes)
+        assertTrue(result.restartSafe)
+        assertEquals(SafePolicy.REASON_AUTO, result.reason)
+
+        // Respect the user's opt-out, and never loop if the clean rescue profile also fails.
+        assertFalse(
+            SafePolicy.onFailure(SafeState.OFF, 0, failure(requiredRows = listOf("agent-loop")), false).restartSafe,
+        )
+        assertFalse(
+            SafePolicy.onFailure(
+                SafeState.ON, 1, failure(safe = true, requiredRows = listOf("agent-loop")), true,
+            ).restartSafe,
+        )
     }
 
     private fun briefing() = SafeMode.Briefing(
