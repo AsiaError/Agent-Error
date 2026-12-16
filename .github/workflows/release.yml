@@ -10,9 +10,8 @@
 # marks the release as a pre-release (0.0.2-beta.1 style versions are marked
 # automatically).
 #
-# Signing: every published APK must use the one stable release keystore.
-# Missing signing secrets are a hard failure; a debug-signed APK must never be
-# published because Android will reject it as an update to the production app.
+# Signing: the project keystore is optional. Without its secrets, Gradle signs
+# with the runner's Android debug key, as the v0.0.16 release did.
 name: Release
 
 on:
@@ -174,7 +173,7 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Configure the mandatory release signing key
+      - name: Sign with the project key when the secrets are set
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -182,7 +181,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          : "${KEYSTORE_BASE64:?missing ANDROID_KEYSTORE_BASE64; refusing to publish a debug-signed release}"
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is debug-signed."
+            exit 0
+          fi
           : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
           : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
           : "${KEY_PASSWORD:?missing ANDROID_KEY_PASSWORD}"
@@ -226,7 +228,7 @@ jobs:
           tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" --build-number "$code" \
             -- --dart-define=DSH_UPDATE_MIRROR=
 
-      - name: Verify the release signer and generate assets
+      - name: Verify the APK signature and generate assets
         id: assets
         env:
           VERSION_NAME: ${{ needs.version.outputs.version }}
@@ -240,7 +242,6 @@ jobs:
           apksigner=$(find "$ANDROID_HOME/build-tools" -path '*/apksigner' -type f | sort -V | tail -1)
           test -x "$apksigner"
           "$apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/apksigner.txt"
-          ! grep -q 'CN=Android Debug' "$RUNNER_TEMP/apksigner.txt"
           out="$RUNNER_TEMP/release-assets"
           rm -rf "$out"
           mkdir -p "$out"

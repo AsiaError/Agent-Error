@@ -9,11 +9,13 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="
 
 
 class ReleaseWorkflowTest(unittest.TestCase):
-    def test_release_never_falls_back_to_debug_signing(self):
-        self.assertIn("missing ANDROID_KEYSTORE_BASE64; refusing to publish a debug-signed release", WORKFLOW)
-        self.assertNotIn("the APK is debug-signed", WORKFLOW)
+    def test_release_uses_project_key_only_when_configured(self):
+        self.assertIn("Sign with the project key when the secrets are set", WORKFLOW)
+        self.assertIn('if [ -z "${KEYSTORE_BASE64:-}" ]; then', WORKFLOW)
+        self.assertIn("the APK is debug-signed", WORKFLOW)
+        self.assertNotIn("missing ANDROID_KEYSTORE_BASE64; refusing to publish", WORKFLOW)
         self.assertIn('"$apksigner" verify --verbose --print-certs', WORKFLOW)
-        self.assertIn("! grep -q 'CN=Android Debug'", WORKFLOW)
+        self.assertNotIn("! grep -q 'CN=Android Debug'", WORKFLOW)
 
     def test_release_generates_and_publishes_delta_assets(self):
         self.assertIn("tooling/release_assets.py", WORKFLOW)

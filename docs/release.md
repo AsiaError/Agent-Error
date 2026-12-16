@@ -347,9 +347,11 @@ AE 只留约 3 个月，想长期保留就定期把输出存下来。
 
 ## 签名
 
-Android 只接受和已装版本**同一签名**的覆盖安装。`build.gradle.kts` 从 `app/android/key.properties` 读取发布签名；配置缺失时回落到打包机器的 `~/.android/debug.keystore`，仅供本地构建。正式发版必须先配置发布密钥。
+Android APK 必须有签名，但发布工作流不强制配置单独的发布密钥。设置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 时使用项目密钥；缺少时 Gradle 使用 runner 的 Android Debug 密钥，和 v0.0.16 一样。APK 仍会通过 `apksigner verify` 校验。
 
-做法：生成一把发布密钥，只在发版机器上用，并离线备份（丢了等于以后再也发不了更新，所有用户都得卸载重装）。
+Android 只允许和已装版本**同一签名**的覆盖安装。debug 密钥可能随 CI runner 改变；v0.0.16 与后续 keyless CI build 的证书指纹已经不同，因此旧安装不能保证通过 in-app update 安装新 APK。签名不一致时必须先卸载旧版再安装，卸载会清空本地数据（对话、Linux 环境、设置、Keystore 里的 API Key）。
+
+如果需要可靠的原地更新，应生成一把稳定的发布密钥，只在发版机器上用并离线备份；丢失后无法再给现有安装签发兼容更新。
 
 ```sh
 keytool -genkeypair -v -keystore /home/you/keys/dsh-release.jks -keyalg RSA -keysize 4096 -validity 36500 -alias dsh
