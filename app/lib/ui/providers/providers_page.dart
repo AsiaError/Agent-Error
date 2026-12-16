@@ -92,6 +92,7 @@ class ProvidersPage extends ConsumerWidget {
             icon: AppIcons.offline,
             title: l10n.engineProvidersNotConnected,
             body: l10n.engineProvidersStartEngine,
+            action: (l10n.engineProviderAdd, () => _push(context, const ProviderFormPage())),
           )
         else if (snapshot == null && async.hasError)
           FeatureMessage(
@@ -261,7 +262,11 @@ class _ProviderDirectory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canOpen = !readOnly && (snapshot?.writable ?? false);
+    // Configuration can be prepared while the engine is offline. The form
+    // keeps discovery/save disabled until a backend is available, but hiding
+    // the directory here made provider setup impossible after a startup
+    // failure and incorrectly coupled navigation to engine liveness.
+    final canOpen = snapshot == null || (!readOnly && snapshot!.writable);
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: ListPageCard(
