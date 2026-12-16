@@ -25,7 +25,9 @@ certificates or re-confirming authorization.
 
 ## Engagement layer
 
-`app/lib/companion/engagement/` holds the decision layer that a run is built on:
+`app/lib/companion/engagement/` holds the decision layer the app-side run is being wired onto. It is
+tested and released, but the runtime tool executor does not call it yet — scope today is stated in the
+operator's prompt, and the gate is what will enforce it:
 
 | File | Role |
 |---|---|
