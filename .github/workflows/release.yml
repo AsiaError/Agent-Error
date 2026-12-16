@@ -33,6 +33,11 @@ on:
         required: false
         default: false
         type: boolean
+      build_only:
+        description: Build an unsigned CI artifact without publishing a GitHub Release
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -226,7 +231,16 @@ jobs:
           tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" --build-number "$code" \
             -- --dart-define=DSH_UPDATE_MIRROR=
 
+      - name: Upload unsigned build artifact
+        if: inputs.build_only == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-error-${{ needs.version.outputs.version }}-unsigned-build
+          path: app/build/app/outputs/flutter-apk/app-arm64-release.apk
+          if-no-files-found: error
+
       - name: Verify the release signer and generate assets
+        if: inputs.build_only != true
         id: assets
         env:
           VERSION_NAME: ${{ needs.version.outputs.version }}
@@ -259,6 +273,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
 
       - name: Publish the release
+        if: inputs.build_only != true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION_NAME: ${{ needs.version.outputs.version }}
