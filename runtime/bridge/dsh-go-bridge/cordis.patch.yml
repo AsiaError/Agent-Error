@@ -5,6 +5,12 @@
       name: dsh-go-bridge
     # rtbuild.py copies the rows below this line into that overlay too, so both get them.
     # --- shared rows ---
+    # The operator, not a coding assistant, is what this app ships: a fresh session starts on
+    # the pentest preset instead of the upstream standard one.
+    - id: agent-preset-registry
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      config:
+        default: agent-error-pentest
     # 伙伴小屋's conversation (app/lib/companion/companion_state.dart, docs/design/companion.md):
     # the persona owns the whole system prompt and there are no tools. Keep the persona in step
     # with companionPersonaCore there, which reaches hosts that don't have this preset yet.
