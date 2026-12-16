@@ -35,9 +35,11 @@ class EngagementScope {
     if (host.isEmpty) return const ScopeVerdict(false, 'target_missing');
     final number = action.port;
     for (final target in engagement.targets) {
-      if (matches(host, target) && (number == null || target.ports.isEmpty || target.ports.contains(number))) {
-        return const ScopeVerdict(true, 'in_scope');
-      }
+      if (!matches(host, target)) continue;
+      // An action that does not name its port cannot claim a port-restricted target:
+      // otherwise the restriction is decorative for any caller that omits the field.
+      if (target.ports.isEmpty) return const ScopeVerdict(true, 'in_scope');
+      if (number != null && target.ports.contains(number)) return const ScopeVerdict(true, 'in_scope');
     }
     return ScopeVerdict(false, 'out_of_scope:$host');
   }

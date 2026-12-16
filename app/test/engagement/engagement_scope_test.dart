@@ -83,7 +83,8 @@ void main() {
     );
     expect(scope.evaluate(_action('app.example.com', port: 443)).inScope, isTrue);
     expect(scope.evaluate(_action('app.example.com', port: 22)).inScope, isFalse);
-    expect(scope.evaluate(_action('app.example.com')).inScope, isTrue);
+    // A port-restricted target cannot be claimed by an action that omits the port.
+    expect(scope.evaluate(_action('app.example.com')).inScope, isFalse);
   });
 
   test('an IPv4 CIDR admits only its own range', () {
