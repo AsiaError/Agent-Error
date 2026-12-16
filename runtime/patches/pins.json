@@ -12,7 +12,7 @@
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js": {
           "after": "0579aed5a6820cde0063e74e18b20412750ec5a374686016ab9c91eeba83e599",
-          "before": "06147f0c628c9c99e8e3f3563225ea600d4fb947704b1c84b377c0815f482f07"
+          "before": "9ee7394bb6774f15adc8b15e82e4d41d8e18d3934cb4e1c1c332a049161a2e2d"
         }
       }
     },
