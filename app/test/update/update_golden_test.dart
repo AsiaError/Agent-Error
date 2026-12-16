@@ -21,6 +21,7 @@ import 'package:dsh_app/update/checker.dart';
 import 'package:dsh_app/update/release.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -173,7 +174,7 @@ void main() {
     },
   );
 
-  // Public builds: 稍后 / 去 Star / 立即更新.
+  // Public builds: 稍后 / 去 Star / 打开发布页.
   goldenBoth(
     'update_sheet_star',
     () => const _AboutPage(),
@@ -226,24 +227,33 @@ void main() {
       expect(find.text('已跳过 1.2.0'), findsOneWidget);
     });
 
-    testWidgets('立即更新 starts the download; 取消下载 stops it', (tester) async {
+    testWidgets('new-version action opens latest releases without downloading', (tester) async {
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      final launches = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        launches.add(call);
+        return true;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
       final update = await pump(tester, FakeUpdate(_offer()));
       await _openSheet(tester);
       expect(find.text('发现新版本'), findsOneWidget);
       expect(find.text('DSH 1.2.0'), findsOneWidget);
       expect(find.textContaining('171.8 MB'), findsOneWidget);
       expect(find.byKey(const ValueKey('update-star')), findsNothing);
-      await tester.tap(find.text('立即更新'));
+      await tester.tap(find.text('打开发布页'));
       await tester.pump();
-      expect(update.calls, ['check', 'startDownload']);
-      expect(find.text('正在下载 0%'), findsOneWidget);
-      await tester.tap(find.text('取消下载'));
-      await tester.pump();
-      expect(update.calls, ['check', 'startDownload', 'cancelDownload']);
-      expect(find.text('立即更新'), findsOneWidget);
+      expect(update.calls, ['check']);
+      expect(launches, hasLength(1));
+      expect(launches.single.method, 'launch');
+      expect((launches.single.arguments as Map)['url'], 'https://github.com/AsiaError/Agent-Error/releases/latest');
     });
 
-    testWidgets('public builds ask for a star too: 去 Star opens the project, then the button goes', (tester) async {
+    testWidgets('public builds ask for a star too: 去 Star opens the project, then release page opens', (tester) async {
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => true);
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
       final opened = <Uri>[];
       final update = FakeUpdate(_offer());
       usePhoneSurface(tester);
@@ -270,9 +280,9 @@ void main() {
       await tester.pump();
       expect(opened, [starProjectPage]);
       expect(find.byKey(const ValueKey('update-star')), findsNothing);
-      await tester.tap(find.text('立即更新'));
+      await tester.tap(find.text('打开发布页'));
       await tester.pump();
-      expect(update.calls, ['check', 'startDownload']);
+      expect(update.calls, ['check']);
     });
 
     testWidgets('跳过这个版本 records the skip and closes the sheet', (tester) async {
@@ -369,8 +379,8 @@ void main() {
       expect(find.text('暂时检查不了'), findsOneWidget);
       expect(find.text('发现新版本'), findsNothing);
       expect(find.text('DSH 1.2.0'), findsOneWidget);
-      await tester.tap(find.text('立即更新'));
-      expect(update.calls, ['check', 'startDownload']);
+      await tester.tap(find.text('打开发布页'));
+      expect(update.calls, ['check']);
     });
 
     testWidgets('manual check: up to date / unavailable say so in a snack bar, no dialog', (tester) async {

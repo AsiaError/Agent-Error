@@ -625,6 +625,11 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     }
     switch (update.task) {
       case UpdateTaskPhase.idle:
+        // Do not start an unsigned in-app install from the update offer. The
+        // release page is the safe hand-off until the project signing key is
+        // available; the page also remains the source of truth for the latest
+        // published artifact.
+        void openLatestRelease() => unawaited(_openPage(context, githubReleasesPage));
         // Public builds also ask for a star here, until the star prompt is answered.
         final askStar = ref.watch(starPromptGateProvider) && !ref.watch(starPromptProvider).finished;
         void star() => unawaited(
@@ -659,14 +664,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                   Expanded(
                     child: FilledButton(
                       style: FilledButton.styleFrom(minimumSize: _buttonSize, padding: tight),
-                      onPressed: () => unawaited(controller.startDownload()),
-                      child: Text(l10n.updateUpdateNow),
+                      onPressed: openLatestRelease,
+                      child: Text(l10n.updateOpenReleasePage),
                     ),
                   ),
                 ],
               )
             else
-              pair(l10n.commonLater, close, l10n.updateUpdateNow, () => unawaited(controller.startDownload())),
+              pair(l10n.commonLater, close, l10n.updateOpenReleasePage, openLatestRelease),
             if (!update.isSkipped)
               TextButton(
                 onPressed: () {
