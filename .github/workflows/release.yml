@@ -183,6 +183,7 @@ jobs:
           PY
 
       - name: Configure the mandatory release signing key
+        if: github.event.inputs.build_only != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
