@@ -664,12 +664,12 @@ internal object PetOverlay {
                         companionBubble ?: companionWords(d.bubble)
                     tuck(bubble, t)
                     showBubble(bubble, pop = ring != null)
-                    // Her bubble stands in for the quieted notification: it rings as that would have. Hidden by
-                    // the system (another app's setHideOverlayWindows), the notification is not quiet and rings itself.
+                    // Her bubble stands in for the quieted notification: it plays the same sound. Hidden by
+                    // the system (another app's setHideOverlayWindows), the notification plays it instead.
                     val push = machine.last
                     val rungByNotice = ResultSilence.rangFor(d.bubble?.sessionId, SystemClock.uptimeMillis(), NOTICE_RANG_MS)
                     if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true && !rungByNotice) {
-                        alert.ring(ring, push.alertSound, push.alertHaptics)
+                        alert.ring(ring, push.alertSound)
                     }
                     if (returnAsk) {
                         returnAsk = false

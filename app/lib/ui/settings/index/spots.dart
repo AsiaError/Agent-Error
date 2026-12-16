@@ -1001,12 +1001,6 @@ abstract final class Spots {
     title: (l) => l.feelHaptics,
     keywords: (l) => l.searchKwFeelHaptics,
   );
-  static final feelStreamHaptics = SettingSpot(
-    'feel-stream-haptics',
-    page: SettingsPageId.interface,
-    title: (l) => l.feelStreamHaptics,
-    keywords: (l) => l.searchKwFeelHaptics,
-  );
   // HarmonyOS has no player for them yet (lib/feel/feel.dart).
   static final feelSounds = SettingSpot(
     'feel-sounds',
@@ -1399,7 +1393,6 @@ final _rows = <SettingSpot>[
   Spots.hardwareEnterSends,
   Spots.chatSuggestions,
   Spots.feelHaptics,
-  Spots.feelStreamHaptics,
   Spots.feelSounds,
   Spots.feelLaunchSound,
   Spots.quickPanel,

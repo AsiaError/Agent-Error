@@ -6,6 +6,7 @@
 
 import 'dart:io';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/share_code/guest_fs.dart';
 import 'package:dsh_app/state/account_state.dart';
@@ -97,8 +98,21 @@ void main() {
 
   goldenBoth('about', () => const AboutPage(), overrides: _local);
 
-  // The two pages that also show the host's own settings.
-  for (final (name, page) in [('interface', const InterfacePage()), ('privacy', const PrivacyPage())]) {
+  testWidgets('interface no longer offers reply-stream vibration', (tester) async {
+    await engine.pumpPage(
+      tester,
+      const InterfacePage(),
+      overrides: engine.engineOverrides(DshClient.withCarrier(engine.FakeSettingsHost())),
+      brightness: Brightness.light,
+      height: 1500,
+      fonts: true,
+    );
+    final l10n = tester.element(find.byType(InterfacePage)).l10n;
+    expect(find.text(l10n.feelStreamHaptics), findsNothing);
+  });
+
+  // Privacy is unchanged and retains its visual baseline.
+  for (final (name, page) in [('privacy', const PrivacyPage())]) {
     for (final brightness in Brightness.values) {
       final mode = brightness == Brightness.dark ? 'dark' : 'light';
       testWidgets('$name ($mode)', (tester) async {

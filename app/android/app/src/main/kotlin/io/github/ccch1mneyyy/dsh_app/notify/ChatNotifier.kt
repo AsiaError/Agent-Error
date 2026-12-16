@@ -112,7 +112,7 @@ class ChatNotifier(private val app: Context) {
             .setWhen(postedAt)
             .setShowWhen(true)
             .setAutoCancel(true)
-            // Updates (a redelivered request, the unlock reveal) don't buzz again.
+            // Updates (a redelivered request, the unlock reveal) don't alert again.
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
@@ -235,16 +235,17 @@ class ChatNotifier(private val app: Context) {
     }
 
     fun ensureChannels() {
-        // Refresh localized labels; Android preserves user-controlled channel behavior.
-        // An app can't raise a channel's importance once created: the old IMPORTANCE_DEFAULT
-        // "一轮结束" channel goes, and the heads-up one lives under a new id.
+        // Recreate these channels with vibration disabled; channel vibration is immutable after creation.
         nm.deleteNotificationChannel(LEGACY_CHANNEL_DONE)
+        nm.deleteNotificationChannel(OLD_CHANNEL_DONE)
+        nm.deleteNotificationChannel(OLD_CHANNEL_ATTENTION)
         nm.createNotificationChannelGroup(NotificationChannelGroup(GROUP_ID, AppStrings.get(app, R.string.notify_group_chats)))
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_DONE, AppStrings.get(app, R.string.notify_channel_done), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = AppStrings.get(app, R.string.notify_channel_done_description)
                 group = GROUP_ID
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                enableVibration(false)
             },
         )
         nm.createNotificationChannel(
@@ -252,6 +253,7 @@ class ChatNotifier(private val app: Context) {
                 description = AppStrings.get(app, R.string.notify_channel_attention_description)
                 group = GROUP_ID
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                enableVibration(false)
             },
         )
     }
@@ -396,9 +398,11 @@ class ChatNotifier(private val app: Context) {
     }
 
     companion object {
-        const val CHANNEL_DONE = "dsh-chat-done-2"
+        const val CHANNEL_DONE = "dsh-chat-done-3"
         private const val LEGACY_CHANNEL_DONE = "dsh-chat-done"
-        const val CHANNEL_ATTENTION = "dsh-chat-attention"
+        private const val OLD_CHANNEL_DONE = "dsh-chat-done-2"
+        const val CHANNEL_ATTENTION = "dsh-chat-attention-2"
+        private const val OLD_CHANNEL_ATTENTION = "dsh-chat-attention"
         private const val GROUP_ID = "dsh-chat"
         private const val TAG_PREFIX = "dsh-chat|"
         private const val SUMMARY_ID = 0

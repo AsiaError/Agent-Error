@@ -14,7 +14,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../speech/read_aloud.dart';
 import '../../speech/voice_cloud.dart';
@@ -372,17 +371,6 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
   /// each time, not for every piece that arrives.
   Timer? _canvasBeat;
   bool _canvasMissed = false;
-  final _texture = StreamTexture();
-
-  /// 声音与触感: the reply's beats as they show, felt while this page is in front; a new
-  /// paragraph a little firmer than the words.
-  void _feelBeat() {
-    // Cleared for the next reply: its first piece is a first piece again, unfelt.
-    if (_live.text.isEmpty) return _texture.reset();
-    final beat = _texture.next(_live.shown);
-    if (beat != null && (ModalRoute.isCurrentOf(context) ?? true)) Feel.stream(beat);
-  }
-
   void _feedCanvasOnBeat() {
     if (!_canvasOn) return;
     if (_canvasBeat != null) {
@@ -483,7 +471,6 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
     _voice.addListener(_reportVoice);
     _live.addListener(_feedCanvasOnBeat);
-    _live.addListener(_feelBeat);
     _watchAppChannel();
   }
 
@@ -619,7 +606,6 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     unawaited(_turn?.cancel());
     _stream.dispose();
     _live.removeListener(_feedCanvasOnBeat);
-    _live.removeListener(_feelBeat);
     _canvasBeat?.cancel();
     _live.dispose();
     _canvasDraftSource = null;

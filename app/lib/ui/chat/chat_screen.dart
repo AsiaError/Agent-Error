@@ -143,37 +143,6 @@ import 'widgets/unknown_results_banner.dart';
 /// screen; a shorter one only settles, barely felt (it was watched).
 const _feelDoneAfter = Duration(seconds: 10);
 
-/// The reply streaming in, null when nothing streams.
-String? _streamingText(ChatState s) => switch (s.items.lastOrNull) {
-  AssistantChatItem(streaming: true, :final text) => text,
-  _ => null,
-};
-
-/// The current turn's tools: how many have started, come back, and failed.
-(int, int, int) _toolBeats(ChatState s) {
-  var started = 0;
-  var done = 0;
-  var failed = 0;
-  for (final item in s.items.reversed) {
-    if (item is UserChatItem) break;
-    if (item is! ToolChatItem) continue;
-    switch (item.status) {
-      // Not yet started, or waiting on the person (the approval's own knock says so).
-      case ToolStatus.streaming || ToolStatus.awaitingApproval:
-        break;
-      case ToolStatus.succeeded:
-        started++;
-        done++;
-      case ToolStatus.failed:
-        started++;
-        failed++;
-      case ToolStatus.running || ToolStatus.denied || ToolStatus.cancelled:
-        started++;
-    }
-  }
-  return (started, done, failed);
-}
-
 /// 聊天页:玻璃顶栏 + 消息列表 + 玻璃输入条。
 ///
 /// 读 [currentSessionProvider];为 null 时是"新对话"空状态,第一次发送时
@@ -258,9 +227,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   final _input = MentionTextController();
-
-  /// The reply streaming in, as its pieces feel (声音与触感).
-  final _texture = StreamTexture();
 
   /// The composer as plugin controls and ui.json capsules see it.
   late final _nativeHost = _ChatComposerHost(this);
@@ -2024,24 +1990,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       });
       ref.listen(chatProvider(sessionId).select((s) => s.questions.lastOrNull?.eventId), (previous, next) {
         if (next != null && next != previous && viewed()) AlertKind.question.feel();
-      });
-      bool inFront() => ModalRoute.isCurrentOf(context) ?? true;
-      // The reply coming in, felt while this page is the one in front: its words, its paragraphs
-      // and code, its tools starting and coming back.
-      ref.listen(chatProvider(sessionId).select(_streamingText), (previous, next) {
-        if (next == null) return _texture.reset();
-        final beat = _texture.next(next);
-        if (beat != null && inFront()) Feel.stream(beat);
-      });
-      ref.listen(chatProvider(sessionId).select(_toolBeats), (previous, next) {
-        if (previous == null || !ref.read(chatProvider(sessionId)).running || !inFront()) return;
-        if (next.$3 > previous.$3) {
-          Feel.tool(ok: false);
-        } else if (next.$2 > previous.$2) {
-          Feel.tool(ok: true);
-        } else if (next.$1 > previous.$1) {
-          Feel.tool();
-        }
       });
     }
 
