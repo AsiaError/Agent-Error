@@ -16,7 +16,7 @@ Typing `/model` in the composer opens it too.
 ## New chat defaults
 
 <!-- nav: commonSettings,hubGroupCapabilities,hubSettingsProviders -->
-The top of `Settings › Models` shows **New chat defaults (last choice)**. The model and thinking effort are stored on the current host, not in a second global preference on the phone.
+The top of `Settings › AI & CAPABILITIES › Models` shows **New chat defaults (last choice)**. The model and thinking effort are stored on the current host, not in a second global preference on the phone.
 
 - **Last choice** is the default mode. Changing a chat's model or thinking effort makes the host remember that choice for newly created chats.
 - **Fixed default** appears only on engines that support it. Temporary model changes in a chat no longer overwrite these defaults.
@@ -29,7 +29,7 @@ Switching hosts or reconnecting reads that host's defaults again; unsubmitted ch
 ## Providers
 
 <!-- nav: commonSettings,hubGroupCapabilities,hubSettingsProviders -->
-`Settings › Models` · [Open](dshgo://open/models)
+`Settings › AI & CAPABILITIES › Models` · [Open](dshgo://open/models)
 
 Providers come in three groups:
 
@@ -41,7 +41,7 @@ Providers come in three groups:
 ## Add a custom provider
 
 <!-- nav: commonSettings,hubGroupCapabilities,hubSettingsProviders,engineProviderAdd -->
-`Settings › Models › Add provider`
+`Settings › AI & CAPABILITIES › Models › Add provider`
 
 1. Under **Compatible protocol**, choose OpenAI, Anthropic or Responses, as the service's docs say.
 2. Enter the Base URL and API key. A new provider needs an API key. **Name** is optional; it defaults to the domain in the URL.

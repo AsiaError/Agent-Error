@@ -16,7 +16,6 @@ import '../../l10n/l10n.dart';
 import '../../state/models_state.dart';
 import '../../state/settings_state.dart';
 import '../common/app_sheet.dart';
-import '../common/edge_fade.dart';
 import '../common/empty_view.dart';
 import '../common/pressable.dart';
 import '../common/segmented_pill.dart';
