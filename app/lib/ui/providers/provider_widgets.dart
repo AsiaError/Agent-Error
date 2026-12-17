@@ -77,6 +77,16 @@ class ProviderLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, mark, asset) = _brand(name);
+    if (asset == 'deepseek') {
+      return Semantics(
+        label: name,
+        image: true,
+        child: SizedBox.square(
+          dimension: size,
+          child: Image.asset('assets/providers/deepseek.png', fit: BoxFit.contain),
+        ),
+      );
+    }
     return Semantics(
       label: name,
       image: true,
