@@ -137,7 +137,10 @@ class SearchCapsuleButton extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           height: height,
-          decoration: ShapeDecoration(color: SearchCapsule.fillOf(context), shape: const StadiumBorder()),
+          decoration: ShapeDecoration(
+            color: SearchCapsule.fillOf(context),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
           child: Row(
             children: [
               SizedBox(
@@ -155,7 +158,11 @@ class SearchCapsuleButton extends StatelessWidget {
                   style: style.copyWith(color: dsh.textTertiary),
                 ),
               ),
-              const SizedBox(width: SearchCapsule.slot),
+              SizedBox(
+                width: SearchCapsule.slot,
+                height: height,
+                child: Icon(AppIcons.configure, size: 18, color: dsh.textTertiary),
+              ),
             ],
           ),
         ),

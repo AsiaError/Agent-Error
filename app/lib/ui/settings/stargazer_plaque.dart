@@ -217,6 +217,15 @@ class _WhaleIslandEntryTile extends ConsumerWidget {
   }
 }
 
+/// Whale Island entry row for the Settings Hub's core card.
+class WhaleIslandSettingsTile extends StatelessWidget {
+  const WhaleIslandSettingsTile({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const _WhaleIslandEntryTile(tileKey: ValueKey('settings-whale-island-row'), statusOnTheRight: true);
+}
+
 /// Whale Island entry row perched under `SettingsOverview` on the Settings Hub.
 class WhaleIslandSettingsBanner extends StatelessWidget {
   const WhaleIslandSettingsBanner({super.key});

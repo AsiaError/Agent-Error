@@ -64,6 +64,7 @@ class ChatHeader extends ConsumerStatefulWidget {
     this.onTitleTap,
     this.onNewChat,
     this.onSettings,
+    this.onStop,
     this.hideTitle = false,
     this.scrolledUnder,
   });
@@ -90,6 +91,10 @@ class ChatHeader extends ConsumerStatefulWidget {
 
   /// 「设置」: the gear at the far end of the bar.
   final VoidCallback? onSettings;
+
+  /// Stop the running turn (and any retries) from the red cross at the far
+  /// right; null when nothing is running.
+  final VoidCallback? onStop;
 
   /// New chat has no conversation title or host status; leave the center clear
   /// so the selected model gets the available header space.
@@ -382,6 +387,25 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                               child: Tooltip(
                                 message: l10n.commonSettings,
                                 child: Center(child: Icon(AppIcons.settings, size: 21, color: colors.onSurface)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (widget.onStop case final onStop?)
+                        Padding(
+                          padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),
+                          child: SizedBox.square(
+                            key: const ValueKey('chat-stop-retries'),
+                            dimension: 36,
+                            child: GlassSurface(
+                              tier: GlassTier.chrome,
+                              style: headerButtonStyle,
+                              circle: true,
+                              grouped: true,
+                              onTap: onStop,
+                              child: Tooltip(
+                                message: l10n.commonStop,
+                                child: Center(child: Icon(AppIcons.close, size: 18, color: colors.error)),
                               ),
                             ),
                           ),

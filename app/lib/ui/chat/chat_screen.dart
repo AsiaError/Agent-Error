@@ -2341,6 +2341,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 ref.read(currentSessionProvider.notifier).select(null);
                               },
                         onSettings: _openSettings,
+                        onStop: running && !(chat?.stopping ?? false) ? () => unawaited(_stop()) : null,
                         hideTitle: sessionId == null,
                         // The separate detail-panel key is intentionally removed
                         // from this compact chat header.

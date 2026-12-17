@@ -178,7 +178,7 @@
   "mediaUnavailableTitle": "Generation mode unavailable",
   "mediaUnavailableBody": "The image and video plugin on this host isn't compatible. You can still describe what you want in chat.",
   "mediaUnavailableAction": "Manage plugins",
-  "mediaSettingsTitle": "Images and video",
+  "mediaSettingsTitle": "Images and Video",
   "searchKwMediaGeneration": "image generation,text to image,video generation,AI art,generate images,generate video",
   "mediaSettingsDefaults": "Defaults",
   "mediaSettingsLegacyDefault": "Older general default",

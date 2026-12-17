@@ -203,7 +203,7 @@
     "companion/zz-retry-policy-dsh-llm.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm/lib/index.js": {
-          "after": "45fcd7a3fc94d2bb7cc54dce699110437432ad4b84114d57dd2913c1f7fc3fc4",
+          "after": "aef51b4ec8efff1b905db13cab71e0f477289bb41883086b755c51712ced9d2d",
           "before": "b0f972d9cec0a745b53d6923db80ddeb5a243681ffa8cd5473309ca7f9a2ae2c"
         }
       }
@@ -211,7 +211,7 @@
     "companion/zz-retry-policy-pi-ai.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "3f5beed64d3d8f0faa6f308ff46bd96d126a66c8ddd18d1a8a05657663be050e",
+          "after": "eca3b407004087721afd111590f65d918852aa87a029d0d52dcb37d123da8c88",
           "before": "c52fa0074cdbf535b451ffc5a1a0f53fc61193825657af0543ea56a4cf683dc8"
         }
       }

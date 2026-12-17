@@ -286,7 +286,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get accessPageTitle => 'System permissions';
+  String get accessPageTitle => 'System Permissions';
 
   @override
   String get accessPageSubtitle => 'What each feature needs from Android';
@@ -5857,7 +5857,7 @@ class L10nEn extends L10n {
   String get commonThisPhone => 'This phone';
 
   @override
-  String get commonRemoteHost => 'Remote host';
+  String get commonRemoteHost => 'Remote Host';
 
   @override
   String get commonWeb => 'Web';
@@ -9147,7 +9147,7 @@ class L10nEn extends L10n {
   String get engineShellTitle => 'Command execution';
 
   @override
-  String get engineSearchTitle => 'Web search';
+  String get engineSearchTitle => 'Web Search';
 
   @override
   String get engineSearchNewApiBadge => 'New API';
@@ -12285,13 +12285,13 @@ class L10nEn extends L10n {
   String get hubSettingsPreferences => 'Personal preferences';
 
   @override
-  String get hubSettingsAppearance => 'Appearance';
+  String get hubSettingsAppearance => 'APPEARANCE & GENERAL';
 
   @override
-  String get hubSettingsChatTextSize => 'Chat text size';
+  String get hubSettingsChatTextSize => 'Chat Text Size';
 
   @override
-  String get hubSettingsCollapseSteps => 'Collapse steps when done';
+  String get hubSettingsCollapseSteps => 'Collapse Steps When Done';
 
   @override
   String get hubSettingsCollapseStepsHint => 'Fold thinking and tool calls into one line';
@@ -12306,13 +12306,13 @@ class L10nEn extends L10n {
   String get hubSettingsEngineExtensions => 'Engine and extensions';
 
   @override
-  String get hubSettingsEngine => 'Local engine';
+  String get hubSettingsEngine => 'Local Engine';
 
   @override
   String get hubSettingsProviders => 'Models';
 
   @override
-  String get hubSettingsEngineSettings => 'Engine parameters';
+  String get hubSettingsEngineSettings => 'Engine Parameters';
 
   @override
   String get hubSettingsShareConfig => 'Share configuration';
@@ -12345,7 +12345,7 @@ class L10nEn extends L10n {
   String get hubSettingsApiKeyHint => 'Add an API key to start chatting';
 
   @override
-  String get hubSettingsSignInAccount => 'Sign in to DeepSeek';
+  String get hubSettingsSignInAccount => 'Sign in your AI';
 
   @override
   String get hubSettingsOrApiKey => 'Or add an API key';
@@ -12573,19 +12573,19 @@ class L10nEn extends L10n {
   String get hubPluginComponentSeparator => ', ';
 
   @override
-  String get hubGroupAi => 'AI';
+  String get hubGroupAi => 'ACCOUNT & CORE AI';
 
   @override
-  String get hubGroupCapabilities => 'Capabilities';
+  String get hubGroupCapabilities => 'AI & CAPABILITIES';
 
   @override
   String get hubGroupGeneral => 'General';
 
   @override
-  String get hubGroupHosts => 'Hosts';
+  String get hubGroupHosts => 'PERFORMANCE & HOSTS';
 
   @override
-  String get hubGroupHelp => 'Help and about';
+  String get hubGroupHelp => 'HELP & ABOUT';
 
   @override
   String get hubPersonalization => 'Personalization';
@@ -12600,7 +12600,7 @@ class L10nEn extends L10n {
   String get hubPersonalizationWorkStyle => 'Working style';
 
   @override
-  String get hubPrivacy => 'Privacy and sharing';
+  String get hubPrivacy => 'Privacy and Sharing';
 
   @override
   String get hubPrivacySharing => 'Sharing';
@@ -12639,7 +12639,7 @@ class L10nEn extends L10n {
   String get hubTableTintNoneHint => 'Grid lines only, the lightest';
 
   @override
-  String get hubAbout => 'About Agent Error';
+  String get hubAbout => 'About Agent';
 
   @override
   String get hubAboutAuthor => 'Original author of Agent Error';
@@ -13013,13 +13013,13 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get whaleIslandSettingsEntryTitle => 'Whale Island · 3D Diorama';
+  String get whaleIslandSettingsEntryTitle => 'Whale Island';
 
   @override
   String get whaleIslandSettingsEntryUnlit => 'Star to claim your own number';
 
   @override
-  String get whaleIslandEntryValueUnlit => 'Star to claim';
+  String get whaleIslandEntryValueUnlit => '3D Diorama · Star to claim';
 
   @override
   String whaleIslandSettingsEntryLit(int serial) {
@@ -15002,7 +15002,7 @@ class L10nEn extends L10n {
   String get mediaUnavailableAction => 'Manage plugins';
 
   @override
-  String get mediaSettingsTitle => 'Images and video';
+  String get mediaSettingsTitle => 'Images and Video';
 
   @override
   String get searchKwMediaGeneration =>
@@ -15562,7 +15562,7 @@ class L10nEn extends L10n {
   String get phoneEngineAutoStart => 'Start when Agent Error opens';
 
   @override
-  String get phoneEngineKeepAlive => 'Background running';
+  String get phoneEngineKeepAlive => 'Background Running';
 
   @override
   String get phoneEngineKeepAliveHint => 'Prevent Android from stopping the engine';
@@ -16132,7 +16132,7 @@ class L10nEn extends L10n {
   String get phoneStopFailed => 'Couldn’t stop. Tap “Stop” on the floating bar or notification.';
 
   @override
-  String get phoneControlTitle => 'Phone control';
+  String get phoneControlTitle => 'Phone Control';
 
   @override
   String get phoneControlSubtitle => 'Reads the screen and taps for you. Stop anytime.';

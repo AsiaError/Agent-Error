@@ -378,20 +378,18 @@ const pluginFormPrefix = 'plugin:';
 // ── Pages ────────────────────────────────────────────────────────────────────
 
 // The hub's groups, by intent.
-String _ai(L10n l) => l.hubGroupAi;
 String _abilities(L10n l) => l.hubGroupCapabilities;
 String _look(L10n l) => l.hubSettingsAppearance;
-String _general(L10n l) => l.hubGroupGeneral;
 String _hosts(L10n l) => l.hubGroupHosts;
 String _help(L10n l) => l.hubGroupHelp;
 
 final _pages = <SettingsPageMeta>[
   SettingsPageMeta(SettingsPageId.hub, title: (l) => l.commonSettings, parent: null, links: const ['settings']),
-  // AI
+  // AI & Capabilities
   SettingsPageMeta(
     SettingsPageId.models,
     title: (l) => l.hubSettingsProviders,
-    group: _ai,
+    group: _abilities,
     keywords: (l) => l.searchKwModels,
     freq: Freq.medium,
     links: const ['models'],
@@ -399,7 +397,7 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.permission,
     title: (l) => l.featuresPermissions,
-    group: _ai,
+    group: _abilities,
     keywords: (l) => l.searchKwPermission,
     freq: Freq.medium,
     links: const ['permission'],
@@ -407,7 +405,7 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.personalization,
     title: (l) => l.hubPersonalization,
-    group: _ai,
+    group: _abilities,
     keywords: (l) => l.searchKwPersonalization,
     links: const ['personalization'],
   ),
@@ -425,7 +423,6 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwAgentPresets,
     links: const ['agent-presets'],
   ),
-  // 能力
   SettingsPageMeta(
     SettingsPageId.phone,
     title: (l) => l.phoneControlTitle,
@@ -518,7 +515,7 @@ final _pages = <SettingsPageMeta>[
     freq: Freq.medium,
     links: const ['plugins'],
   ),
-  // 外观
+  // Appearance & General
   SettingsPageMeta(
     SettingsPageId.appearance,
     title: (l) => l.pluginsTheme,
@@ -537,18 +534,17 @@ final _pages = <SettingsPageMeta>[
     links: const ['pets'],
     condition: SpotCondition.petsShown,
   ),
-  // 通用
   SettingsPageMeta(
     SettingsPageId.interface,
     title: (l) => l.hubSettingsInterface,
-    group: _general,
+    group: _look,
     keywords: (l) => l.searchKwInterface,
     links: const ['interface'],
   ),
   SettingsPageMeta(
     SettingsPageId.notifications,
     title: (l) => l.pluginsNotifications,
-    group: _general,
+    group: _look,
     keywords: (l) => l.searchKwNotifications,
     freq: Freq.medium,
     links: const ['notifications'],
@@ -556,7 +552,7 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.voice,
     title: (l) => l.voiceSettingsTitle,
-    group: _general,
+    group: _look,
     keywords: (l) => l.searchKwVoice,
     ohosKeywords: (l) => l.harmonyKwVoice,
     links: const ['voice'],
@@ -571,14 +567,14 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.performance,
     title: (l) => l.performanceTitle,
-    group: _general,
+    group: _hosts,
     keywords: (l) => l.searchKwPerformance,
     links: const ['performance'],
   ),
   SettingsPageMeta(
     SettingsPageId.background,
     title: (l) => l.phoneEngineKeepAlive,
-    group: _general,
+    group: _hosts,
     keywords: (l) => l.searchKwBackground,
     ohosKeywords: (l) => l.harmonyKwBackground,
     freq: Freq.medium,
@@ -587,7 +583,7 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.systemAccess,
     title: (l) => l.accessPageTitle,
-    group: _general,
+    group: _hosts,
     keywords: (l) => l.searchKwSystemAccess,
     ohosKeywords: (l) => l.harmonyKwSystemAccess,
     freq: Freq.medium,
@@ -596,7 +592,7 @@ final _pages = <SettingsPageMeta>[
   SettingsPageMeta(
     SettingsPageId.privacy,
     title: (l) => l.hubPrivacy,
-    group: _general,
+    group: _hosts,
     keywords: (l) => l.searchKwPrivacy,
     links: const ['privacy'],
   ),
@@ -607,7 +603,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwSharedLinks,
     links: const ['shared-links'],
   ),
-  // 主机
+  // Performance & Hosts
   SettingsPageMeta(
     SettingsPageId.engine,
     title: (l) => l.hubSettingsEngine,
@@ -666,7 +662,7 @@ final _pages = <SettingsPageMeta>[
     links: const ['all-features'],
     row: false,
   ),
-  // 帮助与关于
+  // Help & About
   SettingsPageMeta(
     SettingsPageId.diagnostics,
     title: (l) => l.phoneEngineDiagnostics,
@@ -715,7 +711,7 @@ abstract final class Spots {
   static final language = SettingSpot(
     'language',
     page: SettingsPageId.hub,
-    group: _general,
+    group: _look,
     title: (l) => l.localeTitle,
     keywords: (l) => l.searchKwLanguage,
   );

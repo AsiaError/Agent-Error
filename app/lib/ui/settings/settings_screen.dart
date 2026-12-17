@@ -11,7 +11,6 @@ import '../../state/android_features.dart';
 import '../../state/ask_ai.dart' show askAiAvailableProvider;
 import '../../state/balance_state.dart';
 import '../../state/connection_state.dart';
-import '../../state/easter_egg_state.dart';
 import '../../state/engine_settings_state.dart';
 import '../../state/features_state.dart';
 import '../../state/hosts_state.dart';
@@ -22,7 +21,6 @@ import '../../state/settings_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../../state/system_actions_state.dart';
 import '../../state/ui_mode_state.dart';
-import '../../state/update_state.dart';
 import '../account/account_page.dart';
 import '../account/account_widgets.dart';
 import '../chat/balance_widgets.dart' show formatMoney;
@@ -35,7 +33,7 @@ import '../engine/engine_status.dart';
 import '../engine_settings/engine_settings_hub.dart';
 import '../engine_settings/web_search_page.dart';
 import 'media_settings_page.dart';
-import 'stargazer_plaque.dart' show StargazerHubPill, WhaleIslandSettingsBanner;
+import 'stargazer_plaque.dart' show WhaleIslandSettingsTile;
 import '../features/feature_catalog.dart' show communityPage;
 import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
@@ -53,7 +51,6 @@ import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import '../update/update_tiles.dart' show UpdateBadge;
 import 'about_page.dart';
 import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
@@ -98,13 +95,13 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final runtime = ref.watch(localRuntimeProvider);
     final engine = EngineStatusView.of(runtime);
+    final dsh = runtime.status.dshVersion;
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final android = ref.watch(androidSystemFeaturesProvider);
     final ios = ref.watch(operatingSystemProvider) == 'ios';
     final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
     final slim = ref.watch(slimModeProvider);
-    final host = ref.watch(activeHostProvider);
     Widget? text(String? value, {Color? color}) =>
         value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
 
@@ -132,10 +129,6 @@ class SettingsScreen extends ConsumerWidget {
     final exempt = android ? ref.watch(batteryExemptProvider).value : null;
     // 主机.
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh.length));
-    final hostName = host.isLocal ? l10n.commonThisPhone : ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
-    // 帮助与关于.
-    final update = ref.watch(appUpdateProvider);
-    final newVersion = update.hasUpdate && !update.isSkipped;
 
     final page = AppPage.list(
       title: l10n.commonSettings,
@@ -148,50 +141,56 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => Navigator.of(context).push(SettingsSearchPage.route()),
           ),
         ),
-        const SettingsOverview(),
-        if (!ref.watch(accountProvider.select((state) => state.signedIn)) && host.isLocal)
-          SettingsSection(
-            title: 'DeepSeek',
-            children: [
-              SettingsTile(
-                icon: AppIcons.profile,
-                tint: SettingsHues.ai,
-                title: 'Sign in with DeepSeek',
-                value: const Text('Sign in to DeepSeek'),
-                onTap: () => _push(context, const AccountPage()),
-              ),
-            ],
-          ),
-        if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsBanner(),
         SettingsSection(
           title: l10n.hubGroupAi,
           children: [
+            const SettingsOverview(compact: true),
+            SettingsTile(
+              icon: AppIcons.engine,
+              tint: SettingsHues.ai,
+              title: l10n.hubSettingsEngine,
+              value: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StatusChip(tone: engine.tone, label: engine.label),
+                  if (dsh != null) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'DSH $dsh',
+                      style: AppType.monoLabel(color: colors.textTertiary).copyWith(fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+              onTap: () => _push(context, const EngineScreen()),
+            ),
+            if (slim.shows(SlimFeature.whaleIsland)) const WhaleIslandSettingsTile(),
+          ],
+        ),
+        SettingsSection(
+          title: l10n.hubGroupCapabilities,
+          children: [
+            SettingsTile(
+              icon: AppIcons.providers,
+              tint: SettingsHues.abilities,
+              title: l10n.engineProviderTitle,
+              subtitle: l10n.engineProvidersCompatibleHint,
+              onTap: () => _push(context, const ProvidersPage()),
+            ),
             SettingsTile(
               icon: AppIcons.permissions,
-              tint: SettingsHues.ai,
+              tint: SettingsHues.abilities,
               spot: SettingsIndex.entry(SettingsPageId.permission),
               value: text(permission?.$1, color: permission?.$2 == true ? colors.warning : null),
               onTap: () => _push(context, PermissionPage(sessionId: ref.read(currentSessionProvider))),
             ),
             SettingsTile(
               icon: AppIcons.profile,
-              tint: SettingsHues.ai,
+              tint: SettingsHues.abilities,
               spot: SettingsIndex.entry(SettingsPageId.personalization),
               value: text(prefs),
               onTap: () => _push(context, const PersonalizationPage()),
             ),
-            SettingsTile(
-              icon: AppIcons.providers,
-              tint: SettingsHues.ai,
-              title: l10n.engineProviderTitle,
-              subtitle: l10n.engineProvidersCompatibleHint,
-              onTap: () => _push(context, const ProvidersPage()),
-            ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupCapabilities,
-          children: [
             if (android || ios)
               SettingsTile(
                 icon: AppIcons.phoneControl,
@@ -236,42 +235,16 @@ class SettingsScreen extends ConsumerWidget {
                     ),
               onTap: () => _push(context, const PluginsScreen()),
             ),
-            // The plugins' own settings sections, when the host has any.
             ...pluginSettingsTiles(ref, tint: SettingsHues.abilities),
           ],
         ),
         SettingsSection(
-          title: l10n.hubSettingsAppearance,
+          title: l10n.hubGroupHosts,
           children: [
-            const AppearanceEntryTile(tint: SettingsHues.appearance),
-            const ChatTextSizeTile(tint: SettingsHues.appearance),
-            SettingsSwitchTile(
-              icon: AppIcons.foldTurns,
-              tint: SettingsHues.appearance,
-              spot: Spots.foldTurns,
-              value: settings.foldCompletedTurns,
-              onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
-            ),
-            if (slim.shows(SlimFeature.pets)) const PetEntryTile(tint: SettingsHues.appearance),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupGeneral,
-          children: [
-            SettingsTile(
-              icon: AppIcons.swap,
-              tint: SettingsHues.general,
-              spot: SettingsIndex.entry(SettingsPageId.interface),
-              value: Text(slim.on ? l10n.slimInterfaceValue(uiMode.label) : uiMode.label),
-              onTap: () => _push(context, const InterfacePage()),
-            ),
-            const LanguageSettingsTile(tint: SettingsHues.general),
-            const NotificationSettingsTile(tint: SettingsHues.general),
-            const VoiceSettingsTile(tint: SettingsHues.general),
-            const PerformanceSettingsTile(tint: SettingsHues.general),
+            const PerformanceSettingsTile(tint: SettingsHues.hosts),
             SettingsTile(
               icon: AppIcons.keepAlive,
-              tint: SettingsHues.general,
+              tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.background),
               value: text(
                 exempt == null ? null : (exempt ? l10n.hubValueAllowed : l10n.hubValueNeedsSetup),
@@ -281,21 +254,16 @@ class SettingsScreen extends ConsumerWidget {
             ),
             SettingsTile(
               icon: AppIcons.systemAccess,
-              tint: SettingsHues.general,
+              tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.systemAccess),
               onTap: () => _push(context, const SystemAccessPage()),
             ),
             SettingsTile(
               icon: AppIcons.privacy,
-              tint: SettingsHues.general,
+              tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.privacy),
               onTap: () => _push(context, const PrivacyPage()),
             ),
-          ],
-        ),
-        SettingsSection(
-          title: l10n.hubGroupHosts,
-          children: [
             SettingsTile(
               icon: AppIcons.engine,
               tint: SettingsHues.hosts,
@@ -314,9 +282,34 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.configure,
               tint: SettingsHues.hosts,
               spot: SettingsIndex.entry(SettingsPageId.engineParams),
-              value: Text(hostName),
+              value: Text(l10n.commonDefault),
               onTap: () => _push(context, const EngineSettingsHubPage()),
             ),
+          ],
+        ),
+        SettingsSection(
+          title: l10n.hubSettingsAppearance,
+          children: [
+            const AppearanceEntryTile(tint: SettingsHues.appearance),
+            const ChatTextSizeTile(tint: SettingsHues.appearance),
+            SettingsSwitchTile(
+              icon: AppIcons.foldTurns,
+              tint: SettingsHues.appearance,
+              spot: Spots.foldTurns,
+              value: settings.foldCompletedTurns,
+              onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
+            ),
+            if (slim.shows(SlimFeature.pets)) const PetEntryTile(tint: SettingsHues.appearance),
+            SettingsTile(
+              icon: AppIcons.swap,
+              tint: SettingsHues.appearance,
+              spot: SettingsIndex.entry(SettingsPageId.interface),
+              value: Text(slim.on ? l10n.slimInterfaceValue(uiMode.label) : uiMode.label),
+              onTap: () => _push(context, const InterfacePage()),
+            ),
+            const LanguageSettingsTile(tint: SettingsHues.appearance),
+            const NotificationSettingsTile(tint: SettingsHues.appearance),
+            const VoiceSettingsTile(tint: SettingsHues.appearance),
           ],
         ),
         SettingsSection(
@@ -328,7 +321,6 @@ class SettingsScreen extends ConsumerWidget {
                 icon: AppIcons.askAi,
                 tint: SettingsHues.help,
                 spot: Spots.askAi,
-                value: Text(l10n.askAiTooltip),
                 onTap: () => unawaited(askAi(context, AskAiTopic.overview)),
               ),
             if (slim.shows(SlimFeature.community))
@@ -348,11 +340,6 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.info,
               tint: SettingsHues.help,
               spot: SettingsIndex.entry(SettingsPageId.about),
-              value: newVersion
-                  ? UpdateBadge(l10n.hubAboutNewVersion)
-                  : ref.watch(easterEggProvider.select((s) => s.isStargazer))
-                  ? StargazerHubPill(version: update.current.name)
-                  : Text(update.current.name, style: AppType.tabular(Theme.of(context).textTheme.bodyMedium!)),
               onTap: () => _push(context, const AboutPage()),
             ),
           ],
@@ -397,7 +384,10 @@ class SettingsScreen extends ConsumerWidget {
 /// use there is nothing here to sign in to: the card shows that host and
 /// opens 远程主机.
 class SettingsOverview extends ConsumerStatefulWidget {
-  const SettingsOverview({super.key});
+  const SettingsOverview({super.key, this.compact = false});
+
+  /// Render as one row inside a [SettingsSection] instead of the full card.
+  final bool compact;
 
   @override
   ConsumerState<SettingsOverview> createState() => _SettingsOverviewState();
@@ -481,6 +471,18 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
         subtitle = l10n.hubSettingsOrApiKey;
     }
     final dsh = runtime.status.dshVersion;
+    if (widget.compact) {
+      return SpotAnchor(
+        spot: SettingsIndex.entry(SettingsPageId.account),
+        child: SettingsTile(
+          icon: account.signedIn ? AppIcons.profile : AppIcons.apiKey,
+          tint: SettingsHues.ai,
+          title: title,
+          subtitle: subtitle,
+          onTap: () => _push(hostLink != null ? const RemoteScreen() : const AccountPage()),
+        ),
+      );
+    }
     // The card is 账号's way in (its title is whoever is signed in).
     return SpotAnchor(
       spot: SettingsIndex.entry(SettingsPageId.account),
