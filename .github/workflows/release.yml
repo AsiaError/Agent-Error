@@ -10,8 +10,8 @@
 # marks the release as a pre-release (0.0.2-beta.1 style versions are marked
 # automatically).
 #
-# Signing: release signing is deliberately disabled until a stable project key is
-# available. The workflow must never create or publish a debug-signed APK.
+# Signing: every public release must use the stable project key. Missing or partial
+# signing secrets fail before the APK is published; the Android debug key is never allowed.
 name: Release
 
 on:
@@ -173,11 +173,29 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Ensure release signing is disabled
+      - name: Configure the mandatory release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          rm -f app/android/key.properties "$RUNNER_TEMP/release.jks"
-          echo "Release signing is disabled; Gradle must produce an unsigned APK."
+          : "${KEYSTORE_BASE64:?missing ANDROID_KEYSTORE_BASE64; refusing to publish an unsigned release}"
+          : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
+          : "${KEY_PASSWORD:?missing ANDROID_KEY_PASSWORD}"
+          store="$RUNNER_TEMP/release.jks"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          cat > app/android/key.properties <<EOF
+          storeFile=$store
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          umask 022
+          echo "Configured project release key alias $KEY_ALIAS"
 
       - name: Install the NDK
         run: |
@@ -207,7 +225,7 @@ jobs:
           tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" --build-number "$code" \
             -- --dart-define=DSH_UPDATE_MIRROR=
 
-      - name: Verify the APK is unsigned and generate assets
+      - name: Verify the release signer and generate assets
         id: assets
         env:
           VERSION_NAME: ${{ needs.version.outputs.version }}
@@ -220,16 +238,8 @@ jobs:
           apk=app/build/app/outputs/flutter-apk/app-arm64-release.apk
           apksigner=$(find "$ANDROID_HOME/build-tools" -path '*/apksigner' -type f | sort -V | tail -1)
           test -x "$apksigner"
-          if "$apksigner" verify --verbose --print-certs "$apk" >"$RUNNER_TEMP/apksigner.txt" 2>&1; then
-            cat "$RUNNER_TEMP/apksigner.txt"
-            echo "release APK unexpectedly has an Android signature; refusing to publish" >&2
-            exit 1
-          fi
-          if unzip -Z1 "$apk" | grep -Eq '^META-INF/[^/]+\.(RSA|DSA|EC|SF)$'; then
-            echo "release APK contains signature files; refusing to publish" >&2
-            exit 1
-          fi
-          echo "Verified: release APK is unsigned (not installable as an Android update)."
+          "$apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/apksigner.txt"
+          ! grep -q 'CN=Android Debug' "$RUNNER_TEMP/apksigner.txt"
           out="$RUNNER_TEMP/release-assets"
           rm -rf "$out"
           mkdir -p "$out"
@@ -242,6 +252,10 @@ jobs:
             echo "apk=agent-error-$VERSION_NAME-arm64.apk"
           } >> "$GITHUB_OUTPUT"
           cat "$out/update.json"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" app/android/key.properties
 
       - name: Publish the release
         env:
@@ -256,8 +270,7 @@ jobs:
           {
             echo "Agent Error $VERSION_NAME for Android (arm64, Android 8.0+)."
             echo
-            echo "WARNING: this APK is unsigned and is not installable as an Android update until a stable release key is configured."
-            echo "The SHA256SUMS file still verifies the exact published bytes."
+            echo "Install: download \`$APK\` and open it. Verify with \`SHA256SUMS\` if you like."
             echo
             echo "Changes since the previous release:"
             echo
