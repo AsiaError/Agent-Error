@@ -1,5 +1,7 @@
 # Refresh the requested checkpoint before cold reads; upstream exposes only the already loaded record (title-projection-refresh.test.mjs).
 # Session deletion: Forget checkpoints and fence stale reads/writes; upstream has no delete lifecycle (session-deletion-core, live).
+# A late checkpoint must never regress a newer record (monotonic seq guard in dshGoPut); without it a
+# delayed creation checkpoint recreates a deleted cache and readers serve asOfSeq -1 under CI load.
 --- a/node_modules/@deepseek-ai/dsh-session-projection-cache/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-session-projection-cache/lib/index.js
 @@ -159,6 +159,10 @@
@@ -29,7 +31,7 @@
  		const record = this.requireTable().get(header.id);
  		if (record === void 0) return void 0;
  		const expected = lifecycleIdentityOf(header);
-@@ -295,7 +301,20 @@
+@@ -295,9 +301,27 @@
  		}
  	}
  	/** Replace one session's stored record with its log identity and a detached snapshot of `rows`. */
@@ -49,4 +51,27 @@
 +	async dshGoPut(id, identity, rows) {
  		const detached = snapshotJsonValue(rows);
  		if (detached === void 0) throw new TypeError("projection checkpoint is not losslessly JSON-serializable (a unit state violates the plain-JSON contract)");
++		// A late checkpoint must never regress this record to an older cut: the cache is a
++		// fold shortcut, and a regressed row makes readers serve state they had already
++		// advanced past (title-projection-refresh.test.mjs fails under CI load without it).
++		const previous = this.requireTable().get(id);
++		if (previous !== void 0 && identityMatches(previous.identity, identity) && highestSeq(previous.rows) > highestSeq(detached)) return;
  		await this.requireTable().put(id, {
+ 			identity,
+ 			rows: detached
+@@ -309,6 +333,15 @@
+ 		return this.table;
+ 	}
+ };
++/** Highest folded seq in one checkpoint's rows; a checkpoint that folded nothing is -1. */
++function highestSeq(rows) {
++	let highest = -1;
++	for (const key of Object.keys(rows)) {
++		const seq = rows[key]?.seq;
++		if (typeof seq === "number" && seq > highest) highest = seq;
++	}
++	return highest;
++}
+ /** Project a header onto the identity fields a header alone can witness. */
+ function lifecycleIdentityOf(header) {
+ 	return {
