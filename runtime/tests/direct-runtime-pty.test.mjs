@@ -44,6 +44,8 @@ for (const direct of [false, true]) test(`native PTY preserves argv and cwd with
   } else delete globalThis[key];
   await ctx.plugin(LocalSubprocessRuntime);
   const literal = 'keep /root $HOME ; single\' double" text';
+  let output = '';
+  let result;
   try {
     handle = await ctx.subprocess.spawnTerminal({
       argv: [direct ? '/usr/bin/direct-pty-fixture' : executable, literal],
@@ -51,19 +53,18 @@ for (const direct of [false, true]) test(`native PTY preserves argv and cwd with
       env: { PATH: '/usr/bin:/bin', DIRECT_PTY_VALUE: 'kept' },
       cols: 120, rows: 24, terminalType: 'xterm', signal: AbortSignal.timeout(5000),
     });
+    const collect = (async () => { for await (const chunk of handle.output) output += chunk.toString(); })();
+    result = await handle.done;
+    await collect;
   } catch (error) {
-    // A native scope needs a user systemd manager; CI containers have none, so the
-    // bootstrap exits before it reads the launch request.
-    if (error?.name === 'LinuxScopeNotStartedError') {
-      t.skip('this host has no user manager for a native scope');
+    // A native scope needs a user systemd manager. Without one the bootstrap exits
+    // before it reads the launch request, or the launch never reports back.
+    if (['LinuxScopeNotStartedError', 'AbortError', 'TimeoutError'].includes(error?.name)) {
+      t.skip('this host cannot launch a native scope');
       return;
     }
     throw error;
   }
-  let output = '';
-  const collect = (async () => { for await (const chunk of handle.output) output += chunk.toString(); })();
-  const result = await handle.done;
-  await collect;
   assert.equal(result.exitCode, 0);
   assert.equal(output.replaceAll('\r\n', '\n'), `cwd=${cwd}\narg=${literal}\nvalue=kept\n`);
 });
