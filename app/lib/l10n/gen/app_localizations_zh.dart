@@ -9255,15 +9255,6 @@ class L10nZh extends L10n {
   String get engineProviderModelId => '模型 ID';
 
   @override
-  String get engineProviderModelNameOptional => '模型名称（可选）';
-
-  @override
-  String get engineProviderModelNameHint => '比如：GPT-4.1';
-
-  @override
-  String get engineProviderModelIdHint => '比如：gpt-4.1-mini';
-
-  @override
   String get engineProviderSelectModels => '选择模型';
 
   @override
@@ -9721,6 +9712,15 @@ class L10nZh extends L10n {
 
   @override
   String get engineActionCardsHint => '回答下方给出推荐卡片';
+
+  @override
+  String get engineProviderModelNameOptional => '模型名称（可选）';
+
+  @override
+  String get engineProviderModelNameHint => '比如：GPT-4.1';
+
+  @override
+  String get engineProviderModelIdHint => '比如：gpt-4.1-mini';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';

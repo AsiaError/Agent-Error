@@ -17316,15 +17316,6 @@ abstract class L10n {
   /// **'模型 ID'**
   String get engineProviderModelId;
 
-  /// No description provided for @engineProviderModelNameOptional.
-  String get engineProviderModelNameOptional;
-
-  /// No description provided for @engineProviderModelNameHint.
-  String get engineProviderModelNameHint;
-
-  /// No description provided for @engineProviderModelIdHint.
-  String get engineProviderModelIdHint;
-
   /// No description provided for @engineProviderSelectModels.
   ///
   /// In zh, this message translates to:
@@ -17394,7 +17385,7 @@ abstract class L10n {
   /// No description provided for @engineProvidersTitle.
   ///
   /// In zh, this message translates to:
-  /// **'模型'**
+  /// **'提供商'**
   String get engineProvidersTitle;
 
   /// No description provided for @engineProvidersNotConnected.
@@ -17484,7 +17475,7 @@ abstract class L10n {
   /// No description provided for @engineProvidersCustom.
   ///
   /// In zh, this message translates to:
-  /// **'自定义'**
+  /// **'提供商'**
   String get engineProvidersCustom;
 
   /// No description provided for @engineProvidersCompatibleHint.
@@ -18044,6 +18035,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'回答下方给出推荐卡片'**
   String get engineActionCardsHint;
+
+  /// No description provided for @engineProviderModelNameOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型名称（可选）'**
+  String get engineProviderModelNameOptional;
+
+  /// No description provided for @engineProviderModelNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'比如：GPT-4.1'**
+  String get engineProviderModelNameHint;
+
+  /// No description provided for @engineProviderModelIdHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'比如：gpt-4.1-mini'**
+  String get engineProviderModelIdHint;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -41730,7 +41739,7 @@ abstract class L10n {
   /// No description provided for @shellWelcomeMessage.
   ///
   /// In zh, this message translates to:
-  /// **'把 DeepSeek 智能体\n装进口袋'**
+  /// **'Agent Error，\n你的自动化测试与开发智能体\n就在手机里'**
   String get shellWelcomeMessage;
 
   /// No description provided for @shellGetStarted.

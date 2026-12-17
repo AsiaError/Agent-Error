@@ -9750,15 +9750,6 @@ class L10nEn extends L10n {
   String get engineProviderModelId => 'Model ID';
 
   @override
-  String get engineProviderModelNameOptional => 'Model name (optional)';
-
-  @override
-  String get engineProviderModelNameHint => 'e.g. GPT-4.1';
-
-  @override
-  String get engineProviderModelIdHint => 'e.g. gpt-4.1-mini';
-
-  @override
   String get engineProviderSelectModels => 'Select models';
 
   @override
@@ -10248,6 +10239,15 @@ class L10nEn extends L10n {
 
   @override
   String get engineActionCardsHint => 'Cards below answers';
+
+  @override
+  String get engineProviderModelNameOptional => 'Model name (optional)';
+
+  @override
+  String get engineProviderModelNameHint => 'e.g. GPT-4.1';
+
+  @override
+  String get engineProviderModelIdHint => 'e.g. gpt-4.1-mini';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
