@@ -83,8 +83,8 @@
     "companion/dsh-llm-pi-ai.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768",
-          "before": "7cebb293090f4828c0bd573d82792be55629b437da1565349a780dfdf13bde6d"
+          "after": "c52fa0074cdbf535b451ffc5a1a0f53fc61193825657af0543ea56a4cf683dc8",
+          "before": "0b6cc209758d44d9555c20c4d3bc7cf6cdbe6ef59997cc63fd9408d8271c98a8"
         }
       }
     },
@@ -211,8 +211,8 @@
     "companion/zz-retry-policy-pi-ai.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "2f212b8fc1a4ec8692e5f60eff3cfd95a95c83cd3494cd64dfc911ca194cf49f",
-          "before": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768"
+          "after": "3f5beed64d3d8f0faa6f308ff46bd96d126a66c8ddd18d1a8a05657663be050e",
+          "before": "c52fa0074cdbf535b451ffc5a1a0f53fc61193825657af0543ea56a4cf683dc8"
         }
       }
     },
