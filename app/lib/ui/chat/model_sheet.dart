@@ -56,17 +56,20 @@ String modelShortName(ModelSelection? selection, ModelCatalog? catalog) {
   return shortModelName(findModel(catalog, selection)?.name ?? selection.model);
 }
 
-/// Name both parts of the route: model IDs can overlap across providers, and a
-/// provider with a missing key may be absent from the live catalog.
+/// Disambiguate model IDs shared by providers, and name routes absent from the
+/// catalog so a missing credential does not leave a bare, misleading model name.
 String modelDisplayName(ModelSelection? selection, ModelCatalog? catalog) {
   if (selection == null) return appL10n.viewModelSelect;
-  final groupName = catalog?.groups
-      .where((group) => group.id == selection.provider)
-      .map((group) => group.name.trim())
-      .firstOrNull;
+  final group = catalog?.groups.where((group) => group.id == selection.provider).firstOrNull;
+  final groupName = group?.name.trim();
+  final ambiguous = catalog?.groups.any(
+        (group) => group.id != selection.provider && group.models.any((model) => model.id == selection.model),
+      ) ??
+      false;
+  if (groupName?.isNotEmpty == true && !ambiguous) return modelShortName(selection, catalog);
   final providerName = switch (selection.provider) {
     'deepseek-official' => groupName?.isNotEmpty == true ? groupName! : 'DeepSeek',
-    'openrouter' => groupName?.isNotEmpty == true ? groupName! : 'OpenRouter',
+    'openrouter' || 'custom-openrouter' => groupName?.isNotEmpty == true ? groupName! : 'OpenRouter',
     _ => groupName?.isNotEmpty == true ? groupName! : selection.provider,
   };
   return '$providerName · ${modelShortName(selection, catalog)}';

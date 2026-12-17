@@ -47,6 +47,13 @@ void main() {
       modelDisplayName(const ModelSelection(provider: 'custom-gateway', model: 'deepseek-flash'), both),
       'Gateway · Gateway Flash',
     );
+    const officialOnly = ModelCatalog(
+      defaultSelection: official,
+      routableProviders: ['deepseek-official'],
+      groups: [ProviderGroup('deepseek-official', 'DeepSeek', [builtin])],
+      failures: [],
+    );
+    expect(modelDisplayName(official, officialOnly), 'Official Flash');
     expect(findModel(both, const ModelSelection(provider: 'custom-gateway', model: 'deepseek-flash')), same(custom));
   });
 
