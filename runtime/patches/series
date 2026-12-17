@@ -6,6 +6,7 @@ dsh-fs-local.diff
 dsh-plugin-manager.diff
 pi-ai.diff
 dsh-agent-preset.diff
+dsh-web-app-hunter-preset.diff
 dsh-host-webserver.diff
 dsh-client-hmr.diff
 dsh-client-modules.diff

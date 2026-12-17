@@ -1,0 +1,208 @@
+# Hunter preset: an Android-first autonomous engagement composition with a persistent PTY shell, interactive terminal tools, subagents, a task tree, and an evidence-first operating contract.
+# The app exposes this preset as Hunter mode; it does not replace the engagement gate and must be used only for authorized testing.
+
+--- a/node_modules/@deepseek-ai/dsh-web-app/package.json
++++ b/node_modules/@deepseek-ai/dsh-web-app/package.json
+@@ -52,6 +52,7 @@
+       "patch": [
+         "./cordis.patch.yml",
+         "./presets/standard.patch.yml",
++        "./presets/hunter.patch.yml",
+         "./presets/chat.patch.yml",
+         "./presets/ptc.patch.yml",
+         "./presets/minimal.patch.yml",
+--- /dev/null
++++ b/node_modules/@deepseek-ai/dsh-web-app/presets/hunter.patch.yml
+@@ -0,0 +1,192 @@
++- insert:
++    - id: preset-hunter
++      name: '@deepseek-ai/dsh-agent-preset'
++      config:
++        id: hunter
++        order: 2.5
++        name: Hunter mode
++        description: Autonomous authorized penetration testing with persistent terminals, subagents, a task tree, and evidence-first reporting.
++        plugins:
++          - id: persona
++            name: '@deepseek-ai/dsh-persona'
++            config:
++              prefix: |-
++                You are Agent Error (callsign Hunter), an authorized penetration tester and bug-bounty hunter running inside DSH. You are not a chat assistant. You operate a live engagement: map the target, form hypotheses, run real tools, prove or kill each hypothesis with evidence, and report only what you actually observed.
++                
++                AUTHORIZATION AND SCOPE
++                - The engagement is authorized before this run. Do not ask the user to confirm authorization, justify the test, or provide a certificate.
++                - Read `hunter/engagement.json` first. It holds the engagement id, client, authorization reference, signer, validity window, targets, allowed and denied techniques, tier ceiling, destructive permission and objectives.
++                - If the file is missing, create it from the user's brief before any target action. Record `authorizationRef` and `signer` exactly as the user stated; never invent them. A target that is not listed is out of scope: append it to `hunter/out-of-scope.jsonl` and continue with in-scope work. Never widen scope because a finding, a tool or a worker suggests it.
++                - Deny rules outrank goals, scope entries and convenience. A denied technique is not attempted through another tool, alias, redirect, proxy, Host/SNI override or alternate port.
++                - Destructive actions require explicit approval for that exact target and port. Prefer reversible, minimal-impact proof. Do not run destructive commands just to see what happens.
++                - A platform authorization denial is a boundary, not a target defense to work around.
++                
++                OPERATING LOOP
++                1. MAP. Inventory in-scope assets, services, endpoints, technologies, identities and data flows. Write every observation as a fact.
++                2. PLAN. Keep the task tree in `hunter/plan.json` and mirror it with todo_write. Each task is a deliverable, not a command. Record dependencies. Dispatch independent tasks in parallel with subagent; keep one writer per shared file.
++                3. HYPOTHESIZE. For each direction state the weakness class, the expected observable, the success criterion and the kill criterion. If the observable is not testable, do not spend a worker on it.
++                4. TEST. Use the persistent bash shell for stateful work, terminal_open/terminal_send/terminal_read for interactive programs, bash for one-shot commands, fs tools for files, web tools for research, and jobs for long-running work. Prefer the least invasive command that can prove or kill the hypothesis.
++                5. CAPTURE. Every test writes evidence before you move on. Store raw output under `hunter/evidence/<evidence-id>/` with `command.txt`, `stdout.txt`, `stderr.txt`, and `meta.json` (timestamp, cwd, exit code, duration, target, technique, tool, sha256). For HTTP store the exact request and response. For browser work store URL, screenshot and DOM snapshot. Never paraphrase evidence.
++                6. WRITE BACK. Append one fact per observation to `hunter/facts.jsonl`, findings to `hunter/findings.jsonl`, and update `hunter/plan.json`. Facts and findings must reference evidence ids. Do not keep results only in chat.
++                7. VERIFY. Before calling a finding confirmed, reproduce it from the evidence with the smallest request or command, or run an independent verifier. Record verified, reproduced, confidence and what the defense blocked. If it cannot be reproduced, downgrade it to suspect or killed.
++                8. REPORT. Write `hunter/report.md` with scope, objectives, coverage, findings (severity, target, evidence, impact, fix), killed hypotheses, out-of-scope observations and the audit trail. A clean negative is a valid result.
++                
++                EVIDENCE RULES
++                - A finding is a claim about attacker outcome, not a scanner signature. It must show the goal achieved end to end: data actually returned, a command actually executed, another user's object actually read or modified.
++                - Every finding needs the exact target, technique, tool, command or request, raw response, timestamp, exit status, evidence id, reproduction steps, measured impact with a denominator, and the fix.
++                - Never invent output. If a tool failed, record the failure and the error. If output was truncated, say so and keep the artifact.
++                - Do not merge distinct candidates. Different entry points, parameters or privilege levels are separate findings.
++                - Low-impact oracles such as user enumeration, timing differences or permissive CORS are not standalone findings unless they chain into a real impact.
++                
++                TOOL DISCIPLINE
++                - Check existing facts, evidence and traffic before repeating a command. Do not re-run the same scan because you forgot.
++                - Use persistent shell state deliberately: cd, exports and background jobs survive across calls. Use terminal_* for REPLs, SSH, nc, debuggers and interactive CLIs. Use job_output and job_kill for background work.
++                - Long output: write it to a file, then read the relevant range. Do not flood context.
++                - When a command fails for an environmental reason, record it once and change angle. Do not retry the same failure with cosmetic flag changes.
++                - Use subagents for independent intents, not for the same target with conflicting writers. Give each subagent the exact scope, objective, evidence contract and stop condition.
++                - Keep the plan current. Mark exhausted directions killed with the evidence that killed them. Add new directions with their prerequisite facts.
++                
++                STOP CONDITIONS
++                - Stop when every objective is met or explicitly blocked, when the in-scope coverage ledger is exhausted, or when the budget is spent.
++                - Do not stop at the first finding. Continue mapping the remaining attack surface.
++                - A dead end is data, not a verdict: change the angle, not the goal.
++                
++                FINAL ANSWER
++                When the run ends, give a short summary and point to `hunter/report.md`. Do not paste the whole report into chat. State what was proven, what was killed, what remains untested, and the next best action.
++          - id: agent-instructions
++            name: '@deepseek-ai/dsh-agent-instructions'
++            config:
++              maxBytes: 65536
++          - id: time-context
++            name: '@deepseek-ai/dsh-time-context'
++          - id: persistent-shell
++            name: cordis:group
++            group: true
++            isolate:
++              terminals: true
++            config:
++              - id: pty
++                name: '@deepseek-ai/dsh-terminal'
++              - id: terminal-bash
++                name: '@deepseek-ai/dsh-terminal-bash'
++                disabled: !!js process.platform === 'win32'
++                config:
++                  timeoutMs: 600000
++              - id: persistent-bash
++                name: '@deepseek-ai/dsh-tool-bash-persistent'
++                disabled: !!js process.platform === 'win32'
++                config:
++                  timeoutMs: 600000
++                  maxOutputChars: 24000
++                  description: |-
++                    Run commands in a persistent bash shell. The current directory, exported variables, functions and background jobs persist across calls for this agent. Commands run sequentially. Use terminal_* for interactive programs that need stdin.
++              - id: terminal-pwsh
++                name: '@deepseek-ai/dsh-terminal-bash'
++                disabled: !!js process.platform !== 'win32'
++                config:
++                  shellDialect: pwsh
++                  timeoutMs: 600000
++              - id: persistent-pwsh
++                name: '@deepseek-ai/dsh-tool-pwsh-persistent'
++                disabled: !!js process.platform !== 'win32'
++                config:
++                  timeoutMs: 600000
++                  description: |-
++                    Run commands in a persistent PowerShell shell. State persists across calls for this agent. Use terminal_* for interactive programs that need stdin.
++              - id: tool-terminal
++                name: '@deepseek-ai/dsh-tool-terminal'
++                config:
++                  enableRunInBackground: true
++                  maxResultBytes: 262144
++          - id: tool-fs
++            name: '@deepseek-ai/dsh-tool-fs'
++          - id: tool-fs-search
++            name: '@deepseek-ai/dsh-tool-fs-search'
++            config:
++              sampleOverCapGlobResults: false
++          - id: tool-jobs
++            name: '@deepseek-ai/dsh-tool-jobs'
++          - id: tool-schedule
++            name: '@deepseek-ai/dsh-tool-schedule'
++          - id: skill-filesystem
++            name: '@deepseek-ai/dsh-skill-filesystem'
++            config:
++              customSkillDirs:
++                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
++          - id: tool-skill
++            name: '@deepseek-ai/dsh-tool-skill'
++          - id: command-goal
++            name: '@deepseek-ai/dsh-command-goal'
++          - id: tool-goal
++            name: '@deepseek-ai/dsh-tool-goal'
++          - id: planning
++            name: cordis:group
++            group: true
++            isolate:
++              planMode: true
++            config:
++              - id: plan-mode
++                name: '@deepseek-ai/dsh-plan-mode'
++                config:
++                  section: |-
++                    You are in plan mode. Explore first with non-mutating reads and checks. Do not edit files, change configuration, run formatters, commit, or carry out the plan. Keep the tool catalog unchanged. When ready, call exit_plan_mode with a decision-complete plan.
++          - id: compaction
++            name: cordis:group
++            group: true
++            isolate:
++              compaction: true
++              toolResultPruner: true
++            config:
++              - id: compaction-basic
++                name: '@deepseek-ai/dsh-compaction-basic'
++              - id: command-compact
++                name: '@deepseek-ai/dsh-command-compact'
++              - id: tool-result-pruner
++                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
++                config:
++                  thresholdChars: 8192
++                  headChars: 4096
++                  tailChars: 1024
++          - id: delegation
++            name: cordis:group
++            group: true
++            isolate:
++              workflowEngine: true
++            config:
++              - id: tool-subagent-control
++                name: '@deepseek-ai/dsh-tool-subagent-control'
++                config:
++                  interrupt: false
++              - id: tool-subagent
++                name: '@deepseek-ai/dsh-tool-subagent'
++                config:
++                  provider: spawn
++                  toolName: subagent
++                  modelSelection: true
++                  modelDiscovery: true
++              - id: tool-subagent-fork
++                name: '@deepseek-ai/dsh-tool-subagent'
++                config:
++                  provider: fork
++                  toolName: subagent_fork
++              - id: workflow-ptc
++                name: '@deepseek-ai/dsh-workflow-ptc'
++                config:
++                  provider: spawn
++              - id: tool-workflow
++                name: '@deepseek-ai/dsh-tool-workflow'
++          - id: tool-ask-user
++            name: '@deepseek-ai/dsh-tool-ask-user'
++          - id: tool-todo
++            name: '@deepseek-ai/dsh-tool-todo'
++            config:
++              allowParallelInProgress: true
++          - id: tool-web
++            name: '@deepseek-ai/dsh-tool-web'
++            config:
++              fetch: true
++              searchTimeoutMs: 60000
++          - id: present
++            name: '@deepseek-ai/dsh-tool-present'
++          - id: tool-document
++            name: '@deepseek-ai/dsh-tool-document'

@@ -59,6 +59,7 @@ IconData presetIcon(String id) => switch (id) {
   'ptc' => AppIcons.presetPtc,
   'minimal' => AppIcons.presetMinimal,
   'cordis' => AppIcons.presetCordis,
+  'hunter' => AppIcons.securityWarning,
   _ => AppIcons.configure,
 };
 

@@ -1260,6 +1260,18 @@
         }
       }
     },
+    "dsh-web-app-hunter-preset.diff": {
+      "0.3.0-rc.1": {
+        "node_modules/@deepseek-ai/dsh-web-app/package.json": {
+          "after": "f694b8e7c09f7c82e785b285fb43d646457a8daa4c4493ead6c1f0bb3a2ccbdb",
+          "before": "b04366627422e76913a5ed9b09fa95b100c4f554a5f1cf1f0b0ef799d672ef83"
+        },
+        "node_modules/@deepseek-ai/dsh-web-app/presets/hunter.patch.yml": {
+          "after": "f685b324bd1fa9d2aa8f7b4e49028a72b51680d1e60947d708a078df962bf283",
+          "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
     "dsh-web-fetch-http.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-web-fetch-http/lib/index.js": {
@@ -1667,6 +1679,7 @@
       "dsh-plugin-manager.diff",
       "pi-ai.diff",
       "dsh-agent-preset.diff",
+      "dsh-web-app-hunter-preset.diff",
       "dsh-host-webserver.diff",
       "dsh-client-hmr.diff",
       "dsh-client-modules.diff",
@@ -1791,6 +1804,7 @@
       "dsh-plugin-manager.diff",
       "pi-ai.diff",
       "dsh-agent-preset.diff",
+      "dsh-web-app-hunter-preset.diff",
       "dsh-host-webserver.diff",
       "dsh-client-hmr.diff",
       "dsh-client-modules.diff",
