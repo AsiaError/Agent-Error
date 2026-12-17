@@ -120,7 +120,7 @@
       "@deepseek-ai/dsh-storage-json/package.json": "0c73052d3e6d53c9f0f5c9cb4d779a897a9218cd31652da2debdb235a186a419",
       "@deepseek-ai/dsh-atomic-write/lib/index.js": "3e7fbdb15dcb758b7a33d339e988f9be880d48390c72fc947f28ac2899df511e",
       "@deepseek-ai/dsh-atomic-write/package.json": "d8ca4a5eb07f60d58258f8a82a20336c71594d2af9d21e2887b283786cc49f41",
-      "@deepseek-ai/dsh-agent-loop/lib/index.js": "9ee7394bb6774f15adc8b15e82e4d41d8e18d3934cb4e1c1c332a049161a2e2d",
+      "@deepseek-ai/dsh-agent-loop/lib/index.js": "695d5ddacd5d899bb401092bb836b56a609e6037455a08842f5826070800fb36",
       "@deepseek-ai/dsh-agent-loop/package.json": "f929e659c579da55bcbb8974563f11c92f41b46e04a9853781f2065a57ff5d01",
       "@deepseek-ai/dsh-user-approval/lib/index.js": "84c3289303e51cd44d54623a3b2ae7e83dbecc1502f591fc198b03922c56471e",
       "@deepseek-ai/dsh-user-approval/package.json": "8e5f717c24696c131ec52dd41dca18582e8a1e421175ec90aaf838ec09bb9ac3",
