@@ -5,7 +5,7 @@
 Check the host status at the bottom of the chat list:
 
 - **This phone**: open the engine page to check status and **Logs**; on startup failure, the failure card links straight to logs and diagnostics.
-- **Remote host**: the remote host page offers targeted actions such as **Reconnect**, **Sign in again** or **Trust again**.
+- **Remote Host**: the remote host page offers targeted actions such as **Reconnect**, **Sign in again** or **Trust again**.
 - If no model is configured, **Choose model** prompts you to enter an API key or add a provider.
 
 Reset and uninstall both erase on-device data; you rarely need them for troubleshooting.
@@ -28,7 +28,7 @@ After reproducing the issue, tap **Export recent keyboard geometry** under **Thi
 ## The engine stops in the background, or notifications don't arrive
 
 <!-- nav: commonSettings,phoneEngineKeepAlive -->
-`Settings › Background running` · [Open](dshgo://open/background)
+`Settings › Background Running` · [Open](dshgo://open/background)
 
 - Local long-running task protection (off by default): the system may suspend the app soon after it leaves the screen. When on, the app requests continuous execution only while a local task runs and this build has system eligibility, reporting the real status; missing permissions, restricted signing eligibility or unsupported modes show the next step (notification settings cannot grant restricted signing eligibility). The system can still refuse or revoke it; local protection uses neither silent audio nor location.
 - Remote silent audio protection (off by default): applies only to remote connections without starting the local engine; requests a background audio task (may increase battery use and can be revoked by the system). HarmonyOS does not request location for remote keep-alive.
@@ -94,7 +94,7 @@ Ensure the plugin is enabled and restart the engine if prompted. Native UI requi
 ## What the app sends
 
 <!-- nav: commonSettings,hubPrivacy,usageStatsTitle -->
-`Settings › Privacy and sharing › Send anonymous usage stats` · [Open](dshgo://open/usage-stats)
+`Settings › Privacy and Sharing › Send anonymous usage stats` · [Open](dshgo://open/usage-stats)
 
 Usage statistics aren't sent on HarmonyOS for now. The switch stays off and locked, and neither the welcome screen nor upgrade notices offer it.
 

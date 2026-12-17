@@ -93,9 +93,9 @@ Before installation or an update, the app compares the declared digest with npm 
 
 Share a plugin page from its details (the web landing page also displays install and like counts when available). Opening a shared link leads to the matching details so you can choose the installation host.
 
-The **Official** filter in **Agent Error Market** includes Images and video, with no npm package name to enter. Connect to and select the target Host, then open the card to install.
+The **Official** filter in **Agent Error Market** includes Images and Video, with no npm package name to enter. Connect to and select the target Host, then open the card to install.
 
 <!-- nav: commonSettings,mediaSettingsTitle -->
-`Settings › Images and video` · [Open](dshgo://open/media)
+`Settings › Images and Video` · [Open](dshgo://open/media)
 
 When the plugin is missing, this page also offers installation on the current Host. Configure the provider and key on that page afterwards. Over DSH Remote or in Safe mode, the page explains why direct installation is unavailable.

@@ -5,7 +5,7 @@
 Check the host status at the bottom of the chat list:
 
 - **This phone**: open the engine page to check status and **Logs**; on startup failure, the failure card links straight to logs and diagnostics.
-- **Remote host**: the remote host page offers targeted actions such as **Reconnect**, **Sign in again** or **Trust again**.
+- **Remote Host**: the remote host page offers targeted actions such as **Reconnect**, **Sign in again** or **Trust again**.
 - If no model is configured, **Choose model** prompts you to enter an API key or add a provider.
 
 Reset and uninstall both erase on-device data; you rarely need them for troubleshooting.
@@ -31,7 +31,7 @@ Export a diagnostics bundle when reporting bugs (version, device, bounded engine
 ## The engine stops in the background, or notifications don't arrive
 
 <!-- nav: commonSettings,phoneEngineKeepAlive -->
-`Settings › Background running` · [Open](dshgo://open/background)
+`Settings › Background Running` · [Open](dshgo://open/background)
 
 - Android (local): disable battery optimization, keep the "engine running" notification, and lock the app in Recents. After full process reclamation, a local engine with saved launch options requests restart (except manual stops or temporary env launches), without replaying interrupted commands or phone actions.
 - Android enhanced keep-alive: supported versions offer separate **Silent audio protection** and **Background location protection** switches (both off by default, active only while a local task runs in the background; higher battery use, still not guaranteed against system kills). Location uses approximate access ("Allow all the time" on Android 10+; adjust via **Current status**), never stores or sends coordinates, and turning the switch off doesn't revoke the system permission.
@@ -81,7 +81,7 @@ Ensure the plugin is enabled and restart the engine if prompted. Native UI requi
 ## What the app sends
 
 <!-- nav: commonSettings,hubPrivacy,usageStatsTitle -->
-`Settings › Privacy and sharing › Send anonymous usage stats` · [Open](dshgo://open/usage-stats)
+`Settings › Privacy and Sharing › Send anonymous usage stats` · [Open](dshgo://open/usage-stats)
 
 Anonymous usage statistics are on by default (toggle on the welcome screen or here anytime) and send at most one daily summary for prior days, keyed by a random ID rotated every 90 days:
 

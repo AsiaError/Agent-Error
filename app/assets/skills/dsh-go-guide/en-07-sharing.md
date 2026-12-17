@@ -38,7 +38,7 @@ Sharing always masks keys, tokens and passwords in URLs, and replaces your user 
 ## Manage shared links
 
 <!-- nav: commonSettings,hubPrivacy,remoteHostedMyLinks -->
-`Settings › Privacy and sharing › My shared links` · [Open](dshgo://open/shared-links)
+`Settings › Privacy and Sharing › My shared links` · [Open](dshgo://open/shared-links)
 
 Lists links made on this phone, with their expiry. A link can be deleted only from the phone that made it: after uninstalling the app, clearing its data or switching phones, it can't be deleted, and a **Forever** link stays up. After you delete one and confirm, it disappears right away and you have 4 seconds to tap **Undo**; if you don't, deletion starts after that window and the link stops working once deletion succeeds. If deleting fails, the link comes back with the reason. Expired links leave the list after 30 days.
 
@@ -52,4 +52,4 @@ Open a `.dshgo` file or Agent Error share link with Agent Error to replay it:
 - Tap **Full chat** to see the whole conversation at once.
 - Tap **Continue chat** to start a new chat with this replay attached as a Markdown transcript (one summary line per tool call, without thinking or tool output) and a line ready in the composer. Check it, then send. Files and tool state from the original chat aren't restored.
 
-**Continue chat** isn't shown in the preview of your own share. If the current DSH Remote host does not support file uploads, the transcript is dropped. Otherwise it is uploaded to the current workspace when you send, subject to the normal attachment limit and the host's actual limits.
+**Continue chat** isn't shown in the preview of your own share. If the current DSH Remote Host does not support file uploads, the transcript is dropped. Otherwise it is uploaded to the current workspace when you send, subject to the normal attachment limit and the host's actual limits.

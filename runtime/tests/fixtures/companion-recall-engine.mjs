@@ -239,12 +239,12 @@ export async function createFixture({ prefix, home: existingHome, keepHome = fal
         if (closed) return;
         closed = true;
         try { coordinator.dispose(); await ctx.fiber.dispose(); }
-        finally { restore(); if (!keepHome) await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
+        finally { restore(); if (!keepHome) await rm(home, { recursive: true, force: true }); }
       },
     };
   } catch (error) {
     try { coordinator?.dispose(); await ctx?.fiber.dispose(); } finally {
-      restore(); if (!keepHome) await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
+      restore(); if (!keepHome) await rm(home, { recursive: true, force: true });
     }
     throw error;
   }

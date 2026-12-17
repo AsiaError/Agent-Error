@@ -13,7 +13,7 @@ PiP does not approve tools, disable safe mode or resume a phone task you manuall
 ## Linux and Python on iPhone
 
 <!-- nav: commonSettings,hubSettingsEngine -->
-`Settings › Local engine` · [Open](dshgo://open/engine)
+`Settings › Local Engine` · [Open](dshgo://open/engine)
 
 On iPhone, find the **Linux environment** section on that page.
 
@@ -34,7 +34,7 @@ Installing packages changes the Linux system and needs approval for that system 
 The first time you open the app, choose how to use it:
 
 - **This phone**: installs the runtime on your phone; everything runs on this phone. The option shows the storage and memory it needs.
-- **Remote host**: uses DSH on your computer or server, with nothing installed on the phone. Recommended when the phone is short on memory or storage.
+- **Remote Host**: uses DSH on your computer or server, with nothing installed on the phone. Recommended when the phone is short on memory or storage.
 - **Chat with characters**: the tavern only, with nothing installed; the app opens straight into the tavern, now and on later launches. Bringing chats over from DeepSeek starts here too.
 
 You can add DSH to this phone anytime: tap **Install runtime** on the engine page, or tap **This phone** when switching hosts. It starts once installed.
@@ -42,7 +42,7 @@ You can add DSH to this phone anytime: tap **Install runtime** on the engine pag
 ## This phone's engine
 
 <!-- nav: commonSettings,hubSettingsEngine -->
-`Settings › Local engine` · [Open](dshgo://open/engine)
+`Settings › Local Engine` · [Open](dshgo://open/engine)
 
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
@@ -67,20 +67,20 @@ Before a base-system change, take a full external backup while the engine is sto
 ## Workspace index recovery
 
 <!-- nav: commonSettings,hubSettingsEngine,workspaceRecoveryEnable -->
-`Settings › Local engine › Use a recovery workspace index`
+`Settings › Local Engine › Use a recovery workspace index`
 
 If the local workspace index becomes damaged, switch to an isolated recovery index to rescue chats: enabling it restarts the local engine and rebuilds the list from existing folders without deleting the original index, chats, plugins or credentials (old custom names, order and archive state are not carried over, and empty folders may not appear). Tap **Use the original index again** anytime to switch back.
 
 ## Ubuntu directory sharing (Android)
 
 <!-- nav: commonSettings,hubSettingsEngine,fileSharingWorkspaceTitle -->
-`Settings › Local engine › Share workspace directory`
+`Settings › Local Engine › Share workspace directory`
 
 <!-- nav: commonSettings,hubSettingsEngine,fileSharingRootMaintenanceTitle -->
-`Settings › Local engine › Ubuntu rootfs (maintenance mode)`
+`Settings › Local Engine › Ubuntu rootfs (maintenance mode)`
 
 <!-- nav: commonSettings,hubSettingsEngine,fileSharingOpenFilesTitle -->
-`Settings › Local engine › Open in file manager`
+`Settings › Local Engine › Open in file manager`
 
 Shown on Android once the local runtime is unpacked. Exposes directories to external SAF file managers (such as MT Manager or Material Files); these folders do not appear over USB (MTP).
 
@@ -91,7 +91,7 @@ Shown on Android once the local runtime is unpacked. Exposes directories to exte
 ## Reset the runtime
 
 <!-- nav: commonSettings,hubSettingsEngine,phoneEngineReset -->
-`Settings › Local engine › Reset runtime`
+`Settings › Local Engine › Reset runtime`
 
 Deletes data on this phone and reinstalls the runtime, to fix a runtime that won't start. In the dialog:
 
@@ -103,7 +103,7 @@ With the defaults, chats, workspaces, plugins and settings are deleted, includin
 ## Uninstall the runtime
 
 <!-- nav: commonSettings,hubSettingsEngine,localEnvUninstall -->
-`Settings › Local engine › Uninstall runtime`
+`Settings › Local Engine › Uninstall runtime`
 
 Frees up storage. Chats, workspaces, plugins, settings, interface settings and skills on this phone are all deleted, and nothing is reinstalled. To use this phone's engine again, tap **Install runtime** on the same page. If you only need a break, stop the engine and turn off **Start when Agent Error opens**.
 
@@ -119,7 +119,7 @@ Tap the icon to the left of the host name for details: remote hosts show their n
 It's in Settings too:
 
 <!-- nav: commonSettings,commonRemoteHost -->
-`Settings › Remote host`
+`Settings › Remote Host`
 
 On launch, the app reconnects to the host you used last. To start on this phone every time, turn off **Connect to the last host** on the remote hosts page; saved hosts stay, and you can connect to them by hand any time.
 
@@ -157,7 +157,7 @@ When the server supports it, you can also choose **Pair a computer by scanning**
 Connections automatically try LAN / P2P, then TURN, and finally Relay without a direct-connection switch. Each path requires compatible server and Host support. Tap the route label on the connection card or beside a Host to see the actual route, connection time, available round-trip latency and fallback reason. WebRTC routes also show the selected ICE candidates' phone/Host IPv4 or IPv6 and UDP or TCP, never raw IP addresses. Unmeasured or unconfirmed values are not presented as known results.
 
 <!-- nav: commonSettings,commonRemoteHost,remoteCompactHistory -->
-`Settings › Remote host › Compact history`
+`Settings › Remote Host › Compact history`
 
 **Compact history** is off by default. Supporting DSH Remote Hosts summarize historical tool arguments and output to reduce history transfer; message text, live replies, approvals and original Host records stay unchanged. Switch to another host (or this phone) and back, or restart the app, to apply. The current client and its automatic reconnects retain their original mode to avoid mixing cached history. After turning it off, select the host again and reopen the chat to load full history. Older Hosts continue sending full history; SSH is unaffected.
 
@@ -166,16 +166,16 @@ DSH Remote connects to one host at a time; switching disconnects the previous on
 ### Signed-in devices
 
 <!-- nav: commonSettings,commonRemoteHost -->
-`Settings › Remote host` · [Open](dshgo://open/remote)
+`Settings › Remote Host` · [Open](dshgo://open/remote)
 
 On supported hosts, tap **Signed-in devices** to view phones, desktops, and browsers that have signed in to this host (including the current device, online status, and last sign-in time) and remotely **Sign out** any device you don't recognize.
 
 ## Conversation backups and restore
 
 <!-- nav: commonSettings,commonRemoteHost,backupTitle -->
-`Settings › Remote host › Conversation backups`
+`Settings › Remote Host › Conversation backups`
 
-Connect the source Remote host, select a workspace and either one conversation or **Entire workspace**, then tap **Back up to phone**. Switch to the target host, reopen this page, choose an existing target workspace and tap a local backup to restore. Export and import are checked independently against each host; older plugins without the respective capability are identified.
+Connect the source Remote Host, select a workspace and either one conversation or **Entire workspace**, then tap **Back up to phone**. Switch to the target host, reopen this page, choose an existing target workspace and tap a local backup to restore. Export and import are checked independently against each host; older plugins without the respective capability are identified.
 
 Files and the catalog are encrypted in app-private storage, with the key protected by system secret storage. Uninstalling the app or clearing app data loses these backups. Only complete entries whose length and SHA-256 match are published; interrupting a batch keeps completed entries. Every restore creates a new full snapshot without merging later messages. Attachments, workspace source files and cross-session relationships are excluded.
 
@@ -183,12 +183,12 @@ If a commit disconnects or its outcome is unclear, **Restores to check** keeps t
 
 Remote currently connects to one host at a time, so copying uses backup-to-phone followed by switching and restoring, rather than simultaneous host-to-host forwarding.
 
-## Open DSH Web on a Remote host
+## Open DSH Web on a Remote Host
 
 <!-- nav: commonSettings,hubSettingsInterface,hubInterfaceOpenWeb -->
 `Settings › Interface › Open the web app`
 
-Once a DSH Remote host is connected, DSH Web opens the same way as on any host: tap **Switch mode** at the top of the chat list and choose **Switch to Web**, or open it once from here or **Web** in All features (see [Web mode](05-web.md)). The host needs DS Harness Remote plugin 0.6.6 or later with DSH Web running; otherwise the entry tells you what's missing. Android and iPhone use an embedded page without another sign-in, landing on DSH Web's home page.
+Once a DSH Remote Host is connected, DSH Web opens the same way as on any host: tap **Switch mode** at the top of the chat list and choose **Switch to Web**, or open it once from here or **Web** in All features (see [Web mode](05-web.md)). The host needs DS Harness Remote plugin 0.6.6 or later with DSH Web running; otherwise the entry tells you what's missing. Android and iPhone use an embedded page without another sign-in, landing on DSH Web's home page.
 
 DSH Web travels through the Remote server's web tunnel: the phone reaches the tunnel over HTTPS, but the tunnel decrypts the traffic before passing it to the host, so this part isn't end-to-end encrypted. Native conversations still use the end-to-end encrypted connection; if that matters, use the native interface or connect to that computer over SSH.
 

@@ -15,8 +15,8 @@
 
 ## 新对话默认
 
-<!-- nav: commonSettings,hubSettingsProviders -->
-`设置 › 模型` 顶部显示**新对话默认（上次选择）**，模型和思考深度保存在当前主机，不保存在手机的另一份全局偏好里。
+<!-- nav: commonSettings,hubGroupCapabilities,hubSettingsProviders -->
+`设置 › 能力 › 模型` 顶部显示**新对话默认（上次选择）**，模型和思考深度保存在当前主机，不保存在手机的另一份全局偏好里。
 
 - **沿用上次**：默认模式。对话里切换模型或思考深度后，主机记住选择，供下次新建对话使用。
 - **固定默认**：支持此功能的引擎才显示。此后对话里的临时模型切换不会覆盖这里的默认值。
@@ -28,8 +28,8 @@
 
 ## 渠道页
 
-<!-- nav: commonSettings,hubSettingsProviders -->
-`设置 › 模型` · [打开](dshgo://open/models)
+<!-- nav: commonSettings,hubGroupCapabilities,hubSettingsProviders -->
+`设置 › 能力 › 模型` · [打开](dshgo://open/models)
 
 渠道分三组：
 
@@ -40,8 +40,8 @@
 
 ## 添加自定义渠道
 
-<!-- nav: commonSettings,hubSettingsProviders,engineProviderAdd -->
-`设置 › 模型 › 添加渠道`
+<!-- nav: commonSettings,hubGroupCapabilities,hubSettingsProviders,engineProviderAdd -->
+`设置 › 能力 › 模型 › 添加渠道`
 
 1. **兼容协议**选 OpenAI、Anthropic 或 Responses，按服务方的说明选。
 2. 填写 Base URL 和 API Key。新建渠道必须填 API Key；**名称**可以留空，留空时用地址里的域名。
