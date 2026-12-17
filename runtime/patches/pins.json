@@ -203,7 +203,7 @@
     "companion/zz-retry-policy-dsh-llm.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm/lib/index.js": {
-          "after": "8e3d59cf3ad87cc188a1b0cb304aeabcebd05313f0c5cdad9c0002ffe9335dc3",
+          "after": "45fcd7a3fc94d2bb7cc54dce699110437432ad4b84114d57dd2913c1f7fc3fc4",
           "before": "b0f972d9cec0a745b53d6923db80ddeb5a243681ffa8cd5473309ca7f9a2ae2c"
         }
       }
