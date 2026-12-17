@@ -854,17 +854,26 @@ class CompanionMemoryOwner extends ChangeNotifier {
   }) async {
     final revision = store.archive['control_revision']! as int;
     bool current() => !_disposed && isCurrent() && store.archive['control_revision'] == revision;
-    // Without the model rank would read every candidate only to tell [] from
-    // null; the read below is the one the selection uses, so skip the first.
-    final ranked = embeddings.knownUnavailable
-        ? null
-        : await embeddings.rank(
+    // Embedding ranking is optional relevance enrichment, not a prerequisite
+    // for sending the user's turn. In particular, the first Android request
+    // used to wait here while the native model was inspected/loaded, leaving
+    // the UI on "Thinking" before the real provider request had started.
+    // Use the deterministic lexical/fixed-layer selector for this turn and
+    // warm the optional model in the background. A later turn can use ranking
+    // once the model is ready; no provider request or side effect is replayed.
+    final rankReady = embeddings.status == CompanionMemoryModelStatus.ready;
+    if (!rankReady && !embeddings.knownUnavailable) {
+      unawaited(embeddings.ensureReady().catchError((Object _) => false));
+    }
+    final ranked = rankReady
+        ? await embeddings.rank(
             store: store,
             characterId: characterId,
             query: input,
             explicitInput: explicitUserInput,
             isCurrent: current,
-          );
+          )
+        : null;
     if (!current()) throw const CompanionMemoryRetrievalCancelled();
     final cards = store.memoryRetrievalCandidates(characterId: characterId, input: explicitUserInput);
     // Scope resolved the invitation in the whole domain. Its matching row
