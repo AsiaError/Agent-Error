@@ -211,7 +211,7 @@
     "companion/zz-retry-policy-pi-ai.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "f465b7ffaf7f297d4a2ba35d9452d96d3ece214544193ed8112f73da3958a0a3",
+          "after": "2f212b8fc1a4ec8692e5f60eff3cfd95a95c83cd3494cd64dfc911ca194cf49f",
           "before": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768"
         }
       }
