@@ -15,9 +15,10 @@ val keyProps = Properties().apply {
 // Debug builds use the release key only when it is all there; they are never the build
 // that should stop over a half-filled key.properties.
 // A password may be nothing but spaces; a path or an alias may not.
+val storeFilePath = keyProps.getProperty("storeFile")
 val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProperty(it).isNullOrBlank() } &&
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
-    file(keyProps.getProperty("storeFile")).exists()
+    storeFilePath?.let { file(it).exists() } == true
 
 // Side-by-side builds:
 // - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "Agent Error 测试").
@@ -193,7 +194,7 @@ android {
     }
 
     signingConfigs {
-        if (!keyProps.isEmpty) {
+        if (hasWholeReleaseKey) {
             create("release") {
                 storeFile = keyProps.getProperty("storeFile")?.let { file(it) }
                 storePassword = keyProps.getProperty("storePassword")
@@ -215,8 +216,9 @@ android {
             if (hasWholeReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
         release {
-            // Use the release key when configured; local builds without key.properties fall back to debug.
-            signingConfig = signingConfigs.getByName(if (keyProps.isEmpty) "debug" else "release")
+            // Never fall back to the Android debug key. With no complete release key,
+            // AGP emits an unsigned APK that the release workflow labels accordingly.
+            if (hasWholeReleaseKey) signingConfig = signingConfigs.getByName("release")
             // Ours on top of Flutter's: phone control's privileged process and
             // its TLS libraries are reached by class name (see the file).
             proguardFiles("proguard-rules.pro")
