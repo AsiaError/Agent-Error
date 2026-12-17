@@ -215,10 +215,18 @@ class SessionUsageController extends Notifier<SessionUsage> {
     for (final key in _keys) {
       _keySeq[key] = projections.asOfSeq;
     }
-    _values = {
-      for (final key in _keys)
-        if (projections.values.containsKey(key)) key: projections.values[key],
-    };
+    // A failed provider turn can publish a new baseline without contextPressure.
+    // Do not make the input bar look empty in that transient cut; a real zero is
+    // still authoritative when the projection includes contextPressure: {}.
+    final values = {..._values};
+    for (final key in _keys) {
+      if (projections.values.containsKey(key)) {
+        values[key] = projections.values[key];
+      } else if (key != 'contextPressure') {
+        values.remove(key);
+      }
+    }
+    _values = values;
     state = SessionUsage.fromProjections(_values);
   }
 
@@ -231,7 +239,7 @@ class SessionUsageController extends Notifier<SessionUsage> {
       _keySeq[key] = projections.asOfSeq;
       if (projections.values.containsKey(key)) {
         values[key] = projections.values[key];
-      } else {
+      } else if (key != 'contextPressure') {
         values.remove(key);
       }
     }

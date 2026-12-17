@@ -298,7 +298,7 @@ answerTest('lookup generic current provider keeps normalized usage distinct and 
   assert.equal(last.dispatched, null); assert.equal(last.dispatchAtMs, null); assert.equal(last.terminal, 'complete');
   assert.equal(last.usage.final_usage, null); assert.equal(last.usage.input_uncached, null); assert.equal(last.usage.output_tokens, null);
   assert.equal(last.usage.runtime_normalized_usage[0].outputTokens, 2);
-  assert.equal(pi.calls.length, 1); assert.equal(pi.calls[0].options.maxRetries, 0);
+  assert.equal(pi.calls.length, 1); assert.equal(pi.calls[0].options.maxRetries, 3);
   assert.equal(last.inputBudget.scope, 'adapter-input'); assert.equal(last.inputBudget.contextWindow, 8192);
   assert.equal(f.peer.requests.length, 0, 'pi-ai downstream streamSimple is an explicit fixture, not a physical HTTP claim');
 });

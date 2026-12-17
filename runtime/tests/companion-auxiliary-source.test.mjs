@@ -166,9 +166,9 @@ sourceTest('actual HTTP error makes one dispatch even with a retry policy and do
   const piChunks = await collect(piCall.stream({ system: 'fixed', input: 'screen',
     screenImage: { mediaType: 'image/jpeg', width: 1, height: 1, data: '/9j/wAALCAABAAEBAREA/9k=' } }));
   assert.equal(piChunks.at(-1).reason.kind, 'error');
-  assert.equal(pi.requests.length, 1, 'the actual upstream SDK and provider retry layer receive maxRetries zero');
+  assert.equal(pi.requests.length, 1, 'the actual upstream SDK and provider retry layer receive maxRetries three');
   assert.equal(pi.requests[0].init.redirect, 'error');
-  assert.equal(pi.calls[0].options.maxRetries, 0);
+  assert.equal(pi.calls[0].options.maxRetries, 3);
   assert.deepEqual(pi.events.map(event => event.type), ['dispatch', 'http']);
   assert.equal(pi.events[1].status, 500);
   assert.deepEqual(piChunks.find(chunk => chunk.type === 'usage').usage.reported, {}, 'a rejected request has no reported token counts');
@@ -259,12 +259,12 @@ sourceTest('actual runtime generic path uses the existing selected adapter prepa
   assert.throws(() => call.stream({ system: 'fixed', input: 'duplicate' }), { code: 'INVALID_PREPARED_CALL' });
 });
 
-sourceTest('locked pi-ai prepareCall and streamWithSnapshot preserve the current model and existing maxRetries zero', async () => {
+sourceTest('locked pi-ai prepareCall and streamWithSnapshot preserve the current model and existing maxRetries three', async () => {
   const f = await sourceFixture(root), pi = await piAiSourceFixture(root, f);
   const call = await pi.prepare();
   const chunks = await collect(call.stream({ system: 'Fixed extraction', input: 'PI_AI_ONLY_SOURCE' }));
   assert.equal(pi.calls.length, 1); assert.equal(pi.calls[0].model.id, pi.model.id);
-  assert.equal(pi.calls[0].options.maxRetries, 0); assert.equal(pi.calls[0].options.maxTokens, 111);
+  assert.equal(pi.calls[0].options.maxRetries, 3); assert.equal(pi.calls[0].options.maxTokens, 111);
   assert.equal(pi.calls[0].options.sessionId, undefined); assert.equal(pi.calls[0].context.tools, undefined);
   assert.equal(pi.requests.length, 1, 'ordinary Pi text also traverses the real upstream serializer and SDK');
   assert.deepEqual(pi.requests[0].body.messages, [
@@ -300,7 +300,7 @@ sourceTest('locked pi-ai prepareCall and streamWithSnapshot preserve the current
     { type: 'input_image', detail: 'auto', image_url: `data:${image.mediaType};base64,${image.data}` },
   ]);
   assert.equal(responses.requests[0].body.tools, undefined);
-  assert.equal(responses.calls[0].options.maxRetries, 0);
+  assert.equal(responses.calls[0].options.maxRetries, 3);
   assert.deepEqual(responses.events.map(event => event.type), ['dispatch', 'http']);
   assert.equal(imageChunks.at(-1).reason.kind, 'stop');
   assert.deepEqual(imageChunks.find(chunk => chunk.type === 'usage').usage.reported,

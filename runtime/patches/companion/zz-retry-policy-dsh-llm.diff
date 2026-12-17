@@ -1,7 +1,7 @@
-# Default every adapter without an explicit provider policy to one physical request.
-# Explicit provider retryPolicy remains authoritative; omitted policy never inherits five retries.
+# Default every adapter without an explicit provider policy to at most three retries.
+# Explicit provider retryPolicy remains authoritative; omitted policy never inherits eight retries.
 --- a/node_modules/@deepseek-ai/dsh-llm/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-llm/lib/index.js
 @@ -2162,1 +2162,1 @@
 -				const retryPolicy = adapter.providerRetryPolicy(provider) ?? resolveRetryPolicy(void 0, `llm: provider "${provider}" retryPolicy`);
-+				const retryPolicy = adapter.providerRetryPolicy(provider) ?? resolveRetryPolicy({ mode: "normal", maxRetries: 0 }, `llm: provider "${provider}" retryPolicy`);
++				const retryPolicy = adapter.providerRetryPolicy(provider) ?? resolveRetryPolicy({ mode: "normal", maxRetries: 3 }, `llm: provider "${provider}" retryPolicy`);

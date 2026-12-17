@@ -247,7 +247,7 @@ integration('full engine permits a selected pi-ai route and returns unknown phys
   assert.equal(info.body.supported, true); assert.equal(info.body.capability.maxPhysicalRequests, null);
   const before = f.agent.session.snapshotEvents(f.engine.session.SessionLogOffset(0));
   const r = await f.http('POST', { ...f.body, provider, model: modelId });
-  assert.equal(calls.length, 1); assert.equal(calls[0].options.maxRetries, 0); assert.equal(f.requests.length, 0);
+  assert.equal(calls.length, 1); assert.equal(calls[0].options.maxRetries, 3); assert.equal(f.requests.length, 0);
   assert.equal(calls[0].context.tools, undefined); assert.equal(calls[0].options.sessionId, undefined);
   assert.deepEqual(f.agent.session.snapshotEvents(f.engine.session.SessionLogOffset(0)), before);
   const finish = r.body.at(-1);

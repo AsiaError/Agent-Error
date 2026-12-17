@@ -511,9 +511,6 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
 
   bool get _active => identical(_scope, ref.read(modelSelectionScopeProvider));
 
-  /// The channel being browsed; null follows the selected model's.
-  String? _channel;
-
   /// Closes the sheet once the effort thumb has landed.
   Timer? _close;
 
@@ -537,7 +534,6 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
     );
     setState(() {
       _selection = next;
-      _channel = model.provider;
     });
     if (!widget.confirmSelection) widget.onSelected(next);
   }
@@ -656,8 +652,8 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
   }
 
   Widget _picker(List<ProviderGroup> groups, ModelInfo? selected, {required bool readOnly}) {
-    final shownId = _channel ?? selected?.provider;
-    final shown = groups.firstWhere((g) => g.id == shownId, orElse: () => groups.first);
+    final models = [for (final group in groups) ...group.models];
+    final providerNames = <String, String>{for (final group in groups) group.id: group.name};
     final efforts = selected?.efforts ?? const <ReasoningEffort>[];
     final quick = AppMotion.of(context, AppMotion.quick);
     const inset = SheetTitleBar.inset;
@@ -666,32 +662,13 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (groups.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 16),
-            child: _ChannelBar(groups: groups, shown: shown.id, onChanged: (id) => setState(() => _channel = id)),
-          )
-        else
-          SheetSectionLabel(shown.name),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: inset),
-          child: SmoothSize(
-            duration: AppMotion.of(context, AppMotion.standard),
-            curve: AppMotion.std,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: quick,
-              switchInCurve: AppMotion.enter,
-              switchOutCurve: AppMotion.exit,
-              layoutBuilder: (current, previous) =>
-                  Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-              child: _ModelGrid(
-                key: ValueKey(shown.id),
-                models: shown.models,
-                selected: selected,
-                onPick: readOnly ? null : _pickModel,
-              ),
-            ),
+          child: _ModelGrid(
+            models: models,
+            providerNames: providerNames,
+            selected: selected,
+            onPick: readOnly ? null : _pickModel,
           ),
         ),
         // Fades out first, then the height folds away (and the reverse on the
@@ -871,9 +848,16 @@ class _ChannelChip extends StatelessWidget {
 
 /// 两列等宽的模型卡,同一行等高、间距 12;单数时最后一张占满整行。
 class _ModelGrid extends StatelessWidget {
-  const _ModelGrid({super.key, required this.models, required this.selected, required this.onPick});
+  const _ModelGrid({
+    super.key,
+    required this.models,
+    required this.providerNames,
+    required this.selected,
+    required this.onPick,
+  });
 
   final List<ModelInfo> models;
+  final Map<String, String> providerNames;
   final ModelInfo? selected;
   final ValueChanged<ModelInfo>? onPick;
 
@@ -884,6 +868,7 @@ class _ModelGrid extends StatelessWidget {
     Widget card(ModelInfo model) => _ModelCard(
       key: ValueKey('${model.provider}\u0000${model.id}'),
       model: model,
+      providerName: providerNames[model.provider] ?? model.provider,
       selected: selected?.id == model.id && selected?.provider == model.provider,
       onTap: onPick == null ? null : () => onPick!(model),
     );
@@ -958,9 +943,10 @@ class _ModelGrid extends StatelessWidget {
 /// 一张模型卡:短名(最多两行)+ 一行描述,右上角选择圈。选中时卡面染一层
 /// 很淡的主色、描一圈主色细边、圈里是实心对勾 —— 这一屏唯一的实心主色。
 class _ModelCard extends StatelessWidget {
-  const _ModelCard({super.key, required this.model, required this.selected, required this.onTap});
+  const _ModelCard({super.key, required this.model, required this.providerName, required this.selected, required this.onTap});
 
   final ModelInfo model;
+  final String providerName;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -1035,6 +1021,13 @@ class _ModelCard extends StatelessWidget {
                     style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
                   ),
                 ],
+                const SizedBox(height: 2),
+                Text(
+                  providerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(color: dsh.textTertiary),
+                ),
               ],
             ),
           ),

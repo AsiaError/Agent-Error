@@ -139,7 +139,7 @@ sourceTest('the selected real PiAiAdapter retains normalized data separately and
   f.llm.adapters.set(pi.provider, { provider: { id: pi.provider }, adapter: pi.adapter });
   f.prepare(); f.claim(); const chunks = await f.run({ controls: { provider: pi.provider, model: pi.model.id, maxTokens: 111 } });
   assert.equal(chunks.at(-1).reason.kind, 'stop'); assert.equal(f.requests.length, 0);
-  assert.equal(pi.calls.length, 1); assert.equal(pi.calls[0].options.maxRetries, 0);
+  assert.equal(pi.calls.length, 1); assert.equal(pi.calls[0].options.maxRetries, 3);
   assert.equal(pi.calls[0].options.sessionId, 'chat-session');
   assert.equal(pi.requests.length, 1, 'the real provider sends this ordinary chat once');
   const result = finish(f), receipt = result.receipts[0];
