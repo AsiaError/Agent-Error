@@ -21,6 +21,7 @@ void main() {
   test('a missing official route does not resolve to a same-named custom model', () {
     expect(findModel(customOnly, official), isNull);
     expect(modelShortName(official, customOnly), 'Flash');
+    expect(modelDisplayName(official, customOnly), 'DeepSeek · Flash');
     expect(
       findModel(customOnly, const ModelSelection(provider: 'custom-gateway', model: 'deepseek-flash')),
       same(custom),
@@ -41,6 +42,11 @@ void main() {
       failures: const [],
     );
     expect(findModel(both, official), same(builtin));
+    expect(modelDisplayName(official, both), 'DeepSeek · Official Flash');
+    expect(
+      modelDisplayName(const ModelSelection(provider: 'custom-gateway', model: 'deepseek-flash'), both),
+      'Gateway · Gateway Flash',
+    );
     expect(findModel(both, const ModelSelection(provider: 'custom-gateway', model: 'deepseek-flash')), same(custom));
   });
 

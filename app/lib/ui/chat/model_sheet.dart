@@ -56,6 +56,22 @@ String modelShortName(ModelSelection? selection, ModelCatalog? catalog) {
   return shortModelName(findModel(catalog, selection)?.name ?? selection.model);
 }
 
+/// Name both parts of the route: model IDs can overlap across providers, and a
+/// provider with a missing key may be absent from the live catalog.
+String modelDisplayName(ModelSelection? selection, ModelCatalog? catalog) {
+  if (selection == null) return appL10n.viewModelSelect;
+  final groupName = catalog?.groups
+      .where((group) => group.id == selection.provider)
+      .map((group) => group.name.trim())
+      .firstOrNull;
+  final providerName = switch (selection.provider) {
+    'deepseek-official' => groupName?.isNotEmpty == true ? groupName! : 'DeepSeek',
+    'openrouter' => groupName?.isNotEmpty == true ? groupName! : 'OpenRouter',
+    _ => groupName?.isNotEmpty == true ? groupName! : selection.provider,
+  };
+  return '$providerName · ${modelShortName(selection, catalog)}';
+}
+
 /// 思考深度的中文名。协议词(off/low/high/max)不直接给人看。
 String effortLabel(String id, [String? fallback]) => switch (id) {
   'off' || 'none' => appL10n.viewModelThinkingOff,
@@ -84,7 +100,7 @@ class ComposerModelPill extends ConsumerWidget {
     final catalog = ref.watch(currentModelCatalogProvider);
     final effective = selection ?? catalog?.defaultSelection;
     final effort = effective?.reasoningEffort;
-    final name = modelShortName(effective, catalog);
+    final name = modelDisplayName(effective, catalog);
     final label = effort == null ? name : '$name ${effortLabel(effort)}';
     void open() {
       Composer.prepareFooterAction(context);
@@ -166,7 +182,7 @@ class ModelChip extends ConsumerWidget {
     final catalog = ref.watch(currentModelCatalogProvider);
     final effective = selection ?? catalog?.defaultSelection;
     final effort = effective?.reasoningEffort;
-    final label = modelShortName(effective, catalog);
+    final label = modelDisplayName(effective, catalog);
     final quick = AppMotion.of(context, AppMotion.quick);
     final scramble = AppMotion.textScramble(context);
     final em = MediaQuery.textScalerOf(context).scale(13);
