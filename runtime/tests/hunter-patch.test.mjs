@@ -39,3 +39,18 @@ test('Hunter plugin registers the full gated tool surface', async () => {
   assert.match(plugin, /ctx\.get\('approval'\)/);
   assert.match(plugin, /ctx\.get\('terminals'\)/);
 });
+
+test('Hunter preset pins match the shipped sources', async () => {
+  const { createHash } = await import('node:crypto');
+  const pins = JSON.parse(await read('runtime/patches/pins.json'));
+  const entry = pins.patches['dsh-web-app-hunter-preset.diff']['0.3.0-rc.1'];
+  const sources = {
+    'node_modules/@deepseek-ai/dsh-tool-hunter/lib/engine.mjs': 'runtime/hunter/engine.mjs',
+    'node_modules/@deepseek-ai/dsh-tool-hunter/lib/index.js': 'runtime/hunter/plugin.mjs',
+    'node_modules/@deepseek-ai/dsh-web-app/presets/hunter.patch.yml': 'runtime/hunter/hunter.patch.yml',
+  };
+  for (const [pinnedPath, source] of Object.entries(sources)) {
+    const digest = createHash('sha256').update(await fs.readFile(path.join(repo, source))).digest('hex');
+    assert.equal(entry[pinnedPath].after, digest, `${source} is not re-pinned`);
+  }
+});

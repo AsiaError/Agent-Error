@@ -1,3 +1,4 @@
+# Editing any hunk changes the patched sha256: update the matching "after" pin in pins.json in the same commit.
 # Keep claims until user/message admission: 0.3 settles at step/start before fallible request preparation; input-recovery-native exercises actual services and one-shot retry.
 # Persist explicit filter/cancel settlement and recover a refused return after failure: 0.3 drops the claim at error end; input-recovery-native covers cancellation and cold recovery.
 # Keep unadmitted claims for extensible terminal reasons and invalidate the old inbox cache: released Session/JSONL accepts plugin reasons; input-recovery-terminal-reasons covers cold recovery.
