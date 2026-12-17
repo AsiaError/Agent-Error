@@ -19,7 +19,7 @@ test('normal provider retry honors Retry-After beyond the local backoff cap', {
     /failure\.providerRetryAfterMs > policy\.maxDelayMs\)\s*\{\s*if \(policy\.mode === ["']normal["']\) return next\(\)/);
 });
 
-test('custom pi-ai provider routes do not inject an automatic retry storm', {
+test('custom pi-ai provider routes use the bounded three-retry default', {
   skip: !prefix && 'Set DSH_PREFIX to the verified runtime package prefix',
 }, async () => {
   const source = await readFile(join(resolve(prefix),
@@ -27,8 +27,8 @@ test('custom pi-ai provider routes do not inject an automatic retry storm', {
   const runtime = await readFile(join(resolve(prefix),
     'node_modules/@deepseek-ai/dsh-llm/lib/index.js'), 'utf8');
   assert.match(source,
-    /retryPolicy: resolveRetryPolicy\(retryPolicy \?\? \{ mode: \"normal\", maxRetries: 0 \}, `llm-pi-ai: provider \"\$\{provider\}\" retryPolicy`\)/);
+    /retryPolicy: resolveRetryPolicy\(retryPolicy \?\? \{ mode: "normal", maxRetries: 3 \}, `llm-pi-ai: provider "\$\{provider\}" retryPolicy`\)/);
   assert.doesNotMatch(source, /retryPolicy: resolveRetryPolicy\(retryPolicy, /);
   assert.doesNotMatch(source, /retryPolicy \?\? \{[^}]*maxRetries: 8/);
-  assert.match(runtime, /providerRetryPolicy\(provider\) \?\? resolveRetryPolicy\(\{ mode: \"normal\", maxRetries: 0 \}/);
+  assert.match(runtime, /providerRetryPolicy\(provider\) \?\? resolveRetryPolicy\(\{ mode: "normal", maxRetries: 3 \}/);
 });
