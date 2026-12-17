@@ -448,7 +448,11 @@ class _CompanionFullSession {
         (true, _?, _) => appL10n.stateAlertPublicApproval,
         _ when state.questions.isNotEmpty => appL10n.stateAlertPublicQuestion,
         (_, _, TraceSpan(kind: TraceKind.tool, toolName: final name?)) => appL10n.companionSessionUsingTool(name),
-        _ => text.isEmpty ? appL10n.companionStatusThinking : null,
+        _ => text.isEmpty
+            ? trace.current?.hasReasoning == true
+                ? appL10n.companionStatusThinking
+                : appL10n.activityWaitingText
+            : null,
       };
       final changed = text != run.text || activity != run.sessionActivity;
       run.text = text;

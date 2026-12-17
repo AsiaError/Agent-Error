@@ -180,18 +180,8 @@ List<String> get waitingPhrases => [
   appL10n.activityWaitingOnWay,
   appL10n.activityWaitingSpeak,
   appL10n.activityWaitingWords,
-  appL10n.activityWaitingAwake, //
-  appL10n.activityWaitingStretch,
-  appL10n.activityWaitingYawn,
-  appL10n.activityWaitingComing,
   appL10n.activityWaitingText,
   appL10n.activityWaitingQueue,
-  appL10n.activityWaitingBrew,
-  appL10n.activityWaitingWater,
-  appL10n.activityWaitingWarmup,
-  appL10n.activityWaitingMeditate,
-  appL10n.activityWaitingBlink,
-  appL10n.activityWaitingMoment,
 ];
 
 /// 回复正文在流。

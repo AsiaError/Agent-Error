@@ -383,7 +383,7 @@ RunActivity? runActivityOf(ChatState s) {
               : thinking
               ? ActivityKind.thinking
               : ActivityKind.waiting,
-          writing ? appL10n.activityWriting : appL10n.activityThinkingNow,
+          writing ? appL10n.activityWriting : thinking ? appL10n.activityThinkingNow : appL10n.activityWaitingText,
           since: model?.start,
         );
       case UserChatItem():

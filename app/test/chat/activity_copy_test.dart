@@ -359,7 +359,7 @@ void main() {
         ],
       );
       expect(runActivityOf(draft())!.kind, ActivityKind.waiting);
-      expect(runActivityOf(draft())!.title, '思考中');
+      expect(runActivityOf(draft())!.title, '等它出字');
       final thinking = runActivityOf(draft(reasoning: '嗯'))!;
       expect((thinking.kind, thinking.title), (ActivityKind.thinking, '思考中'));
       final writing = runActivityOf(draft(text: '⏵ 解释一下\n好的'))!;

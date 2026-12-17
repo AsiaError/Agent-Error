@@ -429,6 +429,10 @@ Map<String, Object?> companionAgentRequestBody({
 // the decoder or LineSplitter can retain an unterminated line.
 const _maxMessageEventBytes = 192 * 1024;
 
+/// Heartbeats prove that the connection is alive, not that the model has begun
+/// answering. Do not leave the composer in a fake Thinking state indefinitely.
+const _firstContentTimeout = Duration(seconds: 30);
+
 const _messageEventTooLarge = CompanionLightError(CompanionLightFailure.server, 'Messages event exceeds 192 KiB');
 
 // Not an async* generator: cancelling one that waits for the next chunk only
@@ -598,6 +602,8 @@ Stream<String> _streamCompanionMessage({
         .timeout(const Duration(seconds: 45));
     final dataLines = <String>[];
     final lines = exchange.lines = StreamIterator(events);
+    final firstContentDeadline = DateTime.now().add(_firstContentTimeout);
+    var receivedContent = false;
     while (await lines.moveNext()) {
       final line = lines.current;
       if (line.isNotEmpty) {
@@ -610,9 +616,19 @@ Stream<String> _streamCompanionMessage({
       }
       // An SSE event ends at a blank line. EOF alone cannot confirm a
       // trailing message_stop, and a JSON value may span several data fields.
-      if (dataLines.isEmpty) continue;
+      if (dataLines.isEmpty) {
+        if (!receivedContent && DateTime.now().isAfter(firstContentDeadline)) {
+          terminal = 'first_content_timeout';
+          throw const CompanionLightError(CompanionLightFailure.network, 'Timed out waiting for the first model response');
+        }
+        continue;
+      }
       final data = dataLines.join('\n');
       dataLines.clear();
+      if (!receivedContent && DateTime.now().isAfter(firstContentDeadline)) {
+        terminal = 'first_content_timeout';
+        throw const CompanionLightError(CompanionLightFailure.network, 'Timed out waiting for the first model response');
+      }
       Object? event;
       try {
         event = jsonDecode(data);
@@ -644,11 +660,13 @@ Stream<String> _streamCompanionMessage({
               block['type'] == 'text' &&
               block['text'] is String &&
               (block['text'] as String).isNotEmpty) {
+            receivedContent = true;
             yield block['text'] as String;
           }
         case 'content_block_delta':
           final delta = event['delta'];
           if (delta is Map && delta['type'] == 'text_delta' && delta['text'] is String) {
+            receivedContent = true;
             yield delta['text'] as String;
           }
         case 'message_start':
