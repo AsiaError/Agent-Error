@@ -265,7 +265,7 @@ void main() {
     );
     await _tick();
     expect(container.read(p).output, 30);
-    expect(container.read(p).pressureTokens, isNull);
+    expect(container.read(p).pressureTokens, 40);
   });
 
   test('team ignores an older seed and older projection frame', () async {

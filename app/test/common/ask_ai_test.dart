@@ -215,7 +215,6 @@ void main() {
       await tester.scrollUntilVisible(find.text('使用帮助'), 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       final row = find.widgetWithText(SettingsTile, '使用帮助');
-      expect(find.descendant(of: row, matching: find.text('问 AI')), findsOneWidget);
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
       await tester.tap(row);

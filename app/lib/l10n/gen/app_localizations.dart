@@ -581,7 +581,7 @@ abstract class L10n {
   /// No description provided for @accessSummaryMessage.
   ///
   /// In zh, this message translates to:
-  /// **'随时可在「设置 › 通用 › 系统权限」补开'**
+  /// **'随时可在「设置 › 主机 › 系统权限」补开'**
   String get accessSummaryMessage;
 
   /// No description provided for @accessFinishFailed.
@@ -593,7 +593,7 @@ abstract class L10n {
   /// No description provided for @accessVoiceDownload.
   ///
   /// In zh, this message translates to:
-  /// **'语音模型（约 {size} MB）会在引擎就绪后开始下载，进度在「设置 › 通用 › 语音输入」里查看'**
+  /// **'语音模型（约 {size} MB）会在引擎就绪后开始下载，进度在「设置 › 外观 › 语音」里查看'**
   String accessVoiceDownload(int size);
 
   /// No description provided for @accessPageTitle.

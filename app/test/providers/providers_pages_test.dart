@@ -51,7 +51,7 @@ void main() {
     await tester.tap(find.text('个性化'));
     await settle(tester);
     expect(find.byType(PersonalizationPage), findsOneWidget);
-    await tester.tap(find.text('自定义渠道'));
+    await tester.tap(find.text(appL10n.engineProvidersCustom));
     await settle(tester);
     expect(find.byType(ProvidersPage), findsOneWidget);
     await tester.tap(find.text('模型'));

@@ -269,14 +269,14 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get accessSummaryMessage => '随时可在「设置 › 通用 › 系统权限」补开';
+  String get accessSummaryMessage => '随时可在「设置 › 主机 › 系统权限」补开';
 
   @override
   String get accessFinishFailed => '没能完成设置';
 
   @override
   String accessVoiceDownload(int size) {
-    return '语音模型（约 $size MB）会在引擎就绪后开始下载，进度在「设置 › 通用 › 语音输入」里查看';
+    return '语音模型（约 $size MB）会在引擎就绪后开始下载，进度在「设置 › 外观 › 语音」里查看';
   }
 
   @override

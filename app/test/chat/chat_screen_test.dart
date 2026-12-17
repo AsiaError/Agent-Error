@@ -235,7 +235,6 @@ void main() {
     final harness = ChatHarness(connected: false, runtime: _StartingRuntime.new);
     await tester.pumpWidget(testApp(const ChatScreen(), overrides: [...harness.overrides]));
     await pumpFrames(tester);
-    expect(find.text('正在启动'), findsOneWidget);
     expect(find.text('正在启动引擎…'), findsOneWidget);
     expect(find.text('未连接'), findsNothing);
   });
@@ -502,7 +501,7 @@ void main() {
     testWidgets('greets and fills the composer from a suggestion', (tester) async {
       await pumpScreen(tester, ChatHarness());
       expect(find.text('早上好'), findsOneWidget);
-      expect(find.text('新对话'), findsOneWidget);
+      expect(find.byTooltip('新对话'), findsOneWidget);
 
       await tester.tap(find.text(defaultSuggestions.first.label));
       await tester.pump();

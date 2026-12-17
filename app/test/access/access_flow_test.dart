@@ -193,7 +193,7 @@ void main() {
 
       // Where everything ended up, and what voice does next.
       expect(find.text('还有 1 项没开'), findsOneWidget);
-      expect(find.text('随时可在「设置 › 通用 › 系统权限」补开'), findsOneWidget);
+      expect(find.text('随时可在「设置 › 主机 › 系统权限」补开'), findsOneWidget);
       for (final (title, state) in [
         ('允许使用麦克风', '已开启'),
         ('允许通知', '已开启'),
@@ -207,7 +207,7 @@ void main() {
           reason: title,
         );
       }
-      expect(find.text('语音模型（约 241 MB）会在引擎就绪后开始下载，进度在「设置 › 通用 › 语音输入」里查看'), findsOneWidget);
+      expect(find.text('语音模型（约 241 MB）会在引擎就绪后开始下载，进度在「设置 › 外观 › 语音」里查看'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('access-summary-done')));
       await _frames(tester);
