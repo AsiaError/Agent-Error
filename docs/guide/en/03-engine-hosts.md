@@ -175,7 +175,7 @@ On supported hosts, tap **Signed-in devices** to view phones, desktops, and brow
 <!-- nav: commonSettings,commonRemoteHost,backupTitle -->
 `Settings › Remote Host › Conversation backups`
 
-Connect the source Remote host, select a workspace and either one conversation or **Entire workspace**, then tap **Back up to phone**. Switch to the target host, reopen this page, choose an existing target workspace and tap a local backup to restore. Export and import are checked independently against each host; older plugins without the respective capability are identified.
+Connect the source Remote Host, select a workspace and either one conversation or **Entire workspace**, then tap **Back up to phone**. Switch to the target host, reopen this page, choose an existing target workspace and tap a local backup to restore. Export and import are checked independently against each host; older plugins without the respective capability are identified.
 
 Files and the catalog are encrypted in app-private storage, with the key protected by system secret storage. Uninstalling the app or clearing app data loses these backups. Only complete entries whose length and SHA-256 match are published; interrupting a batch keeps completed entries. Every restore creates a new full snapshot without merging later messages. Attachments, workspace source files and cross-session relationships are excluded.
 
@@ -183,12 +183,12 @@ If a commit disconnects or its outcome is unclear, **Restores to check** keeps t
 
 Remote currently connects to one host at a time, so copying uses backup-to-phone followed by switching and restoring, rather than simultaneous host-to-host forwarding.
 
-## Open DSH Web on a Remote host
+## Open DSH Web on a Remote Host
 
 <!-- nav: commonSettings,hubSettingsInterface,hubInterfaceOpenWeb -->
 `Settings › Interface › Open the web app`
 
-Once a DSH Remote host is connected, DSH Web opens the same way as on any host: tap **Switch mode** at the top of the chat list and choose **Switch to Web**, or open it once from here or **Web** in All features (see [Web mode](05-web.md)). The host needs DS Harness Remote plugin 0.6.6 or later with DSH Web running; otherwise the entry tells you what's missing. Android and iPhone use an embedded page without another sign-in, landing on DSH Web's home page.
+Once a DSH Remote Host is connected, DSH Web opens the same way as on any host: tap **Switch mode** at the top of the chat list and choose **Switch to Web**, or open it once from here or **Web** in All features (see [Web mode](05-web.md)). The host needs DS Harness Remote plugin 0.6.6 or later with DSH Web running; otherwise the entry tells you what's missing. Android and iPhone use an embedded page without another sign-in, landing on DSH Web's home page.
 
 DSH Web travels through the Remote server's web tunnel: the phone reaches the tunnel over HTTPS, but the tunnel decrypts the traffic before passing it to the host, so this part isn't end-to-end encrypted. Native conversations still use the end-to-end encrypted connection; if that matters, use the native interface or connect to that computer over SSH.
 

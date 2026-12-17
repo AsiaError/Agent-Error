@@ -15,7 +15,7 @@ Tap **Search settings** at the top and type a name or everyday phrase in English
 
 The top card shows your DeepSeek account or API key and balance; tap it to open your account ([Open](dshgo://open/account)). The bottom line shows the local engine state and opens its page. If no local runtime is installed, you aren't signed in, and a remote host is active, the card shows that host instead.
 
-Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D cabin; see About Agent Error below.
+Below the top card, **Whale Island · 3D Cabin** opens the offline 360° 3D cabin; see About Agent below.
 
 ## AI
 
@@ -36,7 +36,7 @@ Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D ca
 
 ## Appearance
 
-- **Theme** ([Open](dshgo://open/appearance)), **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md).
+- **Theme** ([Open](dshgo://open/appearance)), **Chat Text Size** and **Collapse Steps When Done**: see [Appearance](09-appearance.md).
 - **Pets** ([Open](dshgo://open/pets)): status pets, the companion room and the Workshop; see [Pets](06-pets.md).
 
 ## General
@@ -51,8 +51,8 @@ Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D ca
 - **Voice** ([Open](dshgo://open/voice)): choose how voice input recognizes speech (**Automatic**, **DeepSeek**, **System** or **Another cloud service**; **Automatic** uses DeepSeek when signed in or an API key is set, otherwise system recognition; HarmonyOS's own engine has no local voice model, so **Voice model** appears only on remote hosts). Also includes **Reading voice** ([Open](dshgo://open/voice-reading), shared by read-aloud and voice calls), **Live captions** (HarmonyOS recognizer, no download needed), and voice-call options (**Call background**, **Interrupt by speaking**, **Pause before she answers**, **Spoken answers**, **Speakerphone by default**, **Thinking sound** and **Keep call in background**).
 - **Performance** ([Open](dshgo://open/performance)): choose **Auto**, **Full** or **Light**, adjust glass blur, interface motion, fluid motion and **Motion details** (when animations are on, toggle **Progressive edge blur**, **Thinking text shimmer**, **Text scramble reveal** and **Dynamic toolbar motion** individually), plus **Refresh rate** (Auto / Max / System) and **Frame cache**.
 - **Background running** ([Open](dshgo://open/background)): see [Troubleshooting](11-faq.md).
-- **System permissions** ([Open](dshgo://open/system-permissions)): review what each feature needs from HarmonyOS.
-- **Privacy and sharing** ([Open](dshgo://open/privacy)):
+- **System Permissions** ([Open](dshgo://open/system-permissions)): review what each feature needs from HarmonyOS.
+- **Privacy and Sharing** ([Open](dshgo://open/privacy)):
   - **My shared links** ([Open](dshgo://open/shared-links)): see [Sharing and replay](07-sharing.md).
   - **Share configuration**: select the current host's settings, plugins, Workshop items, skills and personal preferences to share as a link, QR code or file (installed Workshop items on this phone can also be shared as a setup even when no host is connected).
   - **Send anonymous usage stats** ([Open](dshgo://open/usage-stats)): usage statistics aren't sent on HarmonyOS for now, so this switch stays off and locked.
@@ -65,13 +65,13 @@ Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D ca
 
 Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Island card** (the one atop Settings) and **Community**. Turn one off and it leaves the drawer, Mode, Settings, All features and the tips; in a settings search, Pet and Community settings that are put away are marked **Put away in Simple mode**, and tapping one brings you back here. Its data stays, and it comes back when you turn it on.
 
-- On first launch, after you pick **This phone** or **Remote host**, the app asks once: **Keep it simple?** **Everything** changes nothing; **Simple mode** goes on to **What won't you use?**, then **Put these away**.
+- On first launch, after you pick **This phone** or **Remote Host**, the app asks once: **Keep it simple?** **Everything** changes nothing; **Simple mode** goes on to **What won't you use?**, then **Put these away**.
 - Putting the **Companion room** away also turns off **Stay with me**; her memories and chats stay. Once the room is back, turn it on again in the room if you want it.
 - With both the Companion room and the Tavern put away, the drawer drops its Mode button and Web is switched on the Interface page; if the mode you open on launch is put away, the app opens in Work.
 
 ## Hosts
 
-- **Local engine** ([Open](dshgo://open/engine)) and **Remote host** ([Open](dshgo://open/remote)): see [Engine and remote hosts](03-engine-hosts.md).
+- **Local engine** ([Open](dshgo://open/engine)) and **Remote Host** ([Open](dshgo://open/remote)): see [Engine and remote hosts](03-engine-hosts.md).
 - **Engine parameters** ([Open](dshgo://open/engine-settings)): **Runtime** (**Subagent**, **Agent loop**, **Command execution**) and **Plugins** (**Plugin inventory** and plugin-specific settings).
 
 ## Help and about
@@ -79,8 +79,8 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
 - **Help**: starts a new chat asking what the app can do so the AI answers from this guide (hidden in Web mode).
 - **Community** ([Open](dshgo://open/community)): user groups and the forum.
 - **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the environment, export a bundle, **Let the AI read diagnostics**, or turn on **Automatic failure analysis** (off by default); when the keyboard covers the input, **This app's keyboard geometry** exports the last two minutes of keyboard positions without typed text. See [Troubleshooting](11-faq.md).
-- **About Agent Error** ([Open](dshgo://open/about)):
-  - **Whale Island · 3D Diorama** and Stargazer nameplate: the top card opens the offline 360° 3D diorama, where you can verify a GitHub star to claim a unique global serial number and export a six-palette **Whale Island card**; see [Companion room, Porch and Whale Island](19-companion.md).
+- **About Agent** ([Open](dshgo://open/about)):
+  - **Whale Island · 3D Cabin** and Stargazer nameplate: the top card opens the offline 360° 3D diorama, where you can verify a GitHub star to claim a unique global serial number and export a six-palette **Whale Island card**; see [Companion room, Porch and Whale Island](19-companion.md).
   - **Version**: current version and build number in parentheses, e.g. `1.8.1 (10251234)`. Shows **Update available** on the Settings hub when a release is ready.
   - **Check for updates**: checks online and shows **What’s new**. HarmonyOS cannot install updates inside the app; follow the release page to get a package (a HarmonyOS build may not be posted yet), or tap **Skip this version**.
   - **Check automatically**: on by default, checking on launch or resume at most once per 24 hours after a successful check; skipped versions aren't offered again and nothing downloads or installs.

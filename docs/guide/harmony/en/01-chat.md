@@ -54,7 +54,7 @@ Add reference images from the plus panel as usual; for video, the first image is
 If the host lacks the plugin, **Create** offers **Install on this host**. Configure providers and API keys in [Settings](10-settings.md):
 
 <!-- nav: commonSettings,mediaSettingsTitle -->
-`Settings › Images and video` · [Open](dshgo://open/media)
+`Settings › Images and Video` · [Open](dshgo://open/media)
 
 ## Commands
 
