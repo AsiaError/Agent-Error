@@ -49,7 +49,7 @@ export async function openUpdateRuntime({ scenario, initialEnabled = true, holdC
         await new Promise(done => server.close(done));
       }
       delete globalThis[Symbol.for(traceKey)];
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
     }
   };
   try {

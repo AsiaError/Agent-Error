@@ -82,5 +82,5 @@ try {
   await holding;
   await pending?.catch(() => {});
   await ctx?.fiber.dispose();
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
 }

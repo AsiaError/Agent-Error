@@ -73,7 +73,7 @@ export async function notesFixture(t, { sandboxed = false, injectLocalType = tru
   assert(source);
   // Outside /tmp: the real workspace policy deliberately grants /tmp globally.
   const root = await mkdtemp(join(process.cwd(), 'notes-source-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }));
   await mkdir(join(root, 'notes'));
   const providers = await notesProviders(source);
   const ctx = { sandboxPolicy: { defaultMode: 'workspace-write', resolve: () => ({ mode: 'workspace-write', workspaceRoot: join(root, 'notes') }) } };

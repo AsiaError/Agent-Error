@@ -34,7 +34,7 @@ export async function fixture(t) {
   let owner;
   t.after(async () => {
     try { await owner?.dispose(); await ctx.fiber.dispose(); }
-    finally { await rm(root, { recursive: true, force: true }); }
+    finally { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
   });
   const id = 'schedule-native-' + ++serial;
   async function mount(name, config) {

@@ -78,11 +78,11 @@ export async function prepareImage(prefix, prepareVersion = true) {
     const version = prepareVersion ? await ctx.attachments.readImageRequest(attachment,
       resolveRequestImageTarget({ id: 'vision-fixture' }, attachment), new AbortController().signal) : undefined;
     return { ctx, root, attachment, version, async close() {
-      try { await ctx.fiber.dispose(); } finally { await rm(root, { recursive: true, force: true }); }
+      try { await ctx.fiber.dispose(); } finally { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
     } };
   } catch (error) {
     await ctx.fiber.dispose();
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
     throw error;
   }
 }

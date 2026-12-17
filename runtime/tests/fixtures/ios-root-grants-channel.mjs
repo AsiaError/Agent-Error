@@ -23,7 +23,7 @@ function fixture(t, invalidIdentity = false) {
   let owner;
   t.after(async () => {
     try { await owner?.dispose(); }
-    finally { closeSync(fd); if (globalThis[key] === owner) delete globalThis[key]; rmSync(base, { recursive: true, force: true }); }
+    finally { closeSync(fd); if (globalThis[key] === owner) delete globalThis[key]; rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
   });
   const native = {
     status: () => ({ available: true, state: 'cold' }),

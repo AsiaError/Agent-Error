@@ -33,7 +33,7 @@ export async function fixture(t) {
   const active = new Set();
   t.after(async () => {
     try { for (const close of active) await close(); }
-    finally { await rm(root, { recursive: true, force: true }); }
+    finally { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
   });
   const id = 'input-receipts-' + ++serial;
   // Append private exports to the full published module; never copy the receipt algorithm.

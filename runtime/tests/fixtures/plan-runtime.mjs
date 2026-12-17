@@ -15,7 +15,7 @@ export async function fixture(t, { attachments = false, cache = false } = {}) {
   const live = new Set();
   t.after(async () => {
     for (const close of live) await close();
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
   });
   const id = 'plan-restore-' + ++serial;
   async function open(resume = false, { beforeAgent } = {}) {

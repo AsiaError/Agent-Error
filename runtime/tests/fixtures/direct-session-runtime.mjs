@@ -27,8 +27,8 @@ export async function directSessionHarness(t, { direct = true, seed } = {}) {
     finally {
       if (previous === undefined) delete globalThis[key];
       else globalThis[key] = previous;
-      await rm(root, { recursive: true, force: true });
-      await rm(guest, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
+      await rm(guest, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
     }
   });
   async function mount(name, config = {}) {

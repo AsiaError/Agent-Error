@@ -53,7 +53,7 @@ async function setup(t, { mode = 'workspace-write', guest = true, suspended = fa
       grants?.close();
       if (rootFD !== undefined) closeSync(rootFD);
       delete globalThis[ownerKey];
-      await rm(base, { recursive: true, force: true });
+      await rm(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
     }
   });
   const requests = [];

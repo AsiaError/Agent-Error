@@ -51,5 +51,5 @@ const dir=process.cwd();const p=JSON.parse(readFileSync(join(dir,'package.json')
     ownOpenLogFds, installedModuleRemains: await readFile(join(dir, 'node_modules/own-short-log/package.json'), 'utf8').then(() => true, () => false) }));
 } finally {
   await ctx?.fiber.dispose();
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
 }

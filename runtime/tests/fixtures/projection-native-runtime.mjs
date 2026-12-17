@@ -19,7 +19,7 @@ export async function fixture(t, { plugins = [], cache = false, prefix = process
   const active = new Set(), id = 'projection-native-' + ++serial;
   async function close() {
     try { for (const end of active) await end(); }
-    finally { await rm(root, { recursive: true, force: true }); }
+    finally { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
   }
   t?.after(close);
   async function open() {

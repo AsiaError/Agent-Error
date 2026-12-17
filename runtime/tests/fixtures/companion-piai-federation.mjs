@@ -141,6 +141,6 @@ try {
   globalThis.fetch = nativeFetch;
   server.closeAllConnections();
   await new Promise(done => server.close(done));
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
 }
 console.log(JSON.stringify(outcome, null, 2));

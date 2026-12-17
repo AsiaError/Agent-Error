@@ -44,7 +44,7 @@ export async function fixture(t, { persisted = true } = {}) {
       for (const stop of cleanup.reverse()) await stop();
       for (const owner of owners) await owner.dispose();
       await ctx.fiber.dispose();
-    } finally { await rm(root, { recursive: true, force: true }); }
+    } finally { await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }); }
   });
   async function mount(name, config) {
     const module = await load(name);
