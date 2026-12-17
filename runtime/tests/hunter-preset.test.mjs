@@ -7,12 +7,13 @@ const diff = readFileSync(new URL('dsh-web-app-hunter-preset.diff', root), 'utf8
 const pins = JSON.parse(readFileSync(new URL('pins.json', root), 'utf8'));
 const series = readFileSync(new URL('series', root), 'utf8').split(/\r?\n/);
 
-test('Hunter preset composes the autonomous engagement toolset', () => {
+test('Hunter preset composes the gated engagement toolset', () => {
   assert.match(diff, /id: hunter/);
-  assert.match(diff, /@deepseek-ai\/dsh-tool-bash-persistent/);
-  assert.match(diff, /@deepseek-ai\/dsh-tool-terminal/);
-  assert.match(diff, /@deepseek-ai\/dsh-tool-subagent/);
-  assert.match(diff, /@deepseek-ai\/dsh-tool-todo/);
+  assert.match(diff, /@deepseek-ai\/dsh-tool-hunter/);
+  assert.match(diff, /@deepseek-ai\/dsh-terminal/);
+  assert.match(diff, /@deepseek-ai\/dsh-tool-fs/);
+  assert.match(diff, /@deepseek-ai\/dsh-tool-web/);
+  assert.doesNotMatch(diff, /dsh-tool-bash|persistent-shell/);
 });
 
 test('Hunter preset keeps the engagement contract in its persona', () => {

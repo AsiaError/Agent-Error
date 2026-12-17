@@ -1263,7 +1263,7 @@
     "dsh-web-app-hunter-preset.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-tool-hunter/lib/engine.mjs": {
-          "after": "409a82910b48903d72eb0819c3fc4d002639120c6f765b090d4a522594da0081",
+          "after": "4262ea981e1893beb87d4e991223aed419770faa2561d5577fc4e9eb042b8bb9",
           "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         "node_modules/@deepseek-ai/dsh-tool-hunter/lib/index.js": {

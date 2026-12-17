@@ -7,8 +7,12 @@ import test from 'node:test';
 
 import {
   ApprovalError,
+  HunterError,
+  MAX_OUTPUT_BYTES,
   ScopeError,
+  TechniqueError,
   autoEngage,
+  checkGate,
   chooseBackend,
   hunterPaths,
   hunterStatus,
@@ -16,7 +20,9 @@ import {
   normalizeEngagement,
   readEvidence,
   retestFinding,
+  runHttp,
   runHunterCommand,
+  runPty,
   sha256,
   verifyFinding,
 } from '../hunter/engine.mjs';
@@ -197,4 +203,157 @@ test('a verified finding becomes regressed when the observable changes', async (
   const result = await retestFinding(root, finding.id, engagement, runtimeFor(root));
   assert.equal(result.matched, false);
   assert.equal(result.finding.retest.status, 'regressed');
+});
+
+test('a declared technique cannot under-state a higher-tier command', async (t) => {
+  const { server, port } = await startFixture();
+  t.after(() => server.close());
+  const root = await fixtureRoot();
+  const engagement = normalizeEngagement(engagementFor(port));
+  await assert.rejects(
+    () => runHunterCommand({
+      root,
+      engagement,
+      target: `http://127.0.0.1:${port}/`,
+      technique: 'recon',
+      command: `sqlmap -u http://127.0.0.1:${port}/?id=1 --batch`,
+      runtime: runtimeFor(root),
+    }),
+    (error) => error instanceof TechniqueError && /injection/.test(error.message),
+  );
+});
+
+test('scope-bypass patterns are rejected and logged', async (t) => {
+  const { server, port } = await startFixture();
+  t.after(() => server.close());
+  const root = await fixtureRoot();
+  const engagement = normalizeEngagement(engagementFor(port));
+  const base = `http://127.0.0.1:${port}/`;
+  const commands = [
+    `curl --proxy http://127.0.0.1:${port} ${base}`,
+    `curl --resolve example.com:80:127.0.0.1 ${base}`,
+    `bash -c 'exec 3<>/dev/tcp/127.0.0.1/${port}'`,
+  ];
+  for (const command of commands) {
+    await assert.rejects(
+      () => runHunterCommand({ root, engagement, target: base, technique: 'http', command, runtime: runtimeFor(root) }),
+      (error) => error instanceof ScopeError,
+      command,
+    );
+  }
+  const log = await fs.readFile(hunterPaths(root).outOfScope, 'utf8');
+  assert.match(log, /proxy routing is not allowed/);
+  assert.match(log, /DNS or connection override is not allowed/);
+  assert.match(log, /raw socket redirection is not allowed/);
+});
+
+test('the gate rejects a request URL or Host header that leaves the gated target', async () => {
+  const root = await fixtureRoot();
+  const port = 8443;
+  const engagement = normalizeEngagement(engagementFor(port));
+  const target = `http://127.0.0.1:${port}/`;
+  await assert.rejects(
+    () => checkGate({ root, engagement, target, technique: 'http', request: { url: 'http://127.0.0.1:1/' } }),
+    (error) => error instanceof ScopeError,
+  );
+  await assert.rejects(
+    () => checkGate({ root, engagement, target, technique: 'http', request: { url: target, headers: { Host: 'evil.example' } } }),
+    (error) => error instanceof ScopeError && /Host header/.test(error.message),
+  );
+  const allowed = await checkGate({
+    root,
+    engagement,
+    target,
+    technique: 'http',
+    request: { url: target, headers: { Host: `127.0.0.1:${port}` } },
+  });
+  assert.equal(allowed.target.host, '127.0.0.1');
+});
+
+test('evidence ids cannot escape the evidence store', async () => {
+  const root = await fixtureRoot();
+  for (const id of ['../../etc', '..', 'ev-../../x', '/etc/passwd']) {
+    await assert.rejects(
+      () => readEvidence(root, id),
+      (error) => error instanceof HunterError && error.code === 'INVALID_EVIDENCE_ID',
+      id,
+    );
+  }
+});
+
+test('an HTML fallback is a fact, not a sensitive-file finding', async (t) => {
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end('<!doctype html><html><body>app shell</body></html>');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const port = server.address().port;
+  const root = await fixtureRoot();
+  const engagement = normalizeEngagement(engagementFor(port));
+  for (const suffix of ['/.git/HEAD', '/.env']) {
+    const url = `http://127.0.0.1:${port}${suffix}`;
+    const run = await runHunterCommand({
+      root,
+      engagement,
+      target: url,
+      technique: 'http',
+      request: { url },
+      runtime: runtimeFor(root),
+    });
+    assert.equal(run.findings.length, 0, suffix);
+    assert.ok(run.facts.length > 0, suffix);
+  }
+});
+
+test('the auto loop stops when the engagement time budget is spent', async (t) => {
+  const { server, port } = await startFixture();
+  t.after(() => server.close());
+  const root = await fixtureRoot();
+  const engagement = normalizeEngagement({ ...engagementFor(port), budget: { maxTasks: 5, maxDurationMs: 1 } });
+  const result = await autoEngage({ root, engagement, runtime: runtimeFor(root), verify: false, retest: false });
+  assert.equal(result.state.stopReason, 'budget-time');
+  assert.equal(result.executed.length, 0);
+});
+
+test('the PTY backend enforces its timeout instead of hanging', async () => {
+  const root = await fixtureRoot();
+  const terminals = {
+    spawn: async () => ({ sessionId: 's1' }),
+    startSend: () => ({ done: new Promise(() => {}) }),
+    kill: async () => {},
+  };
+  const result = await runPty({ command: 'sleep 300', cwd: root, terminals, agent: {}, timeoutMs: 50 });
+  assert.equal(result.backend, 'pty');
+  assert.equal(result.timedOut, true);
+  assert.equal(result.waitReason, 'timeout');
+});
+
+test('findings rebuild from the log ignores update rows', async () => {
+  const root = await fixtureRoot();
+  const paths = hunterPaths(root);
+  await fs.mkdir(path.dirname(paths.findingsLog), { recursive: true });
+  const rows = [
+    { type: 'finding', id: 'H-001', title: 'T', status: 'suspect' },
+    { type: 'update', id: 'H-001', status: 'verified' },
+  ];
+  await fs.writeFile(paths.findingsLog, `${rows.map((row) => JSON.stringify(row)).join('\n')}\n`);
+  const findings = await loadFindings(root);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].status, 'verified');
+});
+
+test('HTTP output truncation never splits a multi-byte character', async (t) => {
+  const body = `${'a'.repeat(MAX_OUTPUT_BYTES - 1)}€€`;
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(body);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const port = server.address().port;
+  const result = await runHttp({ request: { url: `http://127.0.0.1:${port}/` } });
+  assert.equal(result.truncated, true);
+  assert.equal(result.stdout.length, MAX_OUTPUT_BYTES - 1);
+  assert.ok(!result.stdout.includes('\uFFFD'));
 });

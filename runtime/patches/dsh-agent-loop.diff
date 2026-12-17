@@ -191,7 +191,7 @@
 +							if (typeof value !== "string") return JSON.stringify(value);
 +							try { return JSON.stringify(JSON.parse(value)); } catch { return value; }
 +						};
-+						const signature = `${turn}\n${call?.name ?? "unknown"}\n${normalize(call?.arguments ?? "")}`;
++						const signature = `${call?.name ?? "unknown"}\n${normalize(call?.arguments ?? "")}`;
 +						return [{ signature, terminal: policyFailure(item.result) }];
 +					});
 +					let blocked = false;

@@ -352,7 +352,7 @@
 +}
 --- /dev/null
 +++ b/node_modules/@deepseek-ai/dsh-tool-hunter/lib/engine.mjs
-@@ -0,0 +1,1180 @@
+@@ -0,0 +1,1372 @@
 +// Hunter engagement engine: a deterministic planner/worker around the DSH
 +// tool runtime. The model never executes a target command directly; every
 +// command passes the scope/technique/approval gate and leaves evidence.
@@ -363,6 +363,7 @@
 +
 +export const HUNTER_ENGINE_VERSION = '1.0.0';
 +export const DEFAULT_TIMEOUT_MS = 120_000;
++export const MAX_TIMEOUT_MS = 600_000;
 +export const MAX_OUTPUT_BYTES = 262_144;
 +
 +const TIER = {
@@ -386,16 +387,42 @@
 +const DEFAULT_DESTRUCTIVE = ['exploit', 'bruteforce', 'dos', 'write', 'delete'];
 +
 +const SENSITIVE_PATHS = new Map([
-+  ['/.git/head', { severity: 'high', title: 'Git metadata exposed' }],
-+  ['/.env', { severity: 'critical', title: 'Environment file exposed' }],
-+  ['/server-status', { severity: 'medium', title: 'Server status page exposed' }],
-+  ['/actuator/env', { severity: 'high', title: 'Actuator environment exposed' }],
++  ['/.git/head', { severity: 'high', title: 'Git metadata exposed', contains: 'ref:' }],
++  ['/.env', { severity: 'critical', title: 'Environment file exposed', contains: '=' }],
++  ['/server-status', { severity: 'medium', title: 'Server status page exposed', contains: 'server status' }],
++  ['/actuator/env', { severity: 'high', title: 'Actuator environment exposed', contains: 'propertysources' }],
 +  ['/actuator/health', { severity: 'low', title: 'Actuator health endpoint exposed' }],
 +  ['/backup.zip', { severity: 'high', title: 'Backup archive exposed' }],
 +  ['/admin', { severity: 'medium', title: 'Admin surface reachable' }],
 +]);
 +
++const looksLikeHtml = (body) => /^\s*(?:<!doctype\s+html|<html)/i.test(String(body ?? '').slice(0, 256));
++
 +const NETWORK_TOOLS = /^\s*(?:nmap|masscan|rustscan|curl|wget|http|httpie|ssh|scp|sftp|dig|host|whois|ping|nc|ncat|telnet|adb|sqlmap|nikto|nuclei|msfconsole|hydra)\b/i;
++
++// Ways a command can reach a host other than the gated target. Fail closed.
++const SCOPE_BYPASS = [
++  { pattern: /\b(?:curl|wget)\b[^\n]*?(?:\s-x\s|\s--proxy\b|\s--preproxy\b)/i, reason: 'proxy routing is not allowed' },
++  { pattern: /--resolve\b|--connect-to\b/i, reason: 'DNS or connection override is not allowed' },
++  { pattern: /\/dev\/(?:tcp|udp)\//i, reason: 'raw socket redirection is not allowed' },
++  { pattern: /\b(?:proxychains|socat|torsocks)\b/i, reason: 'proxy tooling is not allowed' },
++  { pattern: /^\s*ssh\b[^\n]*\s-[LRD]\b/i, reason: 'tunnel forwarding is not allowed' },
++];
++
++export function hostOverride(command = '', request = null, target = null) {
++  const hosts = [];
++  for (const [key, value] of Object.entries(request?.headers ?? {})) {
++    if (key.toLowerCase() === 'host') hosts.push(String(value));
++  }
++  for (const match of String(command).matchAll(/(?:-H|--header)\s+['"]?host:\s*([^'"\s]+)/gi)) hosts.push(match[1]);
++  const want = target?.host ? String(target.host).toLowerCase() : null;
++  if (!want) return null;
++  for (const host of hosts) {
++    const hostname = host.replace(/:\d+$/, '').toLowerCase();
++    if (hostname !== want) return { host: hostname, want };
++  }
++  return null;
++}
 +
 +export class HunterError extends Error {
 +  constructor(code, message, details = {}) {
@@ -661,9 +688,11 @@
 +    found.push({ raw: serial[1], scheme: null, host: null, port: null, pathPrefix: '/', kind: 'android', serial: serial[1] });
 +  }
 +  if (!NETWORK_TOOLS.test(text)) return dedupeTargets(found);
-+  const ipv4 = text.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) ?? [];
++  // URLs were parsed above; re-scanning their host as a bare host would default the port to 80
++  const withoutUrls = text.replace(/\bhttps?:\/\/[^\s"'`<>]+/gi, ' ');
++  const ipv4 = withoutUrls.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) ?? [];
 +  for (const ip of ipv4) found.push(normalizeTarget(ip));
-+  const hostname = text.match(/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/gi) ?? [];
++  const hostname = withoutUrls.match(/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b/gi) ?? [];
 +  for (const host of hostname) {
 +    if (/\.(?:js|json|txt|xml|yml|yaml|md|sh|py|go|dart|zip|gz|tgz|png|jpg|jpeg|gif|css|html?)$/i.test(host)) continue;
 +    found.push(normalizeTarget(host));
@@ -688,9 +717,11 @@
 +    return `HTTP ${request.method} is a write action`;
 +  }
 +  const text = String(command);
-+  if (/\b(?:rm\s+-rf|mkfs(?:\.\w+)?|dd\s+if=|shutdown|reboot|drop\s+table|delete\s+from|truncate\s+table|>\s*\/etc\/|chmod\s+777\s+\/)\b/i.test(text)) {
-+    return 'command matches a destructive pattern';
-+  }
++  if (/\brm\b[^\n]*\s-(?:[a-z]*[rf][a-z]*)\b|\brm\b[^\n]*--recursive\b/i.test(text)) return 'command deletes files';
++  if (/\bmkfs(?:\.\w+)?\b|\bdd\s+(?:if|of)=|\bshred\b|\bwipefs\b/i.test(text)) return 'command rewrites storage';
++  if (/\b(?:shutdown|reboot|halt|poweroff)\b|drop\s+(?:table|database)|delete\s+from|truncate\s+table/i.test(text)) return 'command destroys state';
++  if (/>\s*\/(?:etc|boot|dev|system)\/|chmod\s+(?:-R\s+)?777\s+\//i.test(text)) return 'command overwrites system files';
++  if (/:\(\)\s*\{.*\}\s*;\s*:/i.test(text)) return 'command is a fork bomb';
 +  if (/\bcurl\b[^\n]*\s-X\s*(?:DELETE|PUT|PATCH|POST)\b/i.test(text)) return 'curl write method';
 +  if (/\bsqlmap\b[^\n]*--os-shell\b/i.test(text)) return 'sqlmap OS shell';
 +  return null;
@@ -725,16 +756,38 @@
 +    });
 +    throw new ScopeError(`target ${targetSpec.host ?? targetSpec.serial ?? targetSpec.raw} is out of scope`);
 +  }
-+  const effectiveTechnique = technique || classifyTechnique(command, request);
-+  if (engagement.deniedTechniques.includes(effectiveTechnique)) {
-+    throw new TechniqueError(`technique ${effectiveTechnique} is denied by the engagement`);
++  const declaredTechnique = technique ? String(technique) : null;
++  const classifiedTechnique = classifyTechnique(command, request);
++  const effectiveTechnique = declaredTechnique ?? classifiedTechnique;
++  // A declared technique may not under-state what the command actually does.
++  const checks = new Set([effectiveTechnique]);
++  if (techniqueTier(classifiedTechnique) > techniqueTier(effectiveTechnique)
++    || engagement.deniedTechniques.includes(classifiedTechnique)) {
++    checks.add(classifiedTechnique);
 +  }
-+  if (!engagement.allowedTechniques.includes(effectiveTechnique)) {
-+    throw new TechniqueError(`technique ${effectiveTechnique} is not allowed by the engagement`);
++  for (const candidate of checks) {
++    if (engagement.deniedTechniques.includes(candidate)) {
++      throw new TechniqueError(`technique ${candidate} is denied by the engagement`);
++    }
++    if (!engagement.allowedTechniques.includes(candidate)) {
++      throw new TechniqueError(`technique ${candidate} is not allowed by the engagement`);
++    }
++    const tier = techniqueTier(candidate);
++    if (tier > engagement.tierCeiling) {
++      throw new TechniqueError(`technique ${candidate} is tier ${tier}, above the ceiling ${engagement.tierCeiling}`);
++    }
 +  }
-+  const tier = techniqueTier(effectiveTechnique);
-+  if (tier > engagement.tierCeiling) {
-+    throw new TechniqueError(`technique ${effectiveTechnique} is tier ${tier}, above the ceiling ${engagement.tierCeiling}`);
++  for (const bypass of SCOPE_BYPASS) {
++    if (bypass.pattern.test(command)) {
++      await appendJsonl(hunterPaths(root).outOfScope, {
++        at: new Date().toISOString(),
++        target: targetSpec,
++        technique: effectiveTechnique,
++        command,
++        reason: bypass.reason,
++      });
++      throw new ScopeError(`command rejected: ${bypass.reason}`);
++    }
 +  }
 +  for (const extracted of extractTargets(command)) {
 +    if (!targetInScope(engagement, extracted)) {
@@ -747,6 +800,31 @@
 +      });
 +      throw new ScopeError(`command references out-of-scope target ${extracted.host ?? extracted.serial ?? extracted.raw}`);
 +    }
++  }
++  if (request?.url) {
++    const requestTarget = normalizeTarget(request.url);
++    if (!requestTarget || !targetInScope(engagement, requestTarget)) {
++      await appendJsonl(hunterPaths(root).outOfScope, {
++        at: new Date().toISOString(),
++        target: requestTarget ?? { raw: request.url },
++        technique: effectiveTechnique,
++        request,
++        reason: 'request.url is outside engagement.targets',
++      });
++      throw new ScopeError(`request url ${request.url} is out of scope`);
++    }
++  }
++  const override = hostOverride(command, request, targetSpec);
++  if (override) {
++    await appendJsonl(hunterPaths(root).outOfScope, {
++      at: new Date().toISOString(),
++      target: { ...targetSpec, host: override.host },
++      technique: effectiveTechnique,
++      command: command || null,
++      request: request || null,
++      reason: `Host header ${override.host} does not match the gated target ${override.want}`,
++    });
++    throw new ScopeError(`Host header ${override.host} does not match the gated target ${override.want}`);
 +  }
 +  const reason = destructiveReason({ engagement, technique: effectiveTechnique, command, request, destructive });
 +  let approvalOutcome = 'not-required';
@@ -779,8 +857,11 @@
 +
 +function bounded(value, maxBytes = MAX_OUTPUT_BYTES) {
 +  const buffer = Buffer.isBuffer(value) ? value : Buffer.from(String(value ?? ''));
-+  if (buffer.length <= maxBytes) return { text: buffer.toString('utf8'), truncated: false };
-+  return { text: buffer.subarray(0, maxBytes).toString('utf8'), truncated: true };
++  const truncated = buffer.length > maxBytes;
++  let end = truncated ? maxBytes : buffer.length;
++  // back up over UTF-8 continuation bytes so truncation never emits a replacement char
++  while (truncated && end > 0 && (buffer[end] & 0xc0) === 0x80) end--;
++  return { text: buffer.subarray(0, end).toString('utf8'), truncated };
 +}
 +
 +export async function runShell({ command, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, signal, env = {} }) {
@@ -790,6 +871,8 @@
 +    cwd,
 +    env: { ...process.env, ...env },
 +    stdio: ['ignore', 'pipe', 'pipe'],
++    // own process group: a timeout kills the whole tree, not just the shell
++    detached: true,
 +  });
 +  let stdout = Buffer.alloc(0);
 +  let stderr = Buffer.alloc(0);
@@ -805,11 +888,14 @@
 +  child.stdout.on('data', (chunk) => { stdout = append(stdout, chunk); });
 +  child.stderr.on('data', (chunk) => { stderr = append(stderr, chunk); });
 +  let timedOut = false;
++  const killTree = (sig) => {
++    try { process.kill(-child.pid, sig); } catch { try { child.kill(sig); } catch { /* already gone */ } }
++  };
 +  const timer = setTimeout(() => {
 +    timedOut = true;
-+    child.kill('SIGKILL');
++    killTree('SIGKILL');
 +  }, timeoutMs);
-+  const onAbort = () => child.kill('SIGKILL');
++  const onAbort = () => killTree('SIGKILL');
 +  signal?.addEventListener('abort', onAbort, { once: true });
 +  const result = await new Promise((resolve, reject) => {
 +    child.on('error', reject);
@@ -839,13 +925,51 @@
 +  }
 +  const started = Date.now();
 +  let session;
++  let timer;
 +  try {
 +    session = await terminals.spawn(agent, { type: 'shell', cwd }, signal);
-+    const result = await terminals.startSend(agent, session.sessionId, {
++    const pending = terminals.startSend(agent, session.sessionId, {
 +      text: command,
 +      submit: true,
 +      signal,
-+    }).done;
++    }).done.catch((error) => ({ ptyError: String(error) }));
++    const result = await Promise.race([
++      pending,
++      new Promise((resolve) => { timer = setTimeout(() => resolve({ ptyTimeout: true }), timeoutMs); }),
++    ]);
++    if (result?.ptyTimeout) {
++      return {
++        backend: 'pty',
++        command,
++        cwd,
++        exitCode: null,
++        signal: 'SIGKILL',
++        stdout: '',
++        stderr: '',
++        truncated: false,
++        timedOut: true,
++        waitReason: 'timeout',
++        durationMs: Date.now() - started,
++      };
++    }
++    if (result?.ptyError) {
++      if (signal?.aborted) {
++        return {
++          backend: 'pty',
++          command,
++          cwd,
++          exitCode: null,
++          signal: 'SIGKILL',
++          stdout: '',
++          stderr: '',
++          truncated: false,
++          timedOut: true,
++          waitReason: 'aborted',
++          durationMs: Date.now() - started,
++        };
++      }
++      throw new Error(result.ptyError);
++    }
 +    const status = result.sessionStatus ?? {};
 +    return {
 +      backend: 'pty',
@@ -861,11 +985,35 @@
 +      durationMs: Date.now() - started,
 +    };
 +  } catch (error) {
++    // never replay an aborted command through the shell fallback
++    if (signal?.aborted) throw error;
 +    const fallback = await runShell({ command, cwd, timeoutMs, signal });
 +    return { ...fallback, backend: 'shell-fallback', ptyError: String(error) };
 +  } finally {
++    clearTimeout(timer);
 +    if (session) await terminals.kill(agent, session.sessionId).catch(() => {});
 +  }
++}
++
++async function readCappedBody(response, maxBytes = MAX_OUTPUT_BYTES) {
++  const reader = response.body?.getReader?.();
++  if (!reader) return bounded(Buffer.from(await response.arrayBuffer()), maxBytes);
++  const chunks = [];
++  let total = 0;
++  for (;;) {
++    const { done, value } = await reader.read();
++    if (done) break;
++    const chunk = Buffer.from(value);
++    if (total + chunk.length > maxBytes) {
++      chunks.push(chunk);
++      await reader.cancel().catch(() => {});
++      return { ...bounded(Buffer.concat(chunks), maxBytes), truncated: true };
++    }
++    chunks.push(chunk);
++    total += chunk.length;
++  }
++  const raw = Buffer.concat(chunks);
++  return raw.length > maxBytes ? bounded(raw, maxBytes) : { text: raw.toString('utf8'), truncated: false };
 +}
 +
 +export async function runHttp({ request, timeoutMs = DEFAULT_TIMEOUT_MS, signal }) {
@@ -883,8 +1031,7 @@
 +      redirect: 'manual',
 +      signal: controller.signal,
 +    });
-+    const raw = Buffer.from(await response.arrayBuffer());
-+    const boundedBody = bounded(raw);
++    const boundedBody = await readCappedBody(response);
 +    return {
 +      backend: 'http',
 +      command: `${method} ${request.url}`,
@@ -958,7 +1105,15 @@
 +}
 +
 +export async function readEvidence(root, evidenceId) {
-+  const dir = path.join(hunterPaths(root).evidenceDir, evidenceId);
++  const id = String(evidenceId ?? '');
++  if (!/^ev-[A-Za-z0-9-]+$/.test(id)) {
++    throw new HunterError('INVALID_EVIDENCE_ID', `evidence id ${JSON.stringify(id)} is not a hunter evidence id`);
++  }
++  const base = path.resolve(hunterPaths(root).evidenceDir);
++  const dir = path.resolve(base, id);
++  if (dir !== base && !dir.startsWith(`${base}${path.sep}`)) {
++    throw new HunterError('INVALID_EVIDENCE_ID', `evidence id ${JSON.stringify(id)} resolves outside the evidence store`);
++  }
 +  const [meta, stdout, stderr, command] = await Promise.all([
 +    readJson(path.join(dir, 'meta.json')),
 +    fs.readFile(path.join(dir, 'stdout.txt'), 'utf8').catch(() => ''),
@@ -987,7 +1142,13 @@
 +  const paths = hunterPaths(root);
 +  const current = await readJson(paths.findings);
 +  if (Array.isArray(current)) return current;
-+  return await readJsonl(paths.findingsLog);
++  const log = await readJsonl(paths.findingsLog);
++  const byId = new Map();
++  for (const entry of log) {
++    if (entry?.type === 'finding' && entry.id) byId.set(entry.id, entry);
++    else if (entry?.type === 'update' && entry.id && byId.has(entry.id)) byId.set(entry.id, { ...byId.get(entry.id), ...entry });
++  }
++  return [...byId.values()];
 +}
 +
 +async function saveFindings(root, findings) {
@@ -996,7 +1157,11 @@
 +
 +export async function recordFinding(root, finding) {
 +  const findings = await loadFindings(root);
-+  const id = finding.id || `H-${String(findings.length + 1).padStart(3, '0')}`;
++  const nextNumber = findings.reduce((max, item) => {
++    const match = /^H-(\d+)$/.exec(String(item.id ?? ''));
++    return match ? Math.max(max, Number(match[1]) + 1) : max;
++  }, findings.length + 1);
++  const id = finding.id || `H-${String(nextNumber).padStart(3, '0')}`;
 +  const value = {
 +    id,
 +    at: new Date().toISOString(),
@@ -1132,19 +1297,26 @@
 +  if (status >= 200 && status < 300) {
 +    const sensitive = SENSITIVE_PATHS.get(pathname);
 +    if (sensitive) {
-+      findings.push({
-+        title: sensitive.title,
-+        severity: sensitive.severity,
-+        target: task.target,
-+        technique: task.technique,
-+        taskId: task.id,
-+        observable: { status, contains: pathname === '/.git/head' ? 'ref:' : null },
-+        impact: `An unauthenticated GET ${pathname} returned HTTP ${status}.`,
-+        fix: `Remove or restrict ${pathname} and require authentication at the edge.`,
-+        reproduction: { request: task.request },
-+      });
++      const marker = sensitive.contains ? String(sensitive.contains) : null;
++      const matchesMarker = marker === null || body.toLowerCase().includes(marker);
++      const fallback = looksLikeHtml(body) && pathname !== '/admin';
++      if (matchesMarker && !fallback) {
++        findings.push({
++          title: sensitive.title,
++          severity: sensitive.severity,
++          target: task.target,
++          technique: task.technique,
++          taskId: task.id,
++          observable: { status, contains: marker },
++          impact: `An unauthenticated GET ${pathname} returned HTTP ${status}.`,
++          fix: `Remove or restrict ${pathname} and require authentication at the edge.`,
++          reproduction: { request: task.request },
++        });
++      } else {
++        facts.push({ text: `GET ${pathname} returned HTTP ${status} without the expected content`, target: task.target, technique: task.technique, confidence: 'medium' });
++      }
 +    }
-+    if (/\/api\//.test(pathname) && /(?:email|e-mail|user(?:name)?|token|password|secret|account)/i.test(body)) {
++    if (/\/api\//.test(pathname) && /^\s*[[{]/.test(body) && /(?:email|e-mail|user(?:name)?|token|password|secret|account)/i.test(body)) {
 +      findings.push({
 +        title: 'Unauthenticated API returns user data',
 +        severity: 'high',
@@ -1262,6 +1434,7 @@
 +  record = true,
 +}) {
 +  if (!command && !request) throw new HunterError('INVALID_COMMAND', 'command or request is required');
++  const budgeted = Math.min(Math.max(Number(timeoutMs) || DEFAULT_TIMEOUT_MS, 1_000), MAX_TIMEOUT_MS);
 +  const gate = await checkGate({
 +    root,
 +    engagement,
@@ -1283,7 +1456,7 @@
 +    request,
 +    cwd,
 +    runtime,
-+    timeoutMs,
++    timeoutMs: budgeted,
 +  });
 +  const evidence = await captureEvidence(root, {
 +    engagement,
@@ -1317,6 +1490,7 @@
 +      request: task.request,
 +      backend: task.backend,
 +      destructive: task.destructive === true,
++      timeoutMs: runtime.timeoutMs,
 +      runtime,
 +      taskId: task.id,
 +      phase: 'test',
@@ -1478,12 +1652,30 @@
 +  };
 +  await writeState(root, state);
 +  const limit = Math.max(1, Math.min(Number(maxTasks ?? engagement.budget.maxTasks), plan.tasks.length));
++  const deadline = Date.now() + Math.max(1, Number(engagement.budget.maxDurationMs) || 900_000);
 +  const executed = [];
++  let consecutiveFailures = 0;
++  state.budget = { maxTasks: limit, maxDurationMs: engagement.budget.maxDurationMs };
 +  for (const task of plan.tasks.slice(0, limit)) {
-+    executed.push(await executeTask(root, task, engagement, runtime));
++    const remaining = deadline - Date.now();
++    if (remaining <= 1_000) {
++      state.stopReason = 'budget-time';
++      break;
++    }
++    const run = await executeTask(root, task, engagement, {
++      ...runtime,
++      timeoutMs: Math.min(DEFAULT_TIMEOUT_MS, remaining),
++    });
++    executed.push(run);
 +    state.tasks += 1;
++    consecutiveFailures = run.error ? consecutiveFailures + 1 : 0;
 +    await writeState(root, state);
++    if (consecutiveFailures >= 3) {
++      state.stopReason = 'stalled';
++      break;
++    }
 +  }
++  if (!state.stopReason) state.stopReason = 'plan-complete';
 +  if (verify) {
 +    for (const finding of (await loadFindings(root)).filter((item) => item.status === 'suspect')) {
 +      try {
