@@ -731,7 +731,7 @@
     "dsh-llm-pi-ai.diff": {
       "0.3.0-rc.1": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "7cebb293090f4828c0bd573d82792be55629b437da1565349a780dfdf13bde6d",
+          "after": "0b6cc209758d44d9555c20c4d3bc7cf6cdbe6ef59997cc63fd9408d8271c98a8",
           "before": "ed9e91ce1ee502cf9838a6ccd9dc718fe9ec46b49d99eeb3134135e14b19e83d"
         },
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/types/adapter.d.ts.map": {
