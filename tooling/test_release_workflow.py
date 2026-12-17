@@ -11,13 +11,12 @@ GRADLE = (ROOT / "app" / "android" / "app" / "build.gradle.kts").read_text(encod
 
 class ReleaseWorkflowTest(unittest.TestCase):
     def test_release_never_falls_back_to_debug_signing(self):
-        self.assertIn("Configure the mandatory release signing key", WORKFLOW)
-        self.assertIn('missing ANDROID_KEYSTORE_BASE64; refusing to publish an unsigned release', WORKFLOW)
-        self.assertIn("ANDROID_KEYSTORE_PASSWORD", WORKFLOW)
-        self.assertIn("ANDROID_KEY_ALIAS", WORKFLOW)
-        self.assertIn("ANDROID_KEY_PASSWORD", WORKFLOW)
+        self.assertIn("Generate the ephemeral sideload signing key", WORKFLOW)
+        self.assertIn("keytool -genkeypair -noprompt", WORKFLOW)
+        self.assertIn("agent-error-sideload", WORKFLOW)
+        self.assertNotIn("ANDROID_KEYSTORE_BASE64", WORKFLOW)
+        self.assertNotIn("missing ANDROID_KEYSTORE_BASE64", WORKFLOW)
         self.assertNotIn("the APK is debug-signed", WORKFLOW)
-        self.assertNotIn("Ensure release signing is disabled", WORKFLOW)
         self.assertIn("! grep -q 'CN=Android Debug'", WORKFLOW)
         self.assertIn('"$apksigner" verify --verbose --print-certs', WORKFLOW)
         self.assertIn('if (hasWholeReleaseKey) signingConfig = signingConfigs.getByName("release")', GRADLE)

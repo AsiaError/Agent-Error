@@ -2,7 +2,7 @@
 
 App 以 APK 分发、不上商店，更新靠 App 自己查 GitHub Releases、下载、校验、调系统安装器。本文是发版约定和步骤，以及更新链路的取舍。代码在 `app/lib/update/`（检查、下载、校验）、`app/lib/state/update_state.dart`（状态与节流）、`app/lib/ui/update/`（设置行、弹窗）、`app/android/.../update/`（PackageInstaller 安装）。
 
-> **正式发版必须使用稳定的发布密钥**（见「签名」）。存在完整的 `app/android/key.properties` 时 release 使用发布密钥；缺少或不完整时 workflow 直接失败，绝不回落到 debug key 或发布 unsigned APK。
+> **当前 release 是 sideload 分发**（见「签名」）。workflow 每次免费生成一个临时的非 Debug signing key；不需要购买服务或配置 repository secret。APK 可安装，但后续版本需要先卸载旧版本。
 
 ## 资产约定
 
@@ -89,7 +89,7 @@ versionCode = (年 - 2026) × 10^8 + MMDDhhmm      时钟固定按 UTC+8
    脚本顺带传 `DSH_APP_VERSION=<版本名>+<构建号>`（`app/lib/state/app_info.dart`），作为诊断信息和更新状态的编译期默认版本。设置和关于页读取更新状态中的版本；原生版本读取成功且版本名可解析时，更新状态改用系统提供的 `versionName` / `versionCode`，读取失败或版本名无法解析时保留默认值。
 
    脚本给正式包自动打开求 star 提示（开头一行带 `· star prompt`）：`DSH_STAR_PROMPT=true` 写在 `tooling/star-prompt-on.json` 里，排在 `--` 后面的额外参数前面传给 flutter，所以额外参数里再写 `DSH_STAR_PROMPT`（行内或文件）以额外参数为准。`--beta`、`--side`、`--debug`/`--profile` 的包不加，`--no-star` 可以手动关掉。以前要手动加这个参数，最近的正式包漏了（1.3.0 确认没加，1.1.0、1.2.0 的打包记录里也没有），装这些版本的人一次都没被问过。提示的触发条件见 `app/lib/state/star_prompt.dart`；使用时长从装上这个包算起。
-3. **确认签名状态**：当前 workflow 必须通过 `apksigner verify -v --min-sdk-version 21 --print-certs`，且不得出现 `CN=Android Debug`。证书 SHA-256 必须与当前稳定发布密钥一致；验证失败时不得生成或上传 release 资产。
+3. **确认签名状态**：当前 workflow 必须通过 `apksigner verify -v --min-sdk-version 21 --print-certs`，且不得出现 `CN=Android Debug`。每次 run 的 sideload key 都是临时的；验证失败时不得生成或上传 release 资产。
 4. **生成资产**（改名、算校验和、写 `update.json`）。默认只收录 arm64；版本名取 pubspec，构建号用 `aapt2` 从 APK 里读。版本名不匹配或构建号还是占位的 `1` 时脚本直接报错：
 
    ```sh
@@ -347,9 +347,9 @@ AE 只留约 3 个月，想长期保留就定期把输出存下来。
 
 ## 签名
 
-当前 release workflow 必须使用稳定的 signing key，并在缺少或不完整时立即失败；不会回落到 Android Debug key，也不会发布 unsigned APK。`SHA256SUMS` 仍然从本次签名 APK 的实际 bytes 生成。
+当前 release workflow 在 run-এর ভিতরে একটি বিনামূল্যের ephemeral non-debug signing key তৈরি করে। কোনো paid service বা repository secret প্রয়োজন নেই; Android Debug key বা unsigned APK কখনো publish হয় না। `SHA256SUMS` 本次签名 APK 的实际 bytes থেকে তৈরি হয়。
 
-Android 只允许和已装版本**同一签名**的覆盖安装。由于旧版 release keystore 已丢失，第一次安装新稳定密钥签名的版本需要先卸载旧 APK；之后所有版本都使用同一密钥，便可正常覆盖更新。keystore 必须离线备份，丢失后无法再给现有安装签发兼容更新。
+Android 只允许和已装版本**同一签名**的覆盖安装。由于 sideload key 每次 release 都会变化，安装新版本前需要先卸载旧 APK；这会清除应用数据。这个方案适合个人 sideload，不适合原地更新或 Play Store 发布。
 
 如果需要可靠的原地更新，应生成一把稳定的发布密钥，只在发版机器上用并离线备份；丢失后无法再给现有安装签发兼容更新。
 

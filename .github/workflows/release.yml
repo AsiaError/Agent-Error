@@ -10,8 +10,8 @@
 # marks the release as a pre-release (0.0.2-beta.1 style versions are marked
 # automatically).
 #
-# Signing: every public release must use the stable project key. Missing or partial
-# signing secrets fail before the APK is published; the Android debug key is never allowed.
+# Signing: this fork publishes sideload APKs. Each run creates a free ephemeral
+# non-debug key, so no paid service or repository signing secret is required.
 name: Release
 
 on:
@@ -173,29 +173,24 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Configure the mandatory release signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Generate the ephemeral sideload signing key
         run: |
           set -euo pipefail
-          : "${KEYSTORE_BASE64:?missing ANDROID_KEYSTORE_BASE64; refusing to publish an unsigned release}"
-          : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
-          : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
-          : "${KEY_PASSWORD:?missing ANDROID_KEY_PASSWORD}"
           store="$RUNNER_TEMP/release.jks"
+          password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
           umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          keytool -genkeypair -noprompt \
+            -keystore "$store" -storepass "$password" -keypass "$password" \
+            -alias agent-error-sideload -keyalg RSA -keysize 4096 -validity 3650 \
+            -dname 'CN=Agent Error Sideload, OU=Android, O=AsiaError, C=BD' >/dev/null 2>&1
           cat > app/android/key.properties <<EOF
           storeFile=$store
-          storePassword=$STORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
+          storePassword=$password
+          keyAlias=agent-error-sideload
+          keyPassword=$password
           EOF
           umask 022
-          echo "Configured project release key alias $KEY_ALIAS"
+          echo "Generated ephemeral non-debug sideload key"
 
       - name: Install the NDK
         run: |
@@ -270,7 +265,7 @@ jobs:
           {
             echo "Agent Error $VERSION_NAME for Android (arm64, Android 8.0+)."
             echo
-            echo "Install: download \`$APK\` and open it. Verify with \`SHA256SUMS\` if you like."
+            echo "Install: download \`$APK\` and open it. This is a sideload build signed with an ephemeral key; uninstall the previous build before installing a later release."
             echo
             echo "Changes since the previous release:"
             echo
