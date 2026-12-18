@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../../state/providers_state.dart';
 import '../common/app_sheet.dart';
+import '../theme/app_icons.dart';
 
 class ProviderPreset {
   const ProviderPreset({
@@ -152,7 +153,7 @@ class _PresetSheet extends StatelessWidget {
                   children: [
                     _PresetRow(
                       key: const ValueKey('provider-preset-custom'),
-                      leading: const Icon(Icons.tune, size: 20),
+                      leading: const Icon(AppIcons.configure, size: 20),
                       title: l10n.engineProviderCustomEndpoint,
                       onTap: () => Navigator.of(context).pop(),
                     ),
@@ -183,7 +184,7 @@ class _PresetRow extends StatelessWidget {
       leading: leading,
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-      trailing: Icon(Icons.chevron_right, color: muted, size: 20),
+      trailing: Icon(AppIcons.forward, color: muted, size: 20),
       onTap: onTap,
     );
   }
