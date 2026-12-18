@@ -62,6 +62,10 @@ the **operator the app runs**.
 
 - `pentest_*` — engagement ledger, evidence store, verification and report. The plan follows the target
   kind (`url`/`host`/`repo`/`apk`/`path`/`device`); web probes are only emitted for web targets.
+- `pentest_discover` — crawls same-origin links plus `robots.txt` and `sitemap.xml` and turns every route
+  into a task, so "the whole site" is enumerated rather than approximated by the baseline probes.
+- `pentest_auto` has no implicit task cap and reports `partial` with `remaining`/`next` when work is left;
+  a denied technique is recorded as a `skipped` task, never silently dropped from the plan.
 - `self_read`, `self_env`, `self_settings` — the agent reads its own runtime (bridge source, patched DSH
   packages, app config), the host toolchain and the preset/command/config surface. Reads never need a grant.
 - `self_write` — replaces a file in the bridge tree only inside an operator grant. The grant is minted by
