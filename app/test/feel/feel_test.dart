@@ -37,29 +37,27 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  test("without dsh/feel each haptic is the nearest of Flutter's own, and there are no sounds", () async {
+  test('the motor is never asked: every haptic is a no-op, and without dsh/feel there are no sounds', () async {
     Feel.debugReset();
     Feel.tick();
     Feel.tap();
-    // Three beats: the strongest, once (the rhythm would need timers outliving the test).
     Feel.moment(Haptic.error, Cue.error);
     await pumpEventQueue();
-    expect(flutter, [
-      'HapticFeedbackType.selectionClick',
-      'HapticFeedbackType.lightImpact',
-      'HapticFeedbackType.heavyImpact',
-    ]);
+    expect(flutter, isEmpty);
     expect(native, isEmpty);
   });
 
-  test('dsh/feel gets every pattern at startup, then plays them by name', () async {
+  test('dsh/feel is probed once, and a switch asks the motor for nothing', () async {
     SharedPreferences.setMockInitialValues({});
     Feel.debugReset();
     await Feel.load();
     Feel.toggle(true);
     Feel.toggle(false);
     await pumpEventQueue();
-    expect(native, ['probe null', 'patterns ${Haptic.values.map((h) => h.name).join(',')}', 'haptic on', 'haptic off']);
+    expect(native, [
+      'probe null',
+      'patterns ${Haptic.values.map((h) => h.name).join(',')}',
+    ]);
   });
 
   test('a haptic and its sound together; nothing once turned off, nothing in the background', () async {
@@ -72,7 +70,7 @@ void main() {
     addTearDown(() => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
     Feel.moment(Haptic.error, Cue.error);
     await pumpEventQueue();
-    expect(native, ['haptic question', 'play question']);
+    expect(native, ['play question']);
   });
 
   test('a long press, a thud and a switch are heard too; a tick and a tap only felt', () async {
@@ -86,19 +84,7 @@ void main() {
     Feel.prefs.value = const FeelPrefs(sounds: false);
     Feel.press();
     await pumpEventQueue();
-    expect(native, [
-      'haptic press',
-      'play press',
-      'haptic thud',
-      'play thud',
-      'haptic on',
-      'play switch_on',
-      'haptic off',
-      'play switch_off',
-      'haptic tick',
-      'haptic tap',
-      'haptic press',
-    ]);
+    expect(native, ['play press', 'play thud', 'play switch_on', 'play switch_off']);
   });
 
   test('every sound has its file, and every file is a sound', () {
@@ -212,7 +198,7 @@ void main() {
     Feel.prefs.value = const FeelPrefs(launchSound: false);
     await Feel.launch();
     await pumpEventQueue();
-    expect(native, ['haptic launch', 'play launch', 'haptic launch']);
+    expect(native, ['play launch']);
   });
 
   test('a skipped launch: its sound stops, and one not started yet never starts', () async {
@@ -223,85 +209,19 @@ void main() {
     await Feel.launch();
     Feel.hush(Cue.launch);
     await pumpEventQueue();
-    expect(native, ['stop launch', 'haptic launch', 'play launch', 'stop launch']);
+    expect(native, ['stop launch', 'play launch', 'stop launch']);
   });
 
-  testWidgets('HarmonyOS times the beats, and a hushed launch leaves none to come', (tester) async {
+  testWidgets('a launch asks the motor for nothing, hushed or not', (tester) async {
     Feel.debugReset();
-    Feel.debugTimedBeats = true;
     unawaited(Feel.launch());
     await tester.pump(const Duration(milliseconds: 2400));
-    // Into the water, out of it, the landing, the bead; the swells are nothing Flutter's own can play.
-    expect(flutter, [
-      'HapticFeedbackType.selectionClick',
-      'HapticFeedbackType.lightImpact',
-      'HapticFeedbackType.mediumImpact',
-      'HapticFeedbackType.selectionClick',
-    ]);
-    flutter.clear();
+    expect(flutter, isEmpty);
     unawaited(Feel.launch());
     await tester.pump(const Duration(milliseconds: 100));
     Feel.hush(Cue.launch);
     await tester.pump(const Duration(milliseconds: 2400));
     expect(flutter, isEmpty);
-  });
-
-  group('HarmonyOS pending haptics', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      Feel.debugReset();
-      Feel.debugTimedBeats = true;
-      messenger.setMockMethodCallHandler(channel, null);
-      await Feel.load();
-    });
-
-    void hide() {
-      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
-        binding.handleAppLifecycleStateChanged(state);
-      }
-    }
-
-    void resume() {
-      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
-        binding.handleAppLifecycleStateChanged(state);
-      }
-    }
-
-    for (final resumeEarly in [false, true]) {
-      testWidgets('a hidden launch leaves no pending beats (resume early: $resumeEarly)', (tester) async {
-        await Feel.launch();
-        await tester.pump(const Duration(milliseconds: 100));
-        hide();
-        if (resumeEarly) resume();
-        await tester.pump(const Duration(milliseconds: 2400));
-        if (!resumeEarly) resume();
-        expect(flutter, isEmpty);
-        Feel.tap();
-        await tester.pump();
-        expect(flutter, ['HapticFeedbackType.lightImpact']);
-      });
-    }
-
-    testWidgets('leaving after the first error beat cancels the rest', (tester) async {
-      Feel.haptic(Haptic.error);
-      await tester.pump(const Duration(milliseconds: 25));
-      expect(flutter, ['HapticFeedbackType.heavyImpact']);
-      hide();
-      await tester.pump(const Duration(milliseconds: 200));
-      resume();
-      expect(flutter, ['HapticFeedbackType.heavyImpact']);
-    });
-
-    testWidgets('turning haptics off and on retires the previous beats', (tester) async {
-      Feel.haptic(Haptic.error);
-      await tester.pump(const Duration(milliseconds: 25));
-      await Feel.set(Feel.prefs.value.copyWith(haptics: false));
-      await Feel.set(Feel.prefs.value.copyWith(haptics: true));
-      await tester.pump(const Duration(milliseconds: 200));
-      Feel.tick();
-      await tester.pump();
-      expect(flutter, ['HapticFeedbackType.heavyImpact', 'HapticFeedbackType.selectionClick']);
-    });
   });
 
   test('a launch sound not loaded in time is not played late', () async {
@@ -369,7 +289,7 @@ void main() {
       Feel.stream();
     });
     await pumpEventQueue();
-    expect(native, ['haptic stream', 'haptic streamBreak', 'haptic toolStart', 'haptic toolFail']);
+    expect(native, isEmpty);
   });
 
   test("a shared row feels its tap, unless the screen's handler feels the touch its own way", () async {
@@ -384,50 +304,8 @@ void main() {
     expect(feelTap(null), isNull);
     await pumpEventQueue();
     expect(opened, 2);
-    expect(native, [
-      'haptic tap',
-      'haptic thud',
-      'haptic press',
-      'haptic on',
-      'play switch_on',
-      'haptic tick',
-      'haptic threshold',
-    ]);
+    expect(native, ['play switch_on']);
   });
-
-  test("a slider's steps: at most every detentGap", () async {
-    Feel.debugReset(native: true);
-    var now = DateTime(2026);
-    withClock(Clock(() => now), () {
-      Feel.detent();
-      now = now.add(const Duration(milliseconds: 20));
-      Feel.detent();
-      now = now.add(Feel.detentGap);
-      Feel.detent();
-      Feel.threshold();
-    });
-    await pumpEventQueue();
-    expect(native, ['haptic detent', 'haptic detent', 'haptic threshold']);
-  });
-
-  for (final (motor, fine) in [('composed', true), ('tuned', true), ('amplitude', false), ('basic', false)]) {
-    test('a $motor motor ${fine ? 'plays' : 'leaves out'} the faint, quick beats', () async {
-      SharedPreferences.setMockInitialValues({});
-      Feel.debugReset();
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'haptic') native.add('haptic ${call.arguments}');
-        return call.method == 'probe' ? {'haptics': true, 'sounds': false, 'motor': motor} : null;
-      });
-      await Feel.load();
-      expect(Feel.fineMotor.value, fine);
-      Feel.stream();
-      Feel.detent();
-      Feel.tap();
-      Feel.threshold();
-      await pumpEventQueue();
-      expect(native, [if (fine) ...['haptic stream', 'haptic detent'], 'haptic tap', 'haptic threshold']);
-    });
-  }
 
   group('a streaming reply, piece by piece', () {
     /// The beat of each piece as it arrives.

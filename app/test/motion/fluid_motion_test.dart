@@ -441,7 +441,7 @@ void main() {
       ),
     );
 
-    testWidgets('a drag to the next segment ticks once', (tester) async {
+    testWidgets('a drag to the next segment lands once and asks the motor for nothing', (tester) async {
       var ticks = 0;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'HapticFeedback.vibrate') ticks++;
@@ -460,7 +460,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(picked, 1);
-      expect(ticks, 1);
+      expect(ticks, 0);
     });
 
     testWidgets('its thumb overshoots on the fluid tier and still lands on the segment', (tester) async {

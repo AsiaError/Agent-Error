@@ -302,7 +302,7 @@ void main() {
       c.skip();
       await tester.pump();
       expect(c.phase, LaunchPhase.leaving);
-      expect(felt, ['haptic launch', 'play launch', 'stop launch']);
+      expect(felt, ['play launch', 'stop launch']);
       await _finish(tester, c);
     });
 

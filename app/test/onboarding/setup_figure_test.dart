@@ -53,7 +53,7 @@ void main() {
     expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.byType(SetupPercent), findsNothing);
     // The check lands felt and heard, once.
-    expect(felt, ['haptic success', 'play done']);
+    expect(felt, ['play done']);
   });
 
   testWidgets('a second place showing the same landing stays quiet', (tester) async {
@@ -63,7 +63,7 @@ void main() {
     await tester.pump(SetupFigure.hold);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byIcon(Icons.check), findsOneWidget);
-    expect(felt, ['haptic success', 'play done']);
+    expect(felt, ['play done']);
   });
 
   testWidgets('already done when it comes up: the check at once, quietly', (tester) async {
@@ -79,6 +79,6 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.byType(SetupPercent), findsNothing);
-    expect(felt, ['haptic success', 'play done']);
+    expect(felt, ['play done']);
   });
 }
