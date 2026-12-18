@@ -64,6 +64,17 @@ part 'companion_agent_resident.dart';
 part 'companion_agent_notices.dart';
 part 'companion_agent_screen_classifier.dart';
 
+/// Ordinary greetings do not need memory recall or phone/plugin tools. Keeping
+/// this gate deliberately narrow prevents a one-word chat message from being
+/// expanded into the complete workspace context and tool catalog.
+bool companionShouldOfferTools(String text) {
+  final normalized = text.trim().toLowerCase().replaceAll(RegExp(r'[.!?。！？]+$'), '').trim();
+  if (normalized.isEmpty || normalized.runes.length > 48) return true;
+  return !RegExp(
+    r"^(?:hello|hi|hey|hiya|yo|good morning|good afternoon|good evening|how are you|what's up|thanks|thank you|হ্যালো|হাই|কেমন আছো|সালাম|আসসালামু আলাইকুম)$",
+  ).hasMatch(normalized);
+}
+
 /// One phone loop in either room mode. The caller supplies the tool bindings
 /// once per original user source, including any genuine foreground capability.
 class CompanionAgent extends ChangeNotifier {
@@ -443,7 +454,8 @@ class CompanionAgent extends ChangeNotifier {
       (!_afterWebMemoryChanges.contains(call.name) && !(call.name == 'remember' && call.input['card'] != null));
 
   List<CompanionAgentTool> _definitions(_CompanionAgentRun run) => [
-    for (final tool in run.tools)
+    if (companionShouldOfferTools(run.source['text'] as String))
+      for (final tool in run.tools)
       if ((!run.phoneRoute || !_sessionOnlyTools.contains(tool.definition.name)) &&
           (!run.externalNoticeContent || CompanionAgentMemoryTools.allowedAfterNotice(tool.definition.name)) &&
           (!run.externalWebContent || !_afterWebMemoryChanges.contains(tool.definition.name)))
@@ -563,13 +575,20 @@ class CompanionAgent extends ChangeNotifier {
   Future<({CompanionAgentMessage message, String requestId})?> _round(_CompanionAgentRun run) async {
     // The last round's route no longer decides; _request picks the current one.
     run.modelCurrent = null;
-    final selection = await run.memory.selectForAgent(
-      run.source['text'] as String,
-      explicitUserInput: run.source['text'] as String,
-      characterId: run.source['character_id'] as String?,
-      offsetMinutes: run.source['offset_minutes']! as int,
-      isCurrent: () => _current(run),
-    );
+    final simpleGreeting = !companionShouldOfferTools(run.source['text'] as String);
+    final selection = simpleGreeting
+        ? MemorySelection(
+            block: '',
+            ids: const [],
+            controlRevision: run.memory.store.archive['control_revision']! as int,
+          )
+        : await run.memory.selectForAgent(
+            run.source['text'] as String,
+            explicitUserInput: run.source['text'] as String,
+            characterId: run.source['character_id'] as String?,
+            offsetMinutes: run.source['offset_minutes']! as int,
+            isCurrent: () => _current(run),
+          );
     if (!_current(run)) return null;
     if (companionSelectionHasNotice(selection)) _markNoticeContent(run);
     run.onSelected?.call(selection);
@@ -593,12 +612,15 @@ class CompanionAgent extends ChangeNotifier {
       for (final row in priorRows)
         row['role'] == 'user' ? CompanionLine.user(row['text'] as String) : CompanionLine.her(row['text'] as String),
     ];
+    final requestHistory = simpleGreeting
+        ? oldLines.skip(math.max(0, oldLines.length - 2)).toList()
+        : oldLines;
     List<Map<String, Object?>> messagesFrom(int skip) {
       final lines = companionLightContext(
-        [...oldLines.skip(skip), CompanionLine.user(run.source['text'] as String)],
+        [...requestHistory.skip(math.min(skip, requestHistory.length)), CompanionLine.user(run.source['text'] as String)],
         // SQLite already bounded both histories. A shared 24-line cut here
         // would let the screen lines displace the conversation again.
-        window: oldLines.length + 1,
+        window: requestHistory.length + 1,
       );
       // Only the selected screen rows contribute this request-only detail.
       // It follows history trimming and survives a process restart, without

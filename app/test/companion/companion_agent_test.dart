@@ -68,6 +68,14 @@ const _tool = CompanionAgentTool(
 );
 
 void main() {
+  test('simple greetings do not opt into workspace tools or memory recall', () {
+    expect(companionShouldOfferTools('Hello'), isFalse);
+    expect(companionShouldOfferTools('Hello!'), isFalse);
+    expect(companionShouldOfferTools('হ্যালো'), isFalse);
+    expect(companionShouldOfferTools('remember that I prefer tea'), isTrue);
+    expect(companionShouldOfferTools('open my recent photos'), isTrue);
+  });
+
   test('continues with every result after one complete tool call is rejected', () async {
     final memory = _memory();
     addTearDown(memory.dispose);
