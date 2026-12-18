@@ -71,5 +71,5 @@ the **operator the app runs**.
 - `bash`, `jobs` and `delegation` (subagent / workflow) are mounted: bootstrapping tools and running
   parallel work is part of the job, and the role prompt requires recording installs as evidence.
 
-Do not reintroduce refusal-style gating into the preset: scope lives in the engagement record and the
-client gate, not in prose the model has to police.
+Do not reintroduce refusal-style gating into the preset: scope is declared once in the engagement record,
+not re-litigated in prose the model has to police on every task.
