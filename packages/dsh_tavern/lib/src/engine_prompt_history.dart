@@ -55,8 +55,8 @@ _PromptHistoryWindow? _plainPromptHistory(
     return null;
   }
   final budget =
-      presetNumber(settings['openai_max_context'], 4095).toInt() -
-      presetNumber(settings['openai_max_tokens'], 300).toInt();
+      presetNumber(settings['openai_max_context'], 2000).toInt() -
+      presetNumber(settings['openai_max_tokens'], 2000).toInt();
   if (budget < 0) return null;
   final path = engine._store.historyLinksTo(turn.chat.id, leaf);
   final reversed = <StoredNode>[];

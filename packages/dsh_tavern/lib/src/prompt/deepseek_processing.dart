@@ -129,7 +129,7 @@ Map<String, Object?> deepSeekRequestBody({
     'temperature': _sampling(settings, 'temperature', 1),
     // Both ST's frontend and sendDeepSeekRequest forward this value unchanged;
     // only the prompt-budget calculation uses numeric coercion.
-    'max_tokens': settings.containsKey('openai_max_tokens') ? settings['openai_max_tokens'] : 300,
+    'max_tokens': settings.containsKey('openai_max_tokens') ? settings['openai_max_tokens'] : 2000,
     'stream': presetTruthy(settings['stream_openai']) && generationType != 'quiet',
     'presence_penalty': _sampling(settings, 'presence_penalty', 0),
     'frequency_penalty': _sampling(settings, 'frequency_penalty', 0),

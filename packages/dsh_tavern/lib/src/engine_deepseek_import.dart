@@ -95,8 +95,8 @@ extension _DeepSeekImportOperations on TavernEngine {
         },
         settings: {
           'presetOverrides': {
-            'openai_max_context': max(presetNumber(preset['openai_max_context'], 4095).toInt(), _deepSeekContext),
-            'openai_max_tokens': max(presetNumber(preset['openai_max_tokens'], 300).toInt(), _deepSeekReply),
+            'openai_max_context': max(presetNumber(preset['openai_max_context'], 2000).toInt(), _deepSeekContext),
+            'openai_max_tokens': max(presetNumber(preset['openai_max_tokens'], 2000).toInt(), _deepSeekReply),
           },
         },
       );

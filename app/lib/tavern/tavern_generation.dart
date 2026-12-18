@@ -8,18 +8,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'tavern_provider.dart';
 
-/// The context the model sees (tokens): ST's default 4K, then what DeepSeek's
-/// window allows. More context remembers more, and costs more each turn.
-/// Another channel's model may take more: any size in the range can be typed.
+/// The context the model sees (tokens). Keep the app default modest so a
+/// provider such as Groq does not receive a large hidden budget; users may
+/// still type any supported value in the editable range.
 const tavernContextSizes = [4095, 16384, 32768, 65536, 131072];
-const tavernContextRange = (min: 512, max: 2097152);
+const tavernContextRange = (min: 1, max: 2097152);
 
 /// 16384 as `16K` (ST's 4095 as `4K`).
 String tavernContextLabel(num tokens) => '${(tokens + 1) ~/ 1024}K';
 
 /// The longest reply (tokens).
 const tavernReplySizes = [300, 1000, 2000, 4000];
-const tavernReplyRange = (min: 16, max: 131072);
+const tavernReplyRange = (min: 1, max: 131072);
 
 /// How freely it writes: DeepSeek suggests 1.3 for conversation, 1.5 for
 /// creative writing. The Chat Completions range is 0–2.
@@ -36,8 +36,9 @@ const tavernPenaltyRange = (min: -2.0, max: 2.0);
 class TavernGeneration {
   const TavernGeneration({required this.maxContext, required this.maxReply, required this.temperature});
 
-  /// The default preset's values when nothing is set: ST's own.
-  static const standard = TavernGeneration(maxContext: 4095, maxReply: 300, temperature: 1);
+  /// Explicit low-cost defaults. A user-entered value always overrides these;
+  /// no larger backend default is merged into the request.
+  static const standard = TavernGeneration(maxContext: 2000, maxReply: 2000, temperature: 1);
 
   final int maxContext;
   final int maxReply;

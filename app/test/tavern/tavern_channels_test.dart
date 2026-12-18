@@ -297,8 +297,19 @@ void main() {
     for (final (presets, range) in [(tavernContextSizes, tavernContextRange), (tavernReplySizes, tavernReplyRange)]) {
       expect(presets.every((p) => p >= range.min && p <= range.max), isTrue);
     }
+    expect(tavernContextRange.min, 1);
+    expect(tavernReplyRange.min, 1);
     expect(tavernTemperatures.every((t) => t <= tavernTemperatureRange.max), isTrue);
     expect(tavernTopPs.every((t) => t <= tavernTopPRange.max), isTrue);
+  });
+
+  test('explicit 2000/2000 generation limits are preserved exactly', () {
+    final generation = TavernGeneration.of({
+      'openai_max_context': 2000,
+      'openai_max_tokens': 2000,
+    });
+    expect(generation.maxContext, 2000);
+    expect(generation.maxReply, 2000);
   });
 
   testWidgets('the channel list: DeepSeek, then each added one with its edit button', (tester) async {

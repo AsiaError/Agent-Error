@@ -356,7 +356,7 @@ final class _AssemblyRun {
     }
     final nickname = input.card['nickname'];
     characterName = nickname is String && nickname.isNotEmpty ? nickname : field('name');
-    budget = number('openai_max_context', 4095) - number('openai_max_tokens', 300);
+    budget = number('openai_max_context', 2000) - number('openai_max_tokens', 2000);
     remaining = budget - 3;
   }
   final PromptInput input;

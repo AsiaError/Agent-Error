@@ -6433,8 +6433,8 @@ class _MacroEnvironment {
       (settings['macroEngine'] == null && settings['experimental_macro_engine'] == false);
   String get userName => settings['userName'] is String ? settings['userName'] as String : 'User';
   String get persona => _string(settings['persona']);
-  int get maxContext => presetNumber(_presetSettings['openai_max_context'], 4095).toInt();
-  int get maxResponse => presetNumber(_presetSettings['openai_max_tokens'], 300).toInt();
+  int get maxContext => presetNumber(_presetSettings['openai_max_context'], 2000).toInt();
+  int get maxResponse => presetNumber(_presetSettings['openai_max_tokens'], 2000).toInt();
 
   String expand(String text, Map<String, String> overrides) => _expand(text, overrides, true);
   String baseExpand(String text, Map<String, String> overrides) => _expand(text, overrides, false);
