@@ -430,8 +430,13 @@ abstract final class Feel {
     _asked++;
   }
 
-  /// HarmonyOS has no `dsh/feel`: the beats are timed here.
+  /// HarmonyOS has no `dsh/feel`: the beats are timed here. Kept for the
+  /// HarmonyOS beat tests, which turn it on; the motor itself never runs.
+  // ignore: unused_field
   static bool _timedBeats = Platform.operatingSystem == 'ohos';
+
+  @visibleForTesting
+  static set debugTimedBeats(bool value) => _timedBeats = value;
 
   /// The timed beats still to come, by haptic: [hush] cancels the launch's.
   static final _beatsToCome = <Haptic, List<Timer>>{};
@@ -444,12 +449,6 @@ abstract final class Feel {
     }
     _beatsToCome.clear();
   }
-
-  @visibleForTesting
-  static set debugTimedBeats(bool value) => _timedBeats = value;
-
-  /// Legacy fallback retained for API compatibility; it intentionally does nothing.
-  static void _flutterBeat(Beat beat) {}
 
   /// Plays [cue] when sounds are on and the app is in front. The ringer on silent (or the
   /// iPhone's silent switch) keeps it quiet.
