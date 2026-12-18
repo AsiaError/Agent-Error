@@ -5857,7 +5857,7 @@ class L10nEn extends L10n {
   String get commonThisPhone => 'This phone';
 
   @override
-  String get commonRemoteHost => 'Remote Host';
+  String get commonRemoteHost => 'Remote host';
 
   @override
   String get commonWeb => 'Web';

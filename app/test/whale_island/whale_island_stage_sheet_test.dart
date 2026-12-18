@@ -240,14 +240,8 @@ void main() {
       stageEvents.onEvent('whale_pet', 3);
       stageEvents.onEvent('letter_open', 1);
       await tester.pump();
-      expect(
-        vibrations,
-        containsAllInOrder([
-          'HapticFeedbackType.lightImpact',
-          'HapticFeedbackType.mediumImpact',
-          'HapticFeedbackType.selectionClick',
-        ]),
-      );
+      // The motor stays still whatever the feel settings say.
+      expect(vibrations, isEmpty);
 
       // The caption under the room's name: number, handle, days together.
       expect(find.byKey(const ValueKey('stargazer-certificate-plate')), findsOneWidget);

@@ -89,13 +89,14 @@ void main() {
     expect(HostConnection(client: _client(), label: '电脑', isLocal: true).label, '电脑');
   });
 
-  testWidgets('chat header shows "This phone" in English', (tester) async {
+  testWidgets('chat header leaves the phone itself unnamed', (tester) async {
     useEnglish();
     usePhoneView(tester);
     final harness = ChatHarness();
     await tester.pumpWidget(testApp(inEnglish(const ChatScreen()), overrides: harness.overrides));
     await pumpFrames(tester);
-    expect(find.textContaining('This phone'), findsOneWidget);
+    // Only another computer is worth naming in the header.
+    expect(find.textContaining('This phone'), findsNothing);
     expect(find.textContaining('本机'), findsNothing);
   });
 }
