@@ -63,8 +63,8 @@
         plugins:
           - id: agent-error-pentest-context
             name: dsh-go-bridge/pentest/context
-          # Engagement ledger + evidence store. Target actions go through
-          # pentest_run, so the raw shell stays off for this preset.
+          # Engagement ledger + evidence store. Target actions are recorded
+          # through pentest_run; bash is mounted for bootstrap and tooling.
           - id: pentest-tools
             name: dsh-go-bridge/pentest/tools
           - id: agent-instructions
@@ -75,7 +75,6 @@
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
-            disabled: true
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:
@@ -98,6 +97,8 @@
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
             name: '@deepseek-ai/dsh-command-goal'
+          - id: command-allow-write
+            name: dsh-go-bridge/pentest/command
           - id: tool-goal
             name: '@deepseek-ai/dsh-tool-goal'
           - id: compaction
@@ -117,6 +118,32 @@
                   thresholdChars: 8192
                   headChars: 4096
                   tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo

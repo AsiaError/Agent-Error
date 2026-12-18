@@ -15,7 +15,10 @@ function packedFiles() {
     encoding: "utf8",
     shell: process.platform === "win32",
   });
-  return new Set(JSON.parse(out)[0].files.map((file) => file.path));
+  // npm 11 prints an array of pack results; npm 12 prints an object keyed by name.
+  const parsed = JSON.parse(out);
+  const result = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
+  return new Set(result.files.map((file) => file.path));
 }
 
 function localImports(file) {

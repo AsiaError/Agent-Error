@@ -11,7 +11,10 @@
     "./companion/full-context": "./lib/companion/full-context.js",
     "./pentest/context": "./lib/pentest/context.js",
     "./pentest/engine": "./lib/pentest/engine.mjs",
-    "./pentest/tools": "./lib/pentest/tools.mjs"
+    "./pentest/tools": "./lib/pentest/tools.mjs",
+    "./pentest/command": "./lib/pentest/command.mjs",
+    "./pentest/self": "./lib/pentest/self.mjs",
+    "./pentest/grant": "./lib/pentest/grant.mjs"
   },
   "files": [
     "lib/index.js",

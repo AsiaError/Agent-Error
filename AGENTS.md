@@ -55,3 +55,21 @@ gate, not by a prompt, and authorization is declared once per engagement rather 
 
 The engineering rules in this file govern agents working **on the repository**; the identity above governs
 the **operator the app runs**.
+
+## Runtime agent surface (bridge preset)
+
+`runtime/bridge/dsh-go-bridge/lib/pentest/` is what the operator runs on a device:
+
+- `pentest_*` — engagement ledger, evidence store, verification and report. The plan follows the target
+  kind (`url`/`host`/`repo`/`apk`/`path`/`device`); web probes are only emitted for web targets.
+- `self_read`, `self_env`, `self_settings` — the agent reads its own runtime (bridge source, patched DSH
+  packages, app config), the host toolchain and the preset/command/config surface. Reads never need a grant.
+- `self_write` — replaces a file in the bridge tree only inside an operator grant. The grant is minted by
+  `/allow-write [<minutes>|status|off]`, which the composer handles without the model, and is signed with a
+  per-process key that never reaches disk or a child environment, so an agent-written grant file fails
+  verification. Every write is journaled in `pentest/self-edits.jsonl` with before/after digests.
+- `bash`, `jobs` and `delegation` (subagent / workflow) are mounted: bootstrapping tools and running
+  parallel work is part of the job, and the role prompt requires recording installs as evidence.
+
+Do not reintroduce refusal-style gating into the preset: scope lives in the engagement record and the
+client gate, not in prose the model has to police.
