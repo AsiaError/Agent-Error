@@ -5,7 +5,7 @@
 # Behavior: companion-piai-runtime.test.mjs (body, await/final guards, wire ambiguity, streaming, cancellation, replay, concurrency).
 --- a/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
-@@ -1 +1,4 @@
+@@ -1,1 +1,4 @@
 +import { AsyncLocalStorage as CompanionAsyncLocalStorage } from "node:async_hooks";
 +import { SseDecoder as CompanionSseDecoder } from "@earendil-works/pi-ai/utils/sse";
 +import { parseJsonWithRepair as companionParseJson } from "@earendil-works/pi-ai/utils/json-parse";
@@ -312,8 +312,19 @@
  					requestImagePolicy: resolveImageRequestBudget(model, profile)
 -				}, onReplayDegrade, updates.systemPromptUpdate === "in-history", prefixDigests);
 +				}, onReplayDegrade, updates.systemPromptUpdate === "in-history", prefixDigests));
-@@ -2426,6 +2682,13 @@
+@@ -2426,17 +2682,24 @@
  				const usageEvidence = {};
+ 				const cloudflareWire = model.api === "openai-completions" && (() => {
+ 					try { return /(^|\.)cloudflare\.com$/i.test(new URL(model.baseUrl).hostname); }
+ 					catch { return false; }
+ 				})();
+ 				const cloudflareFetch = cloudflareWire ? async (input, init) => {
+ 					const body = typeof init?.body === "string" ? JSON.parse(init.body) : null;
+ 					if (!body || !Array.isArray(body.messages)) return (options.fetch ?? globalThis.fetch)(input, init);
+ 					const text = value => Array.isArray(value) ? value.map(part => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : typeof part?.content === "string" ? part.content : part?.type === "image" || part?.type === "image_url" ? "[image]" : "").filter(Boolean).join("\n") : typeof value === "string" ? value : value == null ? "" : String(value);
+ 					body.messages = body.messages.filter(message => message && typeof message.role === "string").map(message => ({ ...message, content: text(message.content) }));
+ 					return (options.fetch ?? globalThis.fetch)(input, { ...init, body: JSON.stringify(body) });
+ 				} : void 0;
 +				const empty = { clean: model.api === "openai-completions" || model.api === "openai-responses" || model.api === "anthropic-messages" || model.api === "google-generative-ai", stop: null };
 +				const observe = event => {
 +					observedPiUsage(event, usageEvidence, model.api);

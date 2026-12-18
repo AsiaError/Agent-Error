@@ -77,6 +77,14 @@ const providerPresets = <ProviderPreset>[
     keyHint: 'xai-…',
   ),
   ProviderPreset(
+    id: 'cloudflare',
+    label: 'Cloudflare Workers AI',
+    api: ProviderApi.openaiCompletions,
+    baseUrl: 'https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1',
+    keyHint: 'Cloudflare API token',
+    note: 'Replace ACCOUNT_ID with your Cloudflare account ID',
+  ),
+  ProviderPreset(
     id: 'groq',
     label: 'Groq',
     api: ProviderApi.openaiCompletions,
