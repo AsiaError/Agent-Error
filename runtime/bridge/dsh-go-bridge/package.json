@@ -9,7 +9,9 @@
     "./client": "./lib/client.js",
     "./package.json": "./package.json",
     "./companion/full-context": "./lib/companion/full-context.js",
-    "./pentest/context": "./lib/pentest/context.js"
+    "./pentest/context": "./lib/pentest/context.js",
+    "./pentest/engine": "./lib/pentest/engine.mjs",
+    "./pentest/tools": "./lib/pentest/tools.mjs"
   },
   "files": [
     "lib/index.js",
@@ -23,6 +25,7 @@
     "lib/client.js",
     "lib/companion/*.js",
     "lib/pentest/*.js",
+    "lib/pentest/*.mjs",
     "lib/native/*.js",
     "lib/exec-hosts/*.js",
     "cordis.patch.yml",

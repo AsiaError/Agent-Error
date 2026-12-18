@@ -1041,7 +1041,9 @@ def bridge_shared_rows():
     return rows.replace("name: dsh-go-bridge/companion/full-context",
                         "name: %s/lib/companion/full-context.js" % DSH_GO_BRIDGE).replace(
                         "name: dsh-go-bridge/pentest/context",
-                        "name: %s/lib/pentest/context.js" % DSH_GO_BRIDGE)
+                        "name: %s/lib/pentest/context.js" % DSH_GO_BRIDGE).replace(
+                        "name: dsh-go-bridge/pentest/tools",
+                        "name: %s/lib/pentest/tools.mjs" % DSH_GO_BRIDGE)
 
 
 def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridge=False):
