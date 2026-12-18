@@ -207,6 +207,63 @@ jobs:
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
           echo "NDK $NDK_VERSION at $ndk"
 
+      # Keep the expensive project-local Flutter/Android intermediates between
+      # fresh hosted runners. The key fingerprints source, dependencies, runtime
+      # bundle and toolchains, but normalizes pubspec's release version so a
+      # version-only release can reuse compiled inputs. No broad restore prefix:
+      # mismatched sources start clean rather than inheriting stale task state.
+      - name: Fingerprint release build inputs
+        id: release-build-key
+        run: |
+          set -euo pipefail
+          digest=$(python3 - <<'PY'
+          import hashlib, pathlib, re, subprocess
+
+          tracked = subprocess.check_output(
+              ['git', 'ls-files', '-z', '--', 'app', 'packages', 'runtime',
+               'tooling/build-apk.sh', 'tooling/star-prompt-on.json']
+          ).split(b'\0')
+          selected = []
+          for raw in tracked:
+              if not raw:
+                  continue
+              name = raw.decode()
+              if (name.startswith(('app/lib/', 'app/assets/', 'app/android/',
+                                   'packages/', 'runtime/')) or
+                  name in ('app/pubspec.yaml', 'app/pubspec.lock',
+                           'tooling/build-apk.sh', 'tooling/star-prompt-on.json')):
+                  selected.append(name)
+          h = hashlib.sha256()
+          for name in sorted(set(selected)):
+              data = pathlib.Path(name).read_bytes()
+              if name == 'app/pubspec.yaml':
+                  data, count = re.subn(rb'(?m)^version:.*$', b'version: <release-version>', data, count=1)
+                  if count != 1:
+                      raise SystemExit('app/pubspec.yaml version line not found')
+              h.update(name.encode() + b'\0' + data + b'\0')
+          for name in ('runtime/out/manifest.json',
+                       'runtime/out/arm64-v8a/assets/runtime/manifest.json'):
+              path = pathlib.Path(name)
+              if not path.is_file():
+                  raise SystemExit(f'missing completed runtime input: {name}')
+              h.update(name.encode() + b'\0' + path.read_bytes() + b'\0')
+          print(h.hexdigest())
+          PY
+          )
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Build input fingerprint: $digest"
+
+      - name: Restore release build intermediates
+        id: release-build-cache
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/build
+            !app/build/app/outputs/**
+            app/android/.gradle
+          key: release-intermediates-v1-${{ runner.os }}-${{ runner.arch }}-flutter${{ env.FLUTTER_VERSION }}-gradle${{ env.GRADLE_VERSION }}-ndk${{ env.NDK_VERSION }}-${{ steps.release-build-key.outputs.digest }}
+
       - name: Build the arm64 APK
         id: apk
         env:
@@ -219,6 +276,20 @@ jobs:
           echo "build_number=$code" >> "$GITHUB_OUTPUT"
           tooling/build-apk.sh --no-companion --build-name "$VERSION_NAME" --build-number "$code" \
             -- --dart-define=DSH_UPDATE_MIRROR=
+
+      # Save only a completed build. The signed APK/output directory is excluded:
+      # each release must package its current version and be signed with this
+      # run's fresh sideload key. Cache failures never fail publication.
+      - name: Save release build intermediates
+        if: success() && steps.release-build-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/build
+            !app/build/app/outputs/**
+            app/android/.gradle
+          key: release-intermediates-v1-${{ runner.os }}-${{ runner.arch }}-flutter${{ env.FLUTTER_VERSION }}-gradle${{ env.GRADLE_VERSION }}-ndk${{ env.NDK_VERSION }}-${{ steps.release-build-key.outputs.digest }}
 
       - name: Verify the release signer and generate assets
         id: assets
