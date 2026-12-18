@@ -63,6 +63,10 @@
         plugins:
           - id: agent-error-pentest-context
             name: dsh-go-bridge/pentest/context
+          # Engagement ledger + evidence store. Target actions go through
+          # pentest_run, so the raw shell stays off for this preset.
+          - id: pentest-tools
+            name: dsh-go-bridge/pentest/tools
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -71,7 +75,7 @@
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
-            disabled: !!js process.platform === 'win32'
+            disabled: true
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
             config:
