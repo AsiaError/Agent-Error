@@ -10,6 +10,7 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/models_state.dart';
 import 'package:dsh_app/state/subscriptions_state.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
+import 'package:dsh_app/ui/providers/provider_widgets.dart' show ProviderLogo;
 import 'package:dsh_app/ui/providers/providers_page.dart';
 import 'package:dsh_app/ui/providers/subscription_page.dart';
 import 'package:dsh_app/ui/providers/subscription_sheet.dart';
@@ -131,6 +132,13 @@ List<String> _mockClipboard(WidgetTester tester) {
   return copied;
 }
 
+/// The official OpenAI row in the sign-in card, not the same name in the
+/// 「All providers」 directory below it.
+Finder _openAiRow() => find.descendant(
+  of: find.widgetWithText(ListPageCard, 'Sign in your AI'),
+  matching: find.widgetWithText(ListPageRow, 'OpenAI'),
+);
+
 void main() {
   group('rows', () {
     testWidgets('signed in shows the account; signed out a 登录 capsule', (tester) async {
@@ -157,10 +165,11 @@ void main() {
         for (final row in tester.widgetList<ListPageRow>(find.byType(ListPageRow)))
           row.title ?? row.spot?.title(appL10n),
       ];
-      expect(titles, [appL10n.viewModelSelect, 'DeepSeek', 'ChatGPT', 'Claude', 'My Gateway', '添加渠道']);
-      // Plain letters, no brand marks: 「G」 and 「C」.
-      expect(find.text('G'), findsOneWidget);
-      expect(find.text('C'), findsOneWidget);
+      // The 「All providers」 directory below the add row has its own test.
+      expect(titles.take(7), [appL10n.viewModelSelect, 'DeepSeek', 'Gemini', 'ChatGPT', 'Claude', 'My Gateway', '添加渠道']);
+      // The mark names the provider it stands for.
+      expect(find.byWidgetPredicate((w) => w is ProviderLogo && w.name == 'Google Gemini'), findsWidgets);
+      expect(find.byWidgetPredicate((w) => w is ProviderLogo && w.name == 'ChatGPT'), findsWidgets);
     });
 
     testWidgets('no bridge on the engine: no rows, no gap', (tester) async {
@@ -206,13 +215,14 @@ void main() {
       final officialCard = find.widgetWithText(ListPageCard, 'Sign in your AI');
       final rows = find.descendant(of: officialCard, matching: find.byType(ListPageRow));
       expect(tester.widgetList<ListPageRow>(rows).map((row) => row.title), ['DeepSeek', 'Gemini', 'OpenAI']);
-      expect(find.text('OpenAI'), findsOneWidget, reason: 'not repeated as a custom channel');
+      // Once in the sign-in card; the 「All providers」 directory also lists it.
+      expect(find.descendant(of: officialCard, matching: find.text('OpenAI')), findsOneWidget);
       expect(find.text('ChatGPT 官方订阅'), findsOneWidget);
       final legacyCard = find.widgetWithText(ListPageCard, appL10n.engineProvidersSubscription);
       expect(find.descendant(of: legacyCard, matching: find.text('ChatGPT')), findsOneWidget);
       expect(find.descendant(of: legacyCard, matching: find.text('Claude')), findsOneWidget);
 
-      final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
+      final openAi = _openAiRow();
       await tester.tap(find.descendant(of: openAi, matching: find.widgetWithText(FilledButton, '登录')));
       await settle(tester);
       expect(find.text('登录 ChatGPT'), findsOneWidget);
@@ -239,7 +249,7 @@ void main() {
           operatingSystemProvider.overrideWithValue('android'),
           modelCatalogProvider.overrideWith((ref) async => _codexCatalog),
         ]);
-        final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
+        final openAi = _openAiRow();
         await tester.tap(find.descendant(of: openAi, matching: find.byType(LoginCapsule)));
         await settle(tester);
         expect(find.widgetWithText(AlertDialog, '登录 ChatGPT'), findsOneWidget);
@@ -260,9 +270,9 @@ void main() {
         operatingSystemProvider.overrideWithValue('android'),
         modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
       ]);
-      final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
+      final openAi = _openAiRow();
       expect(find.descendant(of: openAi, matching: find.byType(LoginCapsule)), findsNothing);
-      await tester.tap(find.text('OpenAI'));
+      await tester.tap(find.descendant(of: _openAiRow(), matching: find.text('OpenAI')));
       await settle(tester);
       expect(find.byType(SubscriptionPage), findsOneWidget);
       expect(find.text('Official test model'), findsNothing);
@@ -315,7 +325,10 @@ void main() {
           modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
         ]);
         expect(bridge.calls, contains('list'));
-        expect(find.text('OpenAI'), findsNothing);
+        // The 「All providers」 directory below always lists OpenAI; only the
+        // sign-in card may not.
+        final signIn = find.ancestor(of: find.text('ChatGPT'), matching: find.byType(ListPageCard)).first;
+        expect(find.descendant(of: signIn, matching: find.text('OpenAI')), findsNothing);
         expect(find.text('ChatGPT'), findsOneWidget);
         expect(find.text('Claude'), findsOneWidget);
       });
@@ -336,7 +349,7 @@ void main() {
         }),
       ]);
       expect(find.text('2 个渠道 · 2 个可用'), findsOneWidget);
-      await tester.tap(find.text('OpenAI'));
+      await tester.tap(find.descendant(of: _openAiRow(), matching: find.text('OpenAI')));
       await settle(tester);
       expect(tester.widget<SubscriptionPage>(find.byType(SubscriptionPage)).subscription, _official);
       expect(find.text('模型 · 1'), findsOneWidget);
@@ -355,7 +368,7 @@ void main() {
         modelCatalogProvider.overrideWith((ref) async => _officialCatalog),
       ]);
       expect(find.text('2 个渠道 · 1 个可用'), findsOneWidget);
-      await tester.tap(find.text('OpenAI'));
+      await tester.tap(find.descendant(of: _openAiRow(), matching: find.text('OpenAI')));
       await settle(tester);
       expect(find.widgetWithText(ListPageRow, '已登录'), findsOneWidget);
       expect(find.text(appL10n.engineSubscriptionPlanNotEnabled), findsOneWidget);
@@ -376,7 +389,7 @@ void main() {
       expect(find.byType(SubscriptionPage), findsNothing);
       expect(find.text(appL10n.engineSubscriptionRevocationUnconfirmed), findsOneWidget);
       expect(
-        find.descendant(of: find.widgetWithText(ListPageRow, 'OpenAI'), matching: find.byType(LoginCapsule)),
+        find.descendant(of: _openAiRow(), matching: find.byType(LoginCapsule)),
         findsOneWidget,
       );
     });

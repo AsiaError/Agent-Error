@@ -65,7 +65,7 @@ void main() {
       expect(find.text('4 个渠道 · 2 个可用'), findsOneWidget);
       expect(find.textContaining('新渠道的模型'), findsNothing);
       expect(find.text('账号 · 雾蓝'), findsOneWidget);
-      expect(find.text('已配置 · 3 个模型'), findsOneWidget);
+      expect(find.text([appL10n.engineProviderConfiguredInWeb, appL10n.engineProviderModels(3)].join(' · ')), findsOneWidget);
       expect(find.text('缺少 API Key'), findsOneWidget);
       expect(find.text('配置有误'), findsOneWidget);
       final dots = tester.widgetList<AnimatedStatusDot>(find.byType(AnimatedStatusDot)).map((d) => d.tone).toList();
@@ -88,8 +88,9 @@ void main() {
       // New provider opens the real connection form directly; there is no
       // intermediate preset/protocol picker.
       expect(find.byType(ProviderFormPage), findsOneWidget);
-      expect(find.text('https://api.openai.com/v1'), findsOneWidget);
-      expect(find.text('Model ID'), findsOneWidget);
+      // The address starts blank with the shape in the hint.
+      expect(find.text('https://api.example.com/v1'), findsOneWidget);
+      expect(find.text(appL10n.engineProviderModelId), findsOneWidget);
     });
 
     testWidgets('a remote host: its own providers, DeepSeek from its catalog', (tester) async {
@@ -110,7 +111,11 @@ void main() {
       ]);
       expect(find.text('电脑 · SSH · 4 个渠道 · 2 个可用'), findsOneWidget);
       expect(find.text('已配置'), findsOneWidget);
-      expect(tester.widget<ListPageRow>(find.widgetWithText(ListPageRow, 'DeepSeek')).onTap, isNull);
+      final deepSeek = find.descendant(
+        of: find.widgetWithText(ListPageCard, 'Sign in your AI'),
+        matching: find.widgetWithText(ListPageRow, 'DeepSeek'),
+      );
+      expect(tester.widget<ListPageRow>(deepSeek).onTap, isNull);
     });
 
     testWidgets('not connected, unsupported, read-only', (tester) async {

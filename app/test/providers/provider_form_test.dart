@@ -408,7 +408,10 @@ void main() {
         await _type(tester, 'API Key', 'sk-test');
         await _openHeaders(tester);
         await _addHeader(tester, 'x-opencode-session', 'old-session');
-        await tester.ensureVisible(find.text('获取模型'));
+        // Scroll to the end: the form's trailing spacer then keeps the tile
+        // clear of the pinned save bar, which otherwise swallows the tap.
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+        await settle(tester);
         await tester.tap(find.text('获取模型'));
         await tester.pump();
         expect(backend.callNames, contains('discover'));

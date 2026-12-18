@@ -276,7 +276,7 @@ class _ProviderDirectory extends StatelessWidget {
             ListPageRow(
               leading: ProviderLogo(preset.label),
               title: preset.label,
-              subtitle: _configured(preset) ? 'Configured' : (preset.note ?? preset.baseUrl),
+              subtitle: _configured(preset) ? context.l10n.engineFieldConfigured : (preset.note ?? preset.baseUrl),
               trailing: _configured(preset) ? const ProviderDot(StatusTone.ok) : null,
               chevron: canOpen && !_configured(preset),
               onTap: canOpen && !_configured(preset) ? () => onOpen(preset) : null,

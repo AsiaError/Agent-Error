@@ -34,6 +34,13 @@ const Map<String, String?> _newModelEfforts = {'off': null, 'low': 'low', 'mediu
 
 /// [spec] with the defaults above for what it leaves unsaid (an endpoint's
 /// own input list wins).
+/// The protocol's short name, for the picker's three segments.
+const _protocolNames = {
+  ProviderApi.openaiCompletions: 'OpenAI',
+  ProviderApi.anthropicMessages: 'Anthropic',
+  ProviderApi.openaiResponses: 'Responses',
+};
+
 ProviderModelSpec _withModelDefaults(ProviderModelSpec spec) => ProviderModelSpec(
   id: spec.id,
   name: spec.name,
@@ -74,9 +81,9 @@ class _HeaderDraft {
 
 class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldPaste<ProviderFormPage> {
   late final _name = TextEditingController(text: widget.existing?.displayName ?? widget.preset?.label ?? '');
-  late final _baseUrl = TextEditingController(
-    text: widget.existing?.baseUrl ?? widget.preset?.baseUrl ?? 'https://api.openai.com/v1',
-  );
+  /// A new route starts blank: the hint carries the shape, and an empty save
+  /// names the address as missing instead of silently keeping a default.
+  late final _baseUrl = TextEditingController(text: widget.existing?.baseUrl ?? widget.preset?.baseUrl ?? '');
   final _key = TextEditingController();
   late final _modelId = TextEditingController(
     text: widget.existing?.models.length == 1 ? widget.existing!.models.single.id : '',
@@ -342,9 +349,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     FocusManager.instance.primaryFocus?.unfocus();
     final key = normalizeProviderKey(_key.text);
     final modelId = _modelId.text.trim();
-    final modelError = modelId.isNotEmpty && modelId.contains(RegExp(r'\s'))
-        ? appL10n.stateProviderModelSpaces
-        : (modelId.isEmpty && _models.isEmpty ? context.l10n.engineProviderNeedModel : null);
+    // An empty list is the card's message; the field only speaks of its own text.
+    final modelError = modelId.contains(RegExp(r'\s')) ? appL10n.stateProviderModelSpaces : null;
     final errors = <_F, String>{
       _F.baseUrl: ?baseUrlError(_baseUrl.text),
       _F.key: ?providerKeyError(key, required: !_isEdit),
@@ -454,6 +460,20 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                 FormFieldGroup(
                   children: [
                     FormFieldBlock(
+                      label: '协议',
+                      child: SegmentedPill<ProviderApi>(
+                        height: 40,
+                        segments: [
+                          for (final api in ProviderApi.values) PillSegment(api, _protocolNames[api]!),
+                        ],
+                        selected: _api,
+                        onChanged: (api) => setState(() {
+                          _api = api;
+                          _baseUrlNote = null;
+                        }),
+                      ),
+                    ),
+                    FormFieldBlock(
                       key: _fieldKeys[_F.baseUrl],
                       error: _errors[_F.baseUrl],
                       label: 'Base URL',
@@ -467,10 +487,6 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         textInputAction: TextInputAction.next,
                         onChanged: (value) {
                           if (_baseUrlNote != null) setState(() => _baseUrlNote = null);
-                          if (!_isEdit) {
-                            final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
-                            _api = host.contains('anthropic') ? ProviderApi.anthropicMessages : ProviderApi.openaiCompletions;
-                          }
                           _edited(_F.baseUrl);
                         },
                         decoration: InputDecoration(
