@@ -76,6 +76,14 @@ void main() {
     expect(companionShouldOfferTools('open my recent photos'), isTrue);
   });
 
+  test('greeting payload reduction is limited to models below both 10K budgets', () {
+    expect(companionGreetingFitsSmallModel('Hello', inputTokens: 8192, outputTokens: 4096), isTrue);
+    expect(companionGreetingFitsSmallModel('Hello', inputTokens: 10000, outputTokens: 4096), isFalse);
+    expect(companionGreetingFitsSmallModel('Hello', inputTokens: 8192, outputTokens: 10000), isFalse);
+    expect(companionGreetingFitsSmallModel('Hello', inputTokens: 12000, outputTokens: 4096), isFalse);
+    expect(companionGreetingFitsSmallModel('open my recent photos', inputTokens: 8192, outputTokens: 4096), isFalse);
+  });
+
   test('continues with every result after one complete tool call is rejected', () async {
     final memory = _memory();
     addTearDown(memory.dispose);

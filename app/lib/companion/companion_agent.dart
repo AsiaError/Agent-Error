@@ -21,6 +21,7 @@ import '../state/connection_state.dart';
 import '../state/android_features.dart';
 import '../state/hosts_state.dart';
 import '../state/models_state.dart';
+import '../state/providers_state.dart';
 import '../state/read_list_identity.dart';
 import '../state/run_pulse.dart' show estimateTokens;
 import '../state/settings_state.dart';
@@ -74,6 +75,11 @@ bool companionShouldOfferTools(String text) {
     r"^(?:hello|hi|hey|hiya|yo|good morning|good afternoon|good evening|how are you|what's up|thanks|thank you|হ্যালো|হাই|কেমন আছো|সালাম|আসসালামু আলাইকুম)$",
   ).hasMatch(normalized);
 }
+
+/// The lightweight greeting path is only for models configured below the
+/// 10K-token input and output boundary. Larger budgets keep the normal request.
+bool companionGreetingFitsSmallModel(String text, {required int inputTokens, required int outputTokens}) =>
+    !companionShouldOfferTools(text) && inputTokens < 10000 && outputTokens < 10000;
 
 /// One phone loop in either room mode. The caller supplies the tool bindings
 /// once per original user source, including any genuine foreground capability.
@@ -573,9 +579,27 @@ class CompanionAgent extends ChangeNotifier {
       };
 
   Future<({CompanionAgentMessage message, String requestId})?> _round(_CompanionAgentRun run) async {
-    // The last round's route no longer decides; _request picks the current one.
+    // Resolve the active route before choosing the small-model payload policy.
     run.modelCurrent = null;
-    final simpleGreeting = !companionShouldOfferTools(run.source['text'] as String);
+    final selectedRoute = run.phoneRoute
+        ? CompanionLightMemoryTransport(apiKey: _apiKey, client: _client)
+        : await _modelTransport(isCurrent: () => _turnCurrent(run));
+    if (!_current(run)) return null;
+    if (selectedRoute is! CompanionAgentModelTransport) {
+      throw const CompanionHostError(CompanionHostFailure.unavailable);
+    }
+    if (!selectedRoute.agentConfigured) {
+      if (selectedRoute is CompanionLightMemoryTransport) throw const CompanionLightError(CompanionLightFailure.noKey);
+      throw const CompanionHostError(CompanionHostFailure.unavailable);
+    }
+    final limits = await _configuredModelTokenLimits(selectedRoute);
+    if (!_current(run)) return null;
+    final simpleGreeting = limits != null &&
+        companionGreetingFitsSmallModel(
+          run.source['text'] as String,
+          inputTokens: limits.input,
+          outputTokens: limits.output,
+        );
     final selection = simpleGreeting
         ? MemorySelection(
             block: '',
@@ -685,21 +709,40 @@ class CompanionAgent extends ChangeNotifier {
       return messages;
     }
 
-    return _request(run, messagesFrom, oldLines.length);
+    return _request(run, messagesFrom, oldLines.length, selectedRoute);
+  }
+
+  Future<({int input, int output})?> _configuredModelTokenLimits(CompanionAgentModelTransport route) async {
+    if (route is! CompanionHostMemoryTransport) return null;
+    final ref = _ref;
+    if (ref == null || !ref.mounted) return null;
+    try {
+      final snapshot = await ref.read(customProvidersProvider.future);
+      if (!ref.mounted || snapshot == null) return null;
+      final provider = snapshot.byId(route.provider);
+      if (provider == null) return null;
+      for (final model in provider.models) {
+        if (model.id == route.model) {
+          return (
+            input: model.inputTokens ?? model.contextWindow ?? provider.defaults.contextWindow,
+            output: model.maxTokens ?? provider.defaults.maxTokens,
+          );
+        }
+      }
+      return (input: provider.defaults.contextWindow, output: provider.defaults.maxTokens);
+    } on Object {
+      // Unknown/unavailable limits must preserve the established full request.
+      return null;
+    }
   }
 
   Future<({CompanionAgentMessage message, String requestId})?> _request(
     _CompanionAgentRun run,
     List<Map<String, Object?>> Function(int skip) messagesFrom,
     int historyCount,
+    CompanionAgentModelTransport selected,
   ) async {
-    final selected = run.phoneRoute
-        ? CompanionLightMemoryTransport(apiKey: _apiKey, client: _client)
-        : await _modelTransport(isCurrent: () => _turnCurrent(run));
     if (!_current(run)) return null;
-    if (selected is! CompanionAgentModelTransport) {
-      throw const CompanionHostError(CompanionHostFailure.unavailable);
-    }
     if (!selected.agentConfigured) {
       if (selected is CompanionLightMemoryTransport) throw const CompanionLightError(CompanionLightFailure.noKey);
       throw const CompanionHostError(CompanionHostFailure.unavailable);
