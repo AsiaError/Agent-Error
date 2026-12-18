@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../shell/brand_mark.dart';
 import 'onboarding_scaffold.dart';
+import 'usage_notice_row.dart';
 
 /// A single, localized first-launch welcome. Installation starts only after
 /// the user explicitly taps Start.
@@ -27,6 +28,8 @@ class WelcomePage extends StatelessWidget {
           style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const Spacer(),
+        const UsageNoticeRow(),
+        const SizedBox(height: 20),
         SizedBox(
           height: 56,
           child: FilledButton(

@@ -27,10 +27,11 @@ import '../../media/gallery.dart';
 import '../share/qr_code.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../../state/app_info.dart';
 import '../../whale_island/whale_island_dna.dart';
 
 /// Where the card's stamp points.
-const whaleIslandRepoUrl = 'https://github.com/ccch1mneyyy/dsh-go';
+const whaleIslandRepoUrl = AppInfo.officialRepoUrl;
 
 /// Bundled cut-out of a room of [theme], used when the live shot is missing.
 String whaleIslandCutoutAsset(WhaleIslandTheme theme) => 'assets/whale_island/cutouts/${theme.wireId}.webp';

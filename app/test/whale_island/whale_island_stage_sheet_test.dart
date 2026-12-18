@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dsh_app/ui/whale_island/whale_island_poster.dart';
 import 'package:dsh_app/feel/feel.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/remote/secret_store.dart' show MemorySecretStore;
@@ -357,7 +358,7 @@ void main() {
     // Tap one-tap Star CTA -> opens GitHub repo & arms resume auto-verify.
     await tester.tap(find.byKey(const ValueKey('whale-island-star-cta')));
     await tester.pump();
-    expect(openedUrls.single.toString(), 'https://github.com/ccch1mneyyy/dsh-go');
+    expect(openedUrls.single.toString(), whaleIslandRepoUrl);
 
     // Person stars the repo and switches back to the app -> auto-verifies 204 + claims + unlocks!
     starred = true;
@@ -553,7 +554,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('whale-island-card-star-cta')));
     await tester.pump();
-    expect(openedUrls.single.toString(), 'https://github.com/ccch1mneyyy/dsh-go');
+    expect(openedUrls.single.toString(), whaleIslandRepoUrl);
 
     starred = true;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
