@@ -38,6 +38,7 @@ ProviderModelSpec _withModelDefaults(ProviderModelSpec spec) => ProviderModelSpe
   id: spec.id,
   name: spec.name,
   contextWindow: spec.contextWindow,
+  inputTokens: spec.inputTokens,
   maxTokens: spec.maxTokens,
   input: (spec.input?.isEmpty ?? true) ? _newModelInput : spec.input!,
   extra: spec.extra.containsKey('reasoningEfforts')

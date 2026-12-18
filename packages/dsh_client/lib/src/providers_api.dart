@@ -79,6 +79,7 @@ class ProviderModelSpec {
     required this.id,
     this.name,
     this.contextWindow,
+    this.inputTokens,
     this.maxTokens,
     this.input,
     this.extra = const {},
@@ -93,6 +94,7 @@ class ProviderModelSpec {
       id: id,
       name: asString(map['name']),
       contextWindow: asInt(map['contextWindow']),
+      inputTokens: asInt(map['inputTokens']),
       maxTokens: asInt(map['maxTokens']),
       input: input?.whereType<String>().toList(growable: false),
       extra: {
@@ -103,7 +105,7 @@ class ProviderModelSpec {
     );
   }
 
-  static const _modelFields = {'id', 'name', 'contextWindow', 'maxTokens', 'input'};
+  static const _modelFields = {'id', 'name', 'contextWindow', 'inputTokens', 'maxTokens', 'input'};
 
   /// [raw] as a `reasoningEfforts` map `llm-pi-ai` accepts: only the levels in
   /// [piAiThinkingLevels] survive. A route the Host reads back may carry a level
@@ -128,6 +130,8 @@ class ProviderModelSpec {
   /// Picker label; the adapter falls back to [id].
   final String? name;
   final int? contextWindow;
+  /// Optional input-token budget. It is an app/provider override, distinct from the combined context window.
+  final int? inputTokens;
   final int? maxTokens;
 
   /// `text` / `image`; absent means text only.
@@ -197,6 +201,7 @@ class ProviderModelSpec {
       id: id,
       name: name,
       contextWindow: contextWindow,
+      inputTokens: inputTokens,
       maxTokens: maxTokens,
       input: input,
       extra: next,
@@ -208,6 +213,7 @@ class ProviderModelSpec {
     'id': id,
     if (name != null && name!.isNotEmpty) 'name': name,
     'contextWindow': ?contextWindow,
+    'inputTokens': ?inputTokens,
     'maxTokens': ?maxTokens,
     'input': ?input,
   };
@@ -223,7 +229,7 @@ class ProviderModelSpec {
 /// here; `compat` and `reasoningEfforts` ride along in [extra] so a write
 /// keeps what this client does not model.
 class ModelOverride {
-  const ModelOverride({this.name, this.contextWindow, this.maxTokens, this.input, this.extra = const {}});
+  const ModelOverride({this.name, this.contextWindow, this.inputTokens, this.maxTokens, this.input, this.extra = const {}});
 
   static ModelOverride? fromJson(Object? json) {
     final map = asMap(json);
@@ -232,6 +238,7 @@ class ModelOverride {
     return ModelOverride(
       name: asString(map['name']),
       contextWindow: asInt(map['contextWindow']),
+      inputTokens: asInt(map['inputTokens']),
       maxTokens: asInt(map['maxTokens']),
       input: input?.whereType<String>().toList(growable: false),
       extra: {
@@ -241,7 +248,7 @@ class ModelOverride {
     );
   }
 
-  static const _fields = {'contextWindow', 'maxTokens', 'name', 'input'};
+  static const _fields = {'contextWindow', 'inputTokens', 'maxTokens', 'name', 'input'};
 
   /// Picker label; the adapter falls back to the catalog's name.
   final String? name;
@@ -249,6 +256,8 @@ class ModelOverride {
   /// How much the model holds, when the override sizes it. Null: the
   /// installed catalog's figure.
   final int? contextWindow;
+  /// Optional input-token budget override for catalog models.
+  final int? inputTokens;
   final int? maxTokens;
 
   /// `text` / `image`; null: the catalog's modalities.
@@ -260,13 +269,14 @@ class ModelOverride {
 
   /// Says nothing — the entry can go.
   bool get isEmpty =>
-      name == null && contextWindow == null && maxTokens == null && (input?.isEmpty ?? true) && extra.isEmpty;
+      name == null && contextWindow == null && inputTokens == null && maxTokens == null && (input?.isEmpty ?? true) && extra.isEmpty;
 
   /// This entry with its context length set — or cleared, back to the
   /// catalog's figure, when [value] is null.
   ModelOverride withContextWindow(int? value) => ModelOverride(
     name: name,
     contextWindow: value,
+    inputTokens: inputTokens,
     maxTokens: maxTokens,
     input: input,
     extra: extra,
@@ -276,6 +286,7 @@ class ModelOverride {
     ...extra,
     if (name != null && name!.isNotEmpty) 'name': name,
     'contextWindow': ?contextWindow,
+    'inputTokens': ?inputTokens,
     'maxTokens': ?maxTokens,
     'input': ?input,
   };

@@ -368,7 +368,7 @@ internal class OverlayBall(
 
     private fun fire() {
         ball.hold = 1f
-        ball.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+
         press(false)
         onStop()
     }

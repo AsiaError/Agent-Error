@@ -625,7 +625,7 @@ internal class OverlayScreen(
             val now = SystemClock.uptimeMillis()
             if (hold.tick(now)) {
                 mini.hold = 1f
-                mini.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+
                 actions.stop()
                 return
             }
@@ -698,7 +698,7 @@ internal class OverlayScreen(
                             // Let go just as the second closed, before the ring's last frame.
                             HoldToStop.Release.STOP -> {
                                 mini.hold = 1f
-                                mini.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+
                                 actions.stop()
                             }
                             else -> Unit

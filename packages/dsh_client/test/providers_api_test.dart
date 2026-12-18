@@ -671,6 +671,16 @@ void main() {
       expect(const ProviderModelSpec(id: 'a', input: ['text', 'image']).acceptsImages(), isTrue);
     });
 
+    test('input token budget is independent and survives model/override round trips', () {
+      const model = ProviderModelSpec(id: 'groq-model', contextWindow: 32768, inputTokens: 8000, maxTokens: 2000);
+      expect(jsonRoundTrip(model).inputTokens, 8000);
+      const override = ModelOverride(contextWindow: 32768, inputTokens: 8000, maxTokens: 1000);
+      final back = ModelOverride.fromJson(jsonDecode(jsonEncode(override.toJson())))!;
+      expect(back.inputTokens, 8000);
+      expect(back.maxTokens, 1000);
+      expect(back.contextWindow, 32768);
+    });
+
     test('a profile built here writes no route defaults; one read back keeps them', () {
       const built = ProviderProfile(route: 'custom-a', api: 'openai-completions', baseUrl: 'https://a.example/v1');
       expect(built.toJson().keys, isNot(contains('defaultContextWindow')));

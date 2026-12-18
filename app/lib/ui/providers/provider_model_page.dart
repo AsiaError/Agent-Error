@@ -59,7 +59,7 @@ class ProviderModelPage extends StatefulWidget {
   State<ProviderModelPage> createState() => _ProviderModelPageState();
 }
 
-enum _F { context, maxOutput, effort }
+enum _F { context, input, maxOutput, effort }
 
 class _ProviderModelPageState extends State<ProviderModelPage> {
   ProviderModelSpec get _model => widget.model;
@@ -69,8 +69,10 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
   /// The counts as they will be written: exact until the text is edited (the
   /// field shows 131072 as 「128K」), then whatever the text says.
   late int? _context = _model.contextWindow;
+  late int? _input = _model.inputTokens;
   late int? _maxOutput = _model.maxTokens;
   late final _contextText = TextEditingController(text: _format(_context));
+  late final _inputText = TextEditingController(text: _format(_input));
   late final _maxOutputText = TextEditingController(text: _format(_maxOutput));
 
   late final bool _initialImages = _model.acceptsImages(routeDefault: widget.defaults.input);
@@ -95,7 +97,7 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
   String? _formError;
   bool _saving = false;
 
-  late final Listenable _edits = Listenable.merge([_name, _contextText, _maxOutputText]);
+  late final Listenable _edits = Listenable.merge([_name, _contextText, _inputText, _maxOutputText]);
 
   static String _format(int? value) => value == null ? '' : formatTokens(value);
 
@@ -103,6 +105,7 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
   void dispose() {
     _name.dispose();
     _contextText.dispose();
+    _inputText.dispose();
     _maxOutputText.dispose();
     super.dispose();
   }
@@ -116,6 +119,7 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
       id: _model.id,
       name: name.isEmpty ? null : name,
       contextWindow: _context,
+      inputTokens: _input,
       maxTokens: _maxOutput,
       input: _images == _initialImages ? _model.input : (_images ? const ['text', 'image'] : const ['text']),
       extra: _model.extra,
@@ -140,6 +144,11 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
     _clear(_F.context);
   }
 
+  void _typedInput(String text) {
+    setState(() => _input = parseTokenCount(text));
+    _clear(_F.input);
+  }
+
   void _typedMaxOutput(String text) {
     setState(() => _maxOutput = parseTokenCount(text));
     _clear(_F.maxOutput);
@@ -152,6 +161,13 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
     setState(() => _context = again ? null : value);
     _contextText.text = _format(_context);
     _clear(_F.context);
+  }
+
+  void _pickInput(int value) {
+    final again = _input != null && formatTokens(_input!) == formatTokens(value);
+    setState(() => _input = again ? null : value);
+    _inputText.text = _format(_input);
+    _clear(_F.input);
   }
 
   void _pickMaxOutput(int value) {
@@ -179,6 +195,7 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
     final l10n = context.l10n;
     final errors = <_F, String>{
       _F.context: ?tokenCountError(_contextText.text),
+      _F.input: ?tokenCountError(_inputText.text),
       _F.maxOutput: ?tokenCountError(_maxOutputText.text),
       if (_thinking && _levels.isEmpty) _F.effort: l10n.engineModelNeedLevel,
     };
@@ -252,6 +269,16 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
                       error: _errors[_F.context],
                       onChanged: _typedContext,
                       onPick: _pickContext,
+                    ),
+                    _CapacityField(
+                      label: 'Input token limit',
+                      controller: _inputText,
+                      fallback: defaults.contextWindow,
+                      presets: contextPresets,
+                      value: _input,
+                      error: _errors[_F.input],
+                      onChanged: _typedInput,
+                      onPick: _pickInput,
                     ),
                     _CapacityField(
                       label: l10n.engineModelMaxOutput,

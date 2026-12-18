@@ -111,7 +111,7 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val usable = vibrator?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && it.hasVibrator() }
                 result.success(
                     mapOf(
-                        "haptics" to (usable != null),
+                        "haptics" to false,
                         "sounds" to true,
                         // How finely the motor plays: Dart keeps the faint, quick beats (a reply's texture, a
                         // slider's steps) to a linear motor's primitives or tuned clicks.
@@ -124,7 +124,7 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 result.success(null)
             }
             "haptic" -> {
-                (call.arguments as? String)?.let(::vibrate)
+                // Intentionally ignored: the app must never vibrate a phone.
                 result.success(null)
             }
             "load" -> {
@@ -165,6 +165,9 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     private fun vibrate(name: String) {
+        // Vibration is disabled at the native boundary as a defense in depth.
+        return
+        /*
         val vibrator = vibrator ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val steps = plans.getOrPut(name) { plan(vibrator, patterns[name] ?: return) ?: return }
@@ -184,15 +187,11 @@ class FeelPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
         lastHaptic = name
         lastHapticUntil = start + (patterns[name]?.maxOfOrNull { it.at + it.swell } ?: 0) + 150
+        */
     }
 
     private fun vibrateNow(vibrator: Vibrator, effect: VibrationEffect) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(effect, TOUCH)
-        }
+        // Intentionally empty: no code path may start a device vibration.
     }
 
     /** What this phone's motor can do, asked once. */

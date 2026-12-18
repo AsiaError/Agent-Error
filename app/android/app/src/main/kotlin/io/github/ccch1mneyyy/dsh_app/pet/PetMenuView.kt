@@ -253,7 +253,6 @@ internal class PetMenuView(
         }
         if (selection != selected) {
             selection = selected
-            if (selected != null) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         wake()
     }
@@ -279,7 +278,7 @@ internal class PetMenuView(
     private fun perform(index: Int) {
         val row = rows.getOrNull(index) ?: return onOutside()
         chosen = index
-        performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+
         row.action()
     }
 

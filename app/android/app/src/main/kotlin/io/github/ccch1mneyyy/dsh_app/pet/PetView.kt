@@ -291,7 +291,7 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
         if (touching && !dragging) {
             longPressed = true
             taps.clear()
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+
             listener.onLongPress(lastX, lastY)
         }
     }

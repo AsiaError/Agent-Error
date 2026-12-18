@@ -425,38 +425,9 @@ abstract final class Feel {
   }
 
   static void haptic(Haptic kind) {
+    // Vibration is permanently disabled. Keep this API as a no-op so callers
+    // retain their visual/audio behavior without touching any device motor.
     _asked++;
-    if (!prefs.value.haptics || !_inFront) return;
-    if (kind.isFine && !_fineMotor.value) return;
-    if (_nativeHaptics) {
-      unawaited(_channel.invokeMethod<void>('haptic', kind.name).catchError((Object _) {}));
-      return;
-    }
-    final taps = [
-      for (final beat in kind.beats)
-        if (beat.swell == 0) beat,
-    ];
-    // A swell alone is nothing Flutter's own can play.
-    if (taps.isEmpty) return;
-    if (!_timedBeats) {
-      // One beat, the strongest: the rhythm needs timers that would outlive a test.
-      _flutterBeat(taps.reduce((a, b) => b.intensity > a.intensity ? b : a));
-      return;
-    }
-    for (final beat in taps) {
-      if (beat.at == 0) {
-        _flutterBeat(beat);
-      } else {
-        _watchPending();
-        final timers = _beatsToCome.putIfAbsent(kind, () => []);
-        late final Timer timer;
-        timer = Timer(Duration(milliseconds: beat.at), () {
-          timers.remove(timer);
-          if (_inFront && prefs.value.haptics) _flutterBeat(beat);
-        });
-        timers.add(timer);
-      }
-    }
   }
 
   /// HarmonyOS has no `dsh/feel`: the beats are timed here.
@@ -477,13 +448,8 @@ abstract final class Feel {
   @visibleForTesting
   static set debugTimedBeats(bool value) => _timedBeats = value;
 
-  /// The nearest of Flutter's four.
-  static void _flutterBeat(Beat beat) => unawaited(switch (beat.intensity) {
-    < .42 => HapticFeedback.selectionClick(),
-    < .62 => HapticFeedback.lightImpact(),
-    < .85 => HapticFeedback.mediumImpact(),
-    _ => HapticFeedback.heavyImpact(),
-  });
+  /// Legacy fallback retained for API compatibility; it intentionally does nothing.
+  static void _flutterBeat(Beat beat) {}
 
   /// Plays [cue] when sounds are on and the app is in front. The ringer on silent (or the
   /// iPhone's silent switch) keeps it quiet.

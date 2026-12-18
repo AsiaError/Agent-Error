@@ -639,7 +639,7 @@ internal fun RoundKey.holdToStop(stopLabel: () -> CharSequence?, onStop: () -> U
     fun fire() {
         key.hold = 1f
         key.isPressed = false
-        key.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+
         onStop()
         key.postDelayed({ if (hold.state != HoldToStop.State.FILLING) key.hold = 0f }, 600)
     }
