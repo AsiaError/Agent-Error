@@ -425,7 +425,7 @@ final _pages = <SettingsPageMeta>[
   ),
   SettingsPageMeta(
     SettingsPageId.phone,
-    title: (l) => l.phoneControlTitle,
+    title: (l) => l.hubSettingsPhoneControl,
     group: _abilities,
     keywords: (l) => l.searchKwPhone,
     freq: Freq.medium,

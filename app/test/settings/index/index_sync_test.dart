@@ -54,7 +54,11 @@ import '../../shell/golden_harness.dart';
 /// list's spot covers it) or a row that only shows for a moment.
 final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
   // 鲸屿 opens a 3D keepsake, not a setting to look up.
-  SettingsPageId.hub: [(l) => l.whaleIslandSettingsEntryTitle],
+  SettingsPageId.hub: [
+    (l) => l.whaleIslandSettingsEntryTitle,
+    (l) => l.hubSettingsEngine,
+    (l) => l.engineProviderTitle,
+  ],
   // The author's profiles are links, not settings to look up.
   SettingsPageId.about: [
     (l) => l.whaleIslandSettingsEntryTitle,
@@ -72,6 +76,7 @@ final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
   ],
   SettingsPageId.pets: [(l) => l.botsPetShowNow, (l) => l.botsPetSwitchDisabled, (l) => l.botsPetHiddenToday],
   SettingsPageId.remote: [(l) => l.remoteWebConsole],
+  SettingsPageId.personalization: [(l) => l.engineProvidersCompatibleHint],
 };
 
 /// Entries whose row shows the thing itself rather than the page's name

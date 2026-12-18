@@ -22,7 +22,7 @@ enum ApkFlavor {
   };
 }
 
-/// File name of the APK for [version] and [flavor]: `dsh-go-1.2.0-arm64.apk`.
+/// File name of the APK for [version] and [flavor]: `agent-error-1.2.0-arm64.apk`.
 /// No build number: GitHub rewrites `+` in asset names.
 String apkAssetName(AppVersion version, ApkFlavor flavor) => 'agent-error-${version.name}-${flavor.name}.apk';
 

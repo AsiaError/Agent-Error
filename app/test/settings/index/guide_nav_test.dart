@@ -22,15 +22,29 @@ Map<String, String> _arb(String lang) => {
         if (!key.startsWith('@') && value is String) key: value,
 };
 
+/// The ways the guide may write a spot: its trail, walking the hub
+/// (设置 › 手机操控 › 确认方式), and its search path, which names the hub group
+/// in place of the hub (设置 › 能力 › 模型 › 添加渠道). A page has both; a row
+/// keeps its own title on the end of either.
+Set<String> _ways(Iterable<SettingSpot> spots, L10n l10n) => {
+  for (final spot in spots) ...[
+    SettingsIndex.trail(spot, l10n).join(' › '),
+    [...SettingsIndex.path(spot, l10n), if (!spot.isEntry) spot.title(l10n)].join(' › '),
+  ],
+};
+
+/// Every page — even one kept out of search, like 模型 — and every row.
+Iterable<SettingSpot> get _all => [
+  for (final page in SettingsIndex.pages.values) page.entry,
+  ...SettingsIndex.spots,
+];
+
 void main() {
   for (final lang in ['zh', 'en']) {
     test('every 设置 path in the $lang guide is a way the index knows', () {
       final l10n = lookupL10n(Locale(lang));
       final arb = _arb(lang);
-      final trails = {
-        [l10n.commonSettings].join(' › '),
-        for (final spot in SettingsIndex.spots) SettingsIndex.trail(spot, l10n).join(' › '),
-      };
+      final trails = {[l10n.commonSettings].join(' › '), ..._ways(_all, l10n)};
       final pages = Directory('../docs/guide/$lang').listSync().whereType<File>().where((f) => f.path.endsWith('.md'));
       var checked = 0;
       for (final page in pages) {
@@ -50,8 +64,7 @@ void main() {
       final arb = _arb(lang);
       final trails = {
         l10n.commonSettings,
-        for (final spot in SettingsIndex.spots)
-          if (!SettingsIndex.androidOnly(spot)) SettingsIndex.trail(spot, l10n).join(' › '),
+        ..._ways(_all.where((s) => !SettingsIndex.androidOnly(s)), l10n),
       };
       File page(File android) {
         final own = File('../docs/guide/harmony/$lang/${android.uri.pathSegments.last}');

@@ -19,6 +19,7 @@ import '../../state/plugins_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/slim_mode_state.dart';
+import '../../state/update_state.dart';
 import '../../state/system_actions_state.dart';
 import '../../state/ui_mode_state.dart';
 import '../account/account_page.dart';
@@ -50,6 +51,7 @@ import '../remote/remote_screen.dart';
 import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import '../update/update_tiles.dart';
 import '../theme/theme.dart';
 import 'about_page.dart';
 import 'appearance/appearance_page.dart';
@@ -102,6 +104,7 @@ class SettingsScreen extends ConsumerWidget {
     final ios = ref.watch(operatingSystemProvider) == 'ios';
     final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
     final slim = ref.watch(slimModeProvider);
+    final hasUpdate = ref.watch(appUpdateProvider.select((s) => s.hasUpdate));
     Widget? text(String? value, {Color? color}) =>
         value == null ? null : Text(value, style: color == null ? null : TextStyle(color: color));
 
@@ -340,6 +343,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.info,
               tint: SettingsHues.help,
               spot: SettingsIndex.entry(SettingsPageId.about),
+              value: hasUpdate ? UpdateBadge(l10n.hubAboutNewVersion) : null,
               onTap: () => _push(context, const AboutPage()),
             ),
           ],
