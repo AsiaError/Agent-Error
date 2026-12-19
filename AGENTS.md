@@ -79,11 +79,14 @@ the **operator the app runs**.
 - `attack.mjs` runs the ladders five at a time, sorts inputs by parameter weight, and skips a class once it
   is proven on an origin; finding writes are serialized so concurrent ladders cannot corrupt
   `findings.json`.
+- `lib/pentest/blind.mjs` extracts data with no output (boolean/time oracle, binary search);
+  `jwt.mjs` forges and tests tokens (alg=none spellings, empty signature, weak HMAC, kid, claims);
+  `graphql.mjs` finds an endpoint, introspects, falls back to field suggestions, batches aliases.
 - `lib/pentest/scope.mjs` is the ownership gate: loopback, private ranges and lab TLDs are self-scoped;
   any other host needs a DNS TXT record (`_agent-error.<domain>` = `agent-error-verify=<token>`) or the token
   at `/.well-known/agent-error-verify.txt`, proven once with `pentest_authorize` and stored in
   `pentest/authorization.json`. `guardUrl()` is called by both transports (engine `runHttp` and attack
-  `send`), so no code path can open a socket to an unproven third-party host.
+  `send`) and only challenges when the engagement sets `requireOwnershipProof: true` (default false).
 - The engagement carries `mission` + `acceptance` (`pentest_mission`, `engine.setMission`). The mission's
   dominant intent (database / access / files / routes) biases `pentest_next` by +60 so the operator's goal
   outranks the generic ranking.
