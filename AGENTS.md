@@ -79,6 +79,12 @@ the **operator the app runs**.
 - `attack.mjs` runs the ladders five at a time, sorts inputs by parameter weight, and skips a class once it
   is proven on an origin; finding writes are serialized so concurrent ladders cannot corrupt
   `findings.json`.
+- The engagement carries `mission` + `acceptance` (`pentest_mission`, `engine.setMission`). The mission's
+  dominant intent (database / access / files / routes) biases `pentest_next` by +60 so the operator's goal
+  outranks the generic ranking.
+- When the plain query shape finds nothing, `rotateAngles` retries the same input as a form body, a JSON
+  body, a PHP array parameter and behind a method override — the "another angle" step a scanner never
+  takes.
 - `pentest_auto` has no implicit task cap and reports `partial` with `remaining`/`next` when work is left;
   a denied technique is recorded as a `skipped` task, never silently dropped from the plan.
 - `self_read`, `self_env`, `self_settings` — the agent reads its own runtime (bridge source, patched DSH
