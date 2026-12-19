@@ -14,6 +14,7 @@
     "./pentest/tools": "./lib/pentest/tools.mjs",
     "./pentest/command": "./lib/pentest/command.mjs",
     "./pentest/self": "./lib/pentest/self.mjs",
+    "./pentest/attack": "./lib/pentest/attack.mjs",
     "./pentest/grant": "./lib/pentest/grant.mjs"
   },
   "files": [

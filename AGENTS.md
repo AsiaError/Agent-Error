@@ -64,6 +64,13 @@ the **operator the app runs**.
   kind (`url`/`host`/`repo`/`apk`/`path`/`device`); web probes are only emitted for web targets.
 - `pentest_discover` — crawls same-origin links plus `robots.txt` and `sitemap.xml` and turns every route
   into a task, so "the whole site" is enumerated rather than approximated by the baseline probes.
+- `pentest_attack` (`lib/pentest/attack.mjs`) is the exploit step, not a scanner: a cookie/token session,
+  401/403 bypass by header and path spelling, form login with SQLi payloads and default credentials, the
+  SQLi/LFI/command-injection/SSTI/SSRF/XSS ladders over every parameter and form field, IDOR id
+  enumeration, and escalation of each hit into a session, a dumped schema or a file. Detectors ignore
+  echoed payloads so reflection cannot masquerade as injection.
+- `pentest_request` sends one hand-crafted request with the stored session and stores the response as
+  evidence — the escape hatch for chains the ladders do not cover.
 - `pentest_auto` has no implicit task cap and reports `partial` with `remaining`/`next` when work is left;
   a denied technique is recorded as a `skipped` task, never silently dropped from the plan.
 - `self_read`, `self_env`, `self_settings` — the agent reads its own runtime (bridge source, patched DSH
