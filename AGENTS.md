@@ -71,6 +71,14 @@ the **operator the app runs**.
   echoed payloads so reflection cannot masquerade as injection.
 - `pentest_request` sends one hand-crafted request with the stored session and stores the response as
   evidence — the escape hatch for chains the ladders do not cover.
+- `lib/pentest/forge.mjs` builds the request shapes: 23 identity/proxy/routing header sets, 19 path
+  spellings, payload mutations for a blocked request, stack fingerprinting (`php`/`node`/`java`/`flask`/
+  `django`/`nginx`/`apache`/`cloudflare`) and the follow-up paths that stack implies. `pentest_next`
+  scores what is left (bypass 95, login 92, stack probe 60, inject 40+param weight) so a turn starts with
+  a decision instead of a guess.
+- `attack.mjs` runs the ladders five at a time, sorts inputs by parameter weight, and skips a class once it
+  is proven on an origin; finding writes are serialized so concurrent ladders cannot corrupt
+  `findings.json`.
 - `pentest_auto` has no implicit task cap and reports `partial` with `remaining`/`next` when work is left;
   a denied technique is recorded as a `skipped` task, never silently dropped from the plan.
 - `self_read`, `self_env`, `self_settings` — the agent reads its own runtime (bridge source, patched DSH
